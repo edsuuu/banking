@@ -16,8 +16,6 @@ final class Index extends Component
 {
     use MovesMoney;
 
-    private const int MAX_DAYS = 60;
-
     public string $amount = '';
 
     public string $days = '1';
@@ -39,7 +37,7 @@ final class Index extends Component
     {
         $this->simulator();
         $this->account();
-        $this->validate(['days' => ['required', 'integer', 'between:1,'.self::MAX_DAYS]]);
+        $this->validate(['days' => ['required', 'integer', 'between:1,'.config('banking.simulator_max_days')]]);
 
         $businessDate->advance((int) $this->days);
 
@@ -60,9 +58,13 @@ final class Index extends Component
 
     public function render(BusinessDate $businessDate): View
     {
+        $today = $businessDate->today();
+
         return view('livewire.simulator.index', [
-            'today' => $businessDate->today()->format('d/m/Y'),
-            'maxDays' => self::MAX_DAYS,
+            'today' => $today->format('d/m/Y'),
+            'day' => $today->format('d'),
+            'month' => $today->translatedFormat('M Y'),
+            'maxDays' => config('banking.simulator_max_days'),
         ]);
     }
 }

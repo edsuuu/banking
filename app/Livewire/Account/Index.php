@@ -25,10 +25,11 @@ final class Index extends Component
         return view('livewire.account.index', [
             'wallet' => $wallet,
             'holderName' => $wallet->business->holderName(),
-            'available' => (new Money($walletService->getAvailableBalance($wallet)))->format(),
-            'held' => (new Money($walletService->getHeldBalance($wallet)))->format(),
-            'pending' => (new Money($walletService->getPendingBalance($wallet)))->format(),
-            'entries' => $walletService->getTransactionHistory($wallet, perPage: 5)->items(),
+            'availableCents' => $walletService->getAvailableBalance($wallet),
+            'available' => Money::label($walletService->getAvailableBalance($wallet)),
+            'held' => Money::label($walletService->getHeldBalance($wallet)),
+            'pending' => Money::label($walletService->getPendingBalance($wallet)),
+            'entries' => $walletService->getTransactionHistory($wallet, perPage: 6)->items(),
         ]);
     }
 }

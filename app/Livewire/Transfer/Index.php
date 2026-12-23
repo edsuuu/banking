@@ -36,6 +36,9 @@ final class Index extends Component
     #[Locked]
     public int $reviewedCents = 0;
 
+    #[Locked]
+    public ?int $transactionId = null;
+
     public function review(WalletService $walletService): void
     {
         $wallet = $this->account();
@@ -82,14 +85,16 @@ final class Index extends Component
 
         $destination = Wallet::query()->findOrFail($this->destinationId);
 
-        $this->moveMoney('amount', fn () => $walletService->transfer($wallet, $destination, $this->reviewedCents, $this->operationKey, $confirmation));
+        $transaction = $this->moveMoney('amount', fn () => $walletService->transfer($wallet, $destination, $this->reviewedCents, $this->operationKey, $confirmation));
+
+        $this->transactionId = $transaction->id;
 
         $this->step = 'done';
     }
 
     public function startOver(): void
     {
-        $this->reset('number', 'amount', 'step', 'destinationId', 'reviewedCents');
+        $this->reset('number', 'amount', 'step', 'destinationId', 'reviewedCents', 'transactionId');
         $this->renewKey();
     }
 
@@ -112,13 +117,25 @@ final class Index extends Component
 
     public function render(WalletService $walletService): View
     {
+        $wallet = $this->account();
+        $available = $walletService->getAvailableBalance($wallet);
         $destination = is_null($this->destinationId) ? null : Wallet::query()->find($this->destinationId);
 
         return view('livewire.transfer.index', [
-            'available' => (new Money($walletService->getAvailableBalance($this->account())))->format(),
+            'stepNumber' => match ($this->step) {
+                'review' => 2,
+                'done' => 3,
+                default => 1,
+            },
+            'holderName' => $wallet->business->holderName(),
+            'holderAccount' => "Agência {$wallet->branch}, conta {$wallet->number}",
+            'availableCents' => $available,
+            'available' => Money::label($available),
+            'availableAfter' => Money::label($available - $this->reviewedCents),
             'destinationName' => $destination?->business->holderName(),
             'destinationAccount' => is_null($destination) ? null : "Agência {$destination->branch}, conta {$destination->number}",
-            'reviewedAmount' => (new Money($this->reviewedCents))->format(),
+            'reviewedAmount' => Money::label($this->reviewedCents),
+            'postedAmount' => Money::digits($this->reviewedCents),
         ]);
     }
 }

@@ -16,8 +16,6 @@ final class Form extends Component
 {
     use MovesMoney;
 
-    private const int MINIMUM_CENTS = 5000;
-
     public string $amount = '';
 
     public int $withdrawalMethodId = 0;
@@ -29,7 +27,7 @@ final class Form extends Component
 
     public function withdrawEverything(WalletService $walletService): void
     {
-        $this->amount = str_replace('.', ',', (new Money($walletService->getAvailableBalance($this->account())))->toDecimal());
+        $this->amount = Money::digits($walletService->getAvailableBalance($this->account()));
     }
 
     public function submit(WalletService $walletService): void
@@ -40,7 +38,7 @@ final class Form extends Component
             ['withdrawalMethodId' => [Rule::in(WithdrawalMethod::query()->where('is_active', true)->pluck('id'))]],
             ['withdrawalMethodId.in' => 'Selecione o método de recebimento.'],
         );
-        $cents = $this->cents('amount', self::MINIMUM_CENTS);
+        $cents = $this->cents('amount', (int) config('banking.withdrawal.minimum_cents'));
         $bankAccount = $wallet->business->activeBankAccount;
 
         if (is_null($bankAccount)) {
@@ -79,7 +77,7 @@ final class Form extends Component
 
         return view('livewire.withdrawals.form', [
             'available' => (new Money($walletService->getAvailableBalance($wallet)))->format(),
-            'minimum' => (new Money(self::MINIMUM_CENTS))->format(),
+            'minimum' => (new Money((int) config('banking.withdrawal.minimum_cents')))->format(),
             'bankAccount' => $wallet->business->activeBankAccount,
             'withdrawalMethods' => WithdrawalMethod::query()->where('is_active', true)->get(),
         ]);

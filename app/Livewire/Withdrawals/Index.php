@@ -80,11 +80,10 @@ final class Index extends Component
 
         return view('livewire.withdrawals.index', [
             'activeBankAccount' => $wallet->business->activeBankAccount,
-            'available' => (new Money($walletService->getAvailableBalance($wallet)))->format(),
-            'held' => (new Money($walletService->getHeldBalance($wallet)))->format(),
-            'pending' => (new Money($walletService->getPendingBalance($wallet)))->format(),
+            'availableCents' => $walletService->getAvailableBalance($wallet),
+            'available' => Money::label($walletService->getAvailableBalance($wallet)),
+            'held' => Money::label($walletService->getHeldBalance($wallet)),
             'withdrawals' => $walletService->getWithdrawalHistory($wallet),
-            'entries' => $walletService->getTransactionHistory($wallet, perPage: 5)->items(),
             'hasSimulator' => (bool) config('banking.simulator'),
         ]);
     }

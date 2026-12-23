@@ -1,35 +1,39 @@
-<div class="max-w-5xl mx-auto space-y-8">
+<div class="min-w-0">
     @if(session('status'))
-        <p role="status" class="rounded-2xl bg-green-50 px-6 py-4 text-sm font-bold text-green-800">{{ session('status') }}</p>
+        <x-bank.notice tone="ok" class="mb-8">{{ session('status') }}</x-bank.notice>
     @endif
 
-    <header class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <h1 class="text-3xl font-extrabold tracking-tight text-slate-800">Conta</h1>
-            <p class="mt-1 text-sm font-medium text-slate-600">{{ $holderName }}</p>
-            <p class="text-sm font-medium text-slate-600">Agência <b>{{ $wallet->branch }}</b> · Conta <b>{{ $wallet->number }}</b></p>
-        </div>
-        <nav aria-label="Atalhos da conta" class="flex flex-wrap gap-3 text-sm font-bold">
-            <a wire:navigate href="{{ route('transfer.index') }}" class="rounded-pill bg-primary px-6 py-3 text-white">Transferir</a>
-            <a wire:navigate href="{{ route('withdrawals.index') }}" class="rounded-pill border border-slate-200 bg-white px-6 py-3 text-primary">Sacar</a>
-            <a wire:navigate href="{{ route('statement.index') }}" class="rounded-pill border border-slate-200 bg-white px-6 py-3 text-primary">Extrato</a>
-        </nav>
+    <header class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+        <h1 tabindex="-1" class="display text-3xl [overflow-wrap:anywhere]">{{ $holderName }}</h1>
+        <p class="figure text-sm text-ink-soft">Agência {{ $wallet->branch }} · Conta {{ $wallet->number }}</p>
     </header>
 
-    <section aria-label="Saldo" class="rounded-2xl bg-primary p-8 text-white">
-        <p class="text-xs font-bold uppercase tracking-widest">Disponível</p>
-        <p class="mt-2 text-4xl font-black tabular-nums sm:text-5xl" data-testid="available">{{ $available }}</p>
-        <dl class="mt-6 flex flex-wrap gap-8 text-sm">
-            <div><dt>Retido</dt><dd class="font-bold tabular-nums">{{ $held }}</dd></div>
-            <div><dt>A liberar</dt><dd class="font-bold tabular-nums">{{ $pending }}</dd></div>
+    <section aria-label="Saldo" class="mt-8">
+        <p class="font-semibold text-ink-soft">Saldo disponível</p>
+        <div class="closing-rule pb-3 [--figure-size:4.75rem]">
+            <x-bank.balance :cents="$availableCents" :text="$available" data-testid="available" />
+        </div>
+        <dl class="mt-4 flex flex-wrap gap-x-10 gap-y-2 text-sm">
+            <div class="flex items-baseline gap-2"><dt class="text-ink-soft">Retido em saques</dt><dd class="figure font-semibold">{{ $held }}</dd></div>
+            <div class="flex items-baseline gap-2"><dt class="text-ink-soft">A liberar</dt><dd class="figure font-semibold">{{ $pending }}</dd></div>
         </dl>
+        <nav aria-label="Atalhos da conta" class="mt-6 flex flex-wrap gap-2">
+            <a wire:navigate href="{{ route('transfer.index') }}" class="button button-primary">Transferir</a>
+            <a wire:navigate href="{{ route('withdrawals.index') }}" class="button button-secondary">Sacar</a>
+        </nav>
     </section>
 
-    <section class="rounded-2xl border border-slate-100 bg-white p-8">
-        <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-xl font-bold text-slate-800">Últimos lançamentos</h2>
-            <a wire:navigate href="{{ route('statement.index') }}" class="text-sm font-bold text-primary hover:underline">Ver extrato</a>
+    <section class="mt-12" aria-labelledby="latest-title">
+        <div class="mb-3 flex items-center justify-between gap-4">
+            <h2 id="latest-title" class="text-lg font-bold">Últimos lançamentos</h2>
+            <a wire:navigate href="{{ route('statement.index') }}" class="inline-flex min-h-11 items-center font-semibold text-action underline underline-offset-4">Ver extrato</a>
         </div>
-        <x-bank.entries :entries="$entries" />
+        <div class="sheet overflow-hidden" x-data="ledgerLines">
+            @if($entries === [])
+                <x-bank.empty title="Nenhum lançamento ainda">Quando entrar ou sair dinheiro, a linha aparece aqui.</x-bank.empty>
+            @else
+                <x-bank.entries :entries="$entries" />
+            @endif
+        </div>
     </section>
 </div>

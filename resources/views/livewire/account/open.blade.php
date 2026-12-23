@@ -1,39 +1,41 @@
-<form wire:submit="open" class="max-w-3xl mx-auto space-y-8 rounded-2xl border border-slate-100 bg-white p-8 sm:p-12">
-    <header>
-        <h1 class="text-3xl font-extrabold tracking-tight text-slate-800">Abrir conta</h1>
-        <p class="mt-1 text-sm font-medium text-slate-600">Confira seus dados, diga onde você mora e receba agência e número na hora.</p>
-    </header>
+<div class="max-w-3xl">
+    <x-bank.header title="Abrir conta">Confira seus dados e diga onde você mora. A agência e o número saem na hora.</x-bank.header>
 
-    <dl class="grid gap-4 rounded-2xl bg-slate-50 p-6 text-sm sm:grid-cols-3">
-        <div><dt class="text-slate-600">Titular</dt><dd class="font-bold text-slate-800 break-words">{{ $holderName }}</dd></div>
-        <div><dt class="text-slate-600">CPF ou CNPJ</dt><dd class="font-bold text-slate-800">{{ $holderDocument ?? 'Não informado' }}</dd></div>
-        <div><dt class="text-slate-600">Celular</dt><dd class="font-bold text-slate-800">{{ $holderPhone ?? 'Não informado' }}</dd></div>
-    </dl>
+    <form wire:submit="open" class="space-y-10">
+        <section aria-labelledby="holder-title">
+            <h2 id="holder-title" class="mb-3 text-lg font-bold">Titular</h2>
+            <dl class="sheet grid sm:grid-cols-3 sm:divide-x sm:divide-rule">
+                <div class="px-4 py-3 max-sm:border-b max-sm:border-rule"><dt class="text-sm text-ink-soft">Nome</dt><dd class="font-semibold [overflow-wrap:anywhere]">{{ $holderName }}</dd></div>
+                <div class="px-4 py-3 max-sm:border-b max-sm:border-rule"><dt class="text-sm text-ink-soft">CPF ou CNPJ</dt><dd class="figure font-semibold">{{ $holderDocument ?? 'Não informado' }}</dd></div>
+                <div class="px-4 py-3"><dt class="text-sm text-ink-soft">Celular</dt><dd class="figure font-semibold">{{ $holderPhone ?? 'Não informado' }}</dd></div>
+            </dl>
+        </section>
 
-    <fieldset class="grid gap-5 sm:grid-cols-6">
-        <legend class="mb-4 text-lg font-bold text-slate-800">Endereço</legend>
-        <div class="sm:col-span-2">
-            <x-bank.field name="zipCode" label="CEP" modifiers=".live.blur" x-data x-mask="99999-999" inputmode="numeric" autocomplete="postal-code" />
-            <p wire:loading wire:target="zipCode" class="mt-1 text-xs text-slate-600">Buscando o endereço...</p>
+        <fieldset class="grid items-start gap-5 sm:grid-cols-6">
+            <legend class="mb-3 text-lg font-bold">Endereço</legend>
+            <div class="sm:col-span-2">
+                <x-bank.field name="zipCode" label="CEP" modifiers=".live.blur" x-data x-mask="99999-999" inputmode="numeric" autocomplete="postal-code" />
+                <p wire:loading wire:target="zipCode" role="status" class="mt-1.5 text-sm text-ink-soft">Buscando o endereço...</p>
+            </div>
+            <x-bank.field class="sm:col-span-4" name="street" label="Rua" autocomplete="address-line1" />
+            @if($zipCodeNotFound)
+                <x-bank.notice tone="warn" class="sm:col-span-6">Não conseguimos buscar esse CEP agora. Digite o endereço nos campos abaixo e siga normalmente.</x-bank.notice>
+            @endif
+            <x-bank.field class="sm:col-span-2" name="number" label="Número" />
+            <x-bank.field class="sm:col-span-4" name="complement" label="Complemento (se houver)" autocomplete="address-line2" />
+            <x-bank.field class="sm:col-span-2" name="neighborhood" label="Bairro" />
+            <x-bank.field class="sm:col-span-3" name="city" label="Cidade" autocomplete="address-level2" />
+            <x-bank.field class="sm:col-span-1" name="state" label="Estado" maxlength="2" x-data x-mask:dynamic="'aa'" autocomplete="address-level1" />
+        </fieldset>
+
+        <div>
+            <label class="flex min-h-11 cursor-pointer items-start gap-3">
+                <input id="acceptsTerms" wire:model="acceptsTerms" type="checkbox" class="mt-0.5 size-5 shrink-0 accent-action" @error('acceptsTerms') aria-invalid="true" aria-describedby="acceptsTerms-note" @enderror />
+                <span>Os dados acima são meus e aceito abrir a conta. Entendo que este é um sistema de estudo e que o dinheiro aqui não existe.</span>
+            </label>
+            @error('acceptsTerms') <p id="acceptsTerms-note" class="mt-1.5 text-sm font-semibold text-debit">{{ $message }}</p> @enderror
         </div>
-        <x-bank.field class="sm:col-span-4" name="street" label="Rua" autocomplete="address-line1" />
-        @if($zipCodeNotFound)
-            <p role="status" class="text-sm font-semibold text-amber-800 sm:col-span-6">Não conseguimos buscar esse CEP agora. Digite o endereço nos campos abaixo e siga normalmente.</p>
-        @endif
-        <x-bank.field class="sm:col-span-2" name="number" label="Número" />
-        <x-bank.field class="sm:col-span-4" name="complement" label="Complemento (se houver)" autocomplete="address-line2" />
-        <x-bank.field class="sm:col-span-2" name="neighborhood" label="Bairro" />
-        <x-bank.field class="sm:col-span-3" name="city" label="Cidade" autocomplete="address-level2" />
-        <x-bank.field class="sm:col-span-1" name="state" label="Estado" maxlength="2" x-data x-mask:dynamic="'aa'" autocomplete="address-level1" />
-    </fieldset>
 
-    <div>
-        <label class="flex items-start gap-3 text-sm font-medium text-slate-700">
-            <input id="acceptsTerms" wire:model="acceptsTerms" type="checkbox" class="mt-0.5 h-5 w-5 rounded border-slate-300 text-primary focus:ring-primary" />
-            <span>Os dados acima são meus e aceito abrir a conta. Entendo que este é um sistema de estudo e que o dinheiro aqui não existe.</span>
-        </label>
-        @error('acceptsTerms') <p role="alert" class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p> @enderror
-    </div>
-
-    <button type="submit" wire:loading.attr="disabled" wire:target="open" class="w-full rounded-pill bg-primary py-4 text-sm font-bold text-white disabled:opacity-60 cursor-pointer">Abrir minha conta</button>
-</form>
+        <x-bank.button type="submit" class="max-sm:w-full" target="open" loading="Abrindo...">Abrir minha conta</x-bank.button>
+    </form>
+</div>

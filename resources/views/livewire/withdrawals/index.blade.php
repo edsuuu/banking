@@ -1,214 +1,65 @@
-<div>
-    <div class="w-full mx-auto flex overflow-hidden gap-4 px-4">
-        <main class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_10px_40px_rgba(0,0,0,0.04)] overflow-hidden border border-slate-100">
-            <header class="h-24 flex items-center justify-between px-12 border-b border-slate-50 shrink-0">
-                <div class="flex items-center gap-3 text-sm font-medium">
-                    <span class="material-symbols-outlined text-primary text-xl">account_balance_wallet</span>
-                    <span class="text-slate-900 font-bold">Gestão de Saques</span>
+<div class="max-w-6xl">
+    <x-bank.header title="Saques">
+        Disponível: <b class="figure whitespace-nowrap text-ink" data-testid="available">{{ $available }}</b> · Retido: <b class="figure whitespace-nowrap text-ink">{{ $held }}</b>
+        <x-slot:actions>
+            <x-bank.button wire:click="openForm" target="openForm" loading="Abrindo...">Novo Saque</x-bank.button>
+        </x-slot:actions>
+    </x-bank.header>
+
+    <section aria-labelledby="bank-account-title" class="mb-10">
+        <h2 id="bank-account-title" class="mb-3 text-lg font-bold">Conta que recebe</h2>
+        <div class="sheet flex flex-wrap items-center justify-between gap-4 px-4 py-4">
+            @if($activeBankAccount)
+                <div class="min-w-0">
+                    <p class="font-semibold [overflow-wrap:anywhere]">{{ $activeBankAccount->bank_name }}</p>
+                    <p class="figure text-sm text-ink-soft">{{ $activeBankAccount->formatted_account }}</p>
+                    @if($activeBankAccount->formatted_pix_key)<p class="figure text-sm text-ink-soft [overflow-wrap:anywhere]">Pix: {{ $activeBankAccount->formatted_pix_key }}</p>@endif
                 </div>
-                <div class="flex items-center gap-4">
-                    <button class="w-11 h-11 flex items-center justify-center text-slate-400 hover:bg-slate-50 rounded-full transition-all relative">
-                        <span class="material-symbols-outlined text-xl">notifications</span>
-                    </button>
-                    <button class="flex items-center gap-2 px-4 py-2 bg-blue-50 text-primary rounded-full font-bold text-xs hover:bg-blue-100 transition-all">
-                        <span class="material-symbols-outlined text-sm fill-icon">verified_user</span>
-                        Conta Verificada
-                    </button>
-                </div>
-            </header>
-            <div class="flex-1 overflow-y-auto p-12 custom-scrollbar">
-                <div class="mb-12">
-                    <div class="flex justify-between items-end mb-8">
-                        <div>
-                            <h2 class="text-3xl font-extrabold tracking-tight text-slate-800">Saques</h2>
-                            <p class="text-slate-400 mt-1 font-medium">Gerencie seus recebimentos e transferências.</p>
-                        </div>
-                        @if($activeBankAccount)
-                            <button
-                                wire:click="openForm"
-                                class="bg-primary text-white px-8 py-4 rounded-pill font-bold text-sm shadow-lg shadow-blue-600/20 hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
-                            >
-                                <span class="material-symbols-outlined text-lg">add</span>
-                                Novo Saque
-                            </button>
-                        @else
-                            <button
-                                wire:click="openBankAccountForm"
-                                class="bg-amber-500 text-white px-8 py-4 rounded-pill font-bold text-sm shadow-lg shadow-amber-500/20 hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
-                            >
-                                <span class="material-symbols-outlined text-lg">account_balance</span>
-                                Cadastrar Conta
-                            </button>
-                        @endif
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <!-- Card Saldo Disponível -->
-                        <div class="md:col-span-2 bg-primary rounded-4xl p-10 text-white shadow-2xl shadow-blue-600/10 flex flex-col justify-between relative overflow-hidden group">
-                            <div class="relative z-10">
-                                <div class="flex items-center gap-3 mb-8">
-                                    <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
-                                        <span class="material-symbols-outlined text-white fill-icon">payments</span>
-                                    </div>
-                                    <p class="text-xs font-bold uppercase tracking-[0.15em] opacity-80">Disponível para Saque</p>
-                                </div>
-                                <h3 class="text-6xl font-black tracking-tight">{{ $available }}</h3>
+                <x-bank.button variant="secondary" wire:click="openBankAccountForm" target="openBankAccountForm" loading="Abrindo...">Alterar Conta</x-bank.button>
+            @else
+                <p class="text-ink-soft">Nenhuma conta cadastrada. O saque precisa de uma conta em outro banco.</p>
+                <x-bank.button variant="secondary" wire:click="openBankAccountForm" target="openBankAccountForm" loading="Abrindo...">Cadastrar Conta</x-bank.button>
+            @endif
+        </div>
+    </section>
+
+    <section aria-labelledby="history-title">
+        <h2 id="history-title" class="mb-3 text-lg font-bold">Histórico</h2>
+        @error('withdrawal') <x-bank.notice tone="error" class="mb-3">{{ $message }}</x-bank.notice> @enderror
+        <div class="sheet" data-sheet>
+            @if($withdrawals->isEmpty())
+                <x-bank.empty title="Nenhum saque ainda">O valor pedido fica retido até o saque sair ou voltar para o saldo.</x-bank.empty>
+            @else
+                <ul class="divide-y divide-rule">
+                    @foreach($withdrawals as $withdrawal)
+                        <li wire:key="withdrawal-{{ $withdrawal->id }}" class="px-4 py-4">
+                            <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                                <p class="font-semibold">{{ $withdrawal->withdrawalMethod?->label ?? mb_strtoupper($withdrawal->method) }}</p>
+                                <p class="figure font-semibold">{{ $withdrawal->formattedAmount() }}</p>
+                                <p class="figure w-full text-sm text-ink-soft sm:w-auto sm:grow">{{ $withdrawal->processed_at ? 'Terminou' : 'Pedido' }} em {{ ($withdrawal->processed_at ?? $withdrawal->created_at)->format('d/m/Y H:i') }}</p>
+                                <x-bank.badge :tone="['completed' => 'ok', 'pending' => 'warn', 'failed' => 'error'][$withdrawal->status] ?? 'info'">{{ $withdrawal->transactionStatus?->label ?? $withdrawal->status }}</x-bank.badge>
                             </div>
-                            <div class="relative z-10 mt-10 flex gap-4">
-                                <div class="px-5 py-3 bg-white/10 rounded-3xl backdrop-blur-md">
-                                    <p class="text-[10px] uppercase font-bold opacity-60 mb-1">A liberar</p>
-                                    <p class="font-bold">{{ $pending }}</p>
+                            @if($withdrawal->isPending())
+                                <div class="mt-3 flex flex-wrap items-center gap-2">
+                                    <x-bank.button variant="danger" wire:click="cancel({{ $withdrawal->id }})" target="cancel({{ $withdrawal->id }})" loading="Cancelando...">Cancelar saque</x-bank.button>
+                                    @if($hasSimulator)
+                                        <div role="group" aria-label="Simulador" class="flex flex-wrap items-center gap-2 rounded-field border border-ink bg-sim/20 py-1 pl-3 pr-1 text-sm font-semibold">
+                                            Simulador
+                                            <x-bank.button variant="sim" wire:click="settle({{ $withdrawal->id }})" target="settle({{ $withdrawal->id }})" loading="Liquidando...">Liquidar</x-bank.button>
+                                            <x-bank.button variant="sim" wire:click="reject({{ $withdrawal->id }})" target="reject({{ $withdrawal->id }})" loading="Recusando...">Recusar</x-bank.button>
+                                        </div>
+                                    @endif
                                 </div>
-                                <div class="px-5 py-3 bg-white/10 rounded-3xl backdrop-blur-md">
-                                    <p class="text-[10px] uppercase font-bold opacity-60 mb-1">Retido</p>
-                                    <p class="font-bold">{{ $held }}</p>
-                                </div>
-                            </div>
-                            <span class="material-symbols-outlined absolute -bottom-10 -right-10 text-[18rem] text-white/5 rotate-12 pointer-events-none">account_balance_wallet</span>
-                        </div>
-                        <div class="bg-white rounded-4xl p-10 border border-slate-100 shadow-xl shadow-slate-200/40 flex flex-col justify-center text-center">
-                            <div class="w-16 h-16 bg-blue-50 text-primary rounded-3xl flex items-center justify-center mx-auto mb-6">
-                                <span class="material-symbols-outlined text-3xl">account_balance</span>
-                            </div>
-                            <h4 class="text-lg font-bold text-slate-800 mb-2">Conta Principal</h4>
-                            @if($activeBankAccount)
-                                <p class="text-sm text-slate-400 font-medium mb-2 leading-relaxed">{{ $activeBankAccount->bank_name }}<br/>{{ $activeBankAccount->formatted_account }}</p>
-                                @if($activeBankAccount->formatted_pix_key)
-                                    <p class="text-xs text-primary font-medium mb-4">PIX: {{ $activeBankAccount->formatted_pix_key }}</p>
-                                @endif
-                            @else
-                                <p class="text-sm text-amber-500 font-medium mb-4">Nenhuma conta cadastrada</p>
+                            @elseif($withdrawal->failure_reason)
+                                <p class="mt-1 text-sm text-ink-soft">{{ $withdrawal->failure_reason }}</p>
                             @endif
-                            <button wire:click="openBankAccountForm" class="text-primary font-bold text-xs hover:bg-blue-50 py-3 rounded-full border border-blue-100 transition-all cursor-pointer">
-                                {{ $activeBankAccount ? 'Alterar Conta' : 'Cadastrar Conta' }}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex flex-col lg:flex-row gap-12">
-                    <!-- Histórico de Saques -->
-                    <div class="flex-1 space-y-6">
-                        <div class="flex items-center justify-between mb-4">
-                            <h4 class="text-xl font-bold text-slate-800">Histórico de Saques</h4>
-                            <div class="flex gap-2">
-                                <button class="p-2 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors">
-                                    <span class="material-symbols-outlined text-slate-500 text-lg">filter_list</span>
-                                </button>
-                                <button class="p-2 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors">
-                                    <span class="material-symbols-outlined text-slate-500 text-lg">download</span>
-                                </button>
-                            </div>
-                        </div>
-                        @error('withdrawal') <p role="alert" class="text-red-600 text-sm font-bold">{{ $message }}</p> @enderror
-                        <div class="space-y-4">
-                            @forelse($withdrawals as $withdrawal)
-                                <div wire:key="withdrawal-{{ $withdrawal->id }}">
-                                <div class="p-6 bg-slate-50 rounded-4xl flex items-center justify-between hover:bg-blue-50/50 transition-all border border-transparent hover:border-blue-100 group">
-                                    <div class="flex items-center gap-5">
-                                        <div @class([
-                                            'w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform',
-                                            'text-green-600' => $withdrawal->status === 'completed',
-                                            'text-blue-400' => $withdrawal->status === 'pending',
-                                            'text-red-500' => $withdrawal->status === 'failed',
-                                            'text-gray-400' => !in_array($withdrawal->status, ['completed', 'pending', 'failed']),
-                                        ])>
-                                            <span class="material-symbols-outlined text-2xl @if($withdrawal->status === 'completed') fill-icon @endif">
-                                                @if($withdrawal->status === 'completed') check_circle
-                                                @elseif($withdrawal->status === 'pending') history
-                                                @elseif($withdrawal->status === 'failed') error
-                                                @else cancel @endif
-                                            </span>
-                                        </div>
-                                        <div>
-                                            <p class="font-bold text-slate-800">
-                                                Saque via {{ $withdrawal->withdrawalMethod?->label ?? strtoupper($withdrawal->method) }}
-                                            </p>
-                                            <p class="text-xs text-slate-400 font-medium">
-                                                @if($withdrawal->processed_at)
-                                                    Finalizado em {{ $withdrawal->processed_at->format('d M, Y • H:i') }}
-                                                @else
-                                                    Solicitado em {{ $withdrawal->created_at->format('d M, Y • H:i') }}
-                                                @endif
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div class="text-right">
-                                        <p class="font-black text-slate-800">{{ $withdrawal->formattedAmount() }}</p>
-                                        <div @class([
-                                            'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase mt-1',
-                                            'bg-green-100 text-green-600' => $withdrawal->status === 'completed',
-                                            'bg-blue-100 text-blue-600' => $withdrawal->status === 'pending',
-                                            'bg-red-100 text-red-600' => $withdrawal->status === 'failed',
-                                            'bg-gray-100 text-gray-600' => !in_array($withdrawal->status, ['completed', 'pending', 'failed']),
-                                        ])>
-                                            <span @class([
-                                                'w-1 h-1 rounded-full',
-                                                'bg-green-600' => $withdrawal->status === 'completed',
-                                                'bg-blue-600' => $withdrawal->status === 'pending',
-                                                'bg-red-600' => $withdrawal->status === 'failed',
-                                                'bg-gray-600' => !in_array($withdrawal->status, ['completed', 'pending', 'failed']),
-                                            ])></span>
-                                            {{ $withdrawal->transactionStatus?->label ?? ucfirst($withdrawal->status) }}
-                                        </div>
-                                    </div>
-                                </div>
-                                @if($withdrawal->isPending())
-                                    <div class="flex flex-wrap items-center gap-3 px-6 py-3 text-xs font-bold">
-                                        <button type="button" wire:click="cancel({{ $withdrawal->id }})" wire:loading.attr="disabled" class="px-4 py-2 rounded-full border border-slate-200 text-slate-600 hover:border-red-300 hover:text-red-600 cursor-pointer">Cancelar saque</button>
-                                        @if($hasSimulator)
-                                            <span class="ml-auto text-amber-800">Simulador</span>
-                                            <button type="button" wire:click="settle({{ $withdrawal->id }})" wire:loading.attr="disabled" class="px-4 py-2 rounded-full bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer">Liquidar</button>
-                                            <button type="button" wire:click="reject({{ $withdrawal->id }})" wire:loading.attr="disabled" class="px-4 py-2 rounded-full bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer">Recusar</button>
-                                        @endif
-                                    </div>
-                                @elseif($withdrawal->failure_reason)
-                                    <p class="px-6 pt-2 text-xs text-slate-500">{{ $withdrawal->failure_reason }}</p>
-                                @endif
-                                </div>
-                            @empty
-                                <div class="p-12 bg-slate-50 rounded-4xl text-center">
-                                    <span class="material-symbols-outlined text-6xl text-slate-300 mb-4">account_balance_wallet</span>
-                                    <p class="text-slate-400 font-medium">Nenhum saque realizado ainda.</p>
-                                    <button
-                                        wire:click="openForm"
-                                        class="mt-4 text-primary font-bold text-sm hover:underline cursor-pointer"
-                                    >
-                                        Solicitar primeiro saque
-                                    </button>
-                                </div>
-                            @endforelse
-                        </div>
-
-                        {{ $withdrawals->links() }}
-                    </div>
-
-                    <!-- Sidebar -->
-                    <div class="w-full lg:w-80 flex flex-col gap-8">
-                        <!-- Últimas Transações -->
-                        <div class="bg-slate-50 rounded-4xl p-6">
-                            <h5 class="font-bold text-slate-800 mb-4">Últimos lançamentos</h5>
-                            <x-bank.entries :entries="$entries" />
-                        </div>
-
-                        <div class="bg-blue-50/50 rounded-5xl p-8 border border-blue-100 text-center shadow-sm">
-                            <div class="w-16 h-16 bg-white rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-md shadow-blue-500/5">
-                                <span class="material-symbols-outlined text-primary text-3xl fill-icon">support_agent</span>
-                            </div>
-                            <h3 class="text-xl font-bold mb-8 text-slate-800 leading-tight">Dúvidas sobre o saque?</h3>
-                            <div class="space-y-3">
-                                <button class="w-full py-4 bg-white rounded-pill text-xs font-bold shadow-sm border border-slate-100 hover:border-primary hover:text-primary transition-all flex items-center px-6 gap-4 group">
-                                    <span class="material-symbols-outlined text-primary text-lg group-hover:scale-110 transition-transform">info</span>
-                                    <span>Prazos de Saque</span>
-                                </button>
-                                <button class="w-full py-4 bg-white rounded-pill text-xs font-bold shadow-sm border border-slate-100 hover:border-primary hover:text-primary transition-all flex items-center px-6 gap-4 group">
-                                    <span class="material-symbols-outlined text-primary text-lg group-hover:scale-110 transition-transform">chat</span>
-                                    <span>Suporte Online</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
-    </div>
+                        </li>
+                    @endforeach
+                </ul>
+                @if($withdrawals->hasPages())
+                    <div class="border-t border-rule p-3">{{ $withdrawals->links('components.bank.pagination') }}</div>
+                @endif
+            @endif
+        </div>
+    </section>
 </div>

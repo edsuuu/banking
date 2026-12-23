@@ -1,6 +1,3 @@
-<x-app-layout>
-    <flux:main>
-        <livewire:statement.index />
-        <x-bank.study-notice />
-    </flux:main>
+<x-app-layout title="Extrato">
+    <livewire:statement.index />
 </x-app-layout>

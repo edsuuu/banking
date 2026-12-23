@@ -224,6 +224,11 @@ class AccountForm extends Component
         }
     }
 
+    public function close(): void
+    {
+        $this->dispatch('closeModal');
+    }
+
     public function render(): View
     {
         return view('livewire.withdrawals.account-form', [
