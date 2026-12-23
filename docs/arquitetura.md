@@ -164,7 +164,7 @@ Só migrations que acrescentam. Nenhuma coluna existente é alterada ou apagada 
 | Conta (T2) | `wallets` ganha `branch`, `number` único e `opened_at`; `wallet_holds` ganha `amount_cents` e `ledger_transaction_id`; `withdrawal_requests` ganha `amount_cents` e `ledger_transaction_id`; `bank_settings` |
 | Pix (T4) | `pix_keys` (`key` única), `pix_payments` (`e2e_id` único, direção, contraparte, `amount_cents`, `refunded_cents`, `txid`), `pix_refunds`, `pix_limits` (limites e aumento pendente com `effective_at`), `pix_limit_usages` (conta, dia, período, `used_cents`) |
 | Empréstimo (T5) | `loans`, `loan_installments` (amortização, juros, multa e mora em colunas próprias, mais `paid_amortization_cents`, `paid_interest_cents` e `paid_charges_cents`) |
-| Renegociação (T5) | `debt_agreements` (`discount_cents`, estado, data e motivo da quebra), `debt_agreement_installments` (`principal_cents`, `interest_cents`) |
+| Renegociação (T5) | `debt_agreements` (valores e validade da proposta, `discount_cents`, tolerância, estado, data e motivo da quebra), `debt_agreement_loan_installment` (parcelas do empréstimo cobertas), `debt_agreement_installments` (`principal_cents`, `interest_cents`) |
 | Consórcio (T6) | `consortium_groups`, `consortium_quotas` (titular, assembleia e forma da contemplação), `consortium_installments` (fundo comum, reserva e taxa em colunas próprias, e se foi paga por saldo ou por lance), `consortium_assemblies` (único `(group_id, number)`, semente e ordem do sorteio), `consortium_bids` |
 
 Dinheiro sempre em coluna `*_cents` inteira. Taxa sempre inteira, em partes por milhão (`*_ppm`): 2,9% ao mês é 29.000; 0,0082% ao dia é 82. Potência do Price sai do `bcmath`, com arredondamento para o centavo num lugar só.
@@ -204,7 +204,7 @@ As colunas decimais antigas que não aceitam nulo (`wallet_holds.amount`, `withd
   4. O que sobrou no fundo de reserva é rateado em partes iguais entre as cotas que pagaram todas as parcelas, com o centavo que sobra para a de menor número. Sem nenhuma cota nessa condição, a sobra fica na reserva e a tela do grupo mostra.
   5. O grupo fica `closed`. Cada efeito tem chave própria (`assembly:{group}:{n}:carta:{quota}`, `...:restituicao:{quota}`, `...:rateio:{quota}`), além do índice único `(group_id, number)` da assembleia.
 
-**Renegociação.** Cobre todas as parcelas em atraso de um contrato na data da proposta. `A` é a amortização, `J` os juros e `E` os encargos (multa e mora) dessas parcelas; `D` é o desconto, nunca maior que `E`; `T = A + J + E − D` é o total do acordo. A proposta é função pura.
+**Renegociação.** Cobre todas as parcelas em atraso de um contrato na data da proposta. `A` é a amortização, `J` os juros e `E` os encargos (multa e mora) dessas parcelas; `D` é o desconto, nunca maior que `E`; `T = A + J + E − D` é o total do acordo. A conta é função pura; a proposta é gravada com data, valores e validade, e até ela é aceita como foi feita. Se a mora subir nesses dias, o aumento entra igual em `E` e em `D`, e `T` não muda. Se uma parcela coberta for paga antes, a proposta cai.
 
 | Momento | Pernas (positivo é crédito na conta) |
 |---|---|
@@ -212,22 +212,32 @@ As colunas decimais antigas que não aceitam nulo (`wallet_holds.amount`, `withd
 | Entrada, na mesma transação do aceite | `customer` −entrada; `agreements_receivable` +entrada |
 | Parcela do acordo (principal `p`, juros do acordo `j`) | `customer` −(p + j); `agreements_receivable` +p; `interest_income` +j |
 | Cumprimento | Nenhum lançamento: o a receber do acordo chegou a zero. As parcelas originais passam de `renegotiated` a `paid` |
-| Quebra (`agreement:{id}:break`, com `reverses_id` no aceite) | `agreements_receivable` +(T − X); `discounts_granted` +D; `loans_receivable` −(A − Ap); `interest_income` −(J − Jp); `late_fee_income` −(E − Ep) |
+| Quebra (`agreement:{id}:break`, com `reverses_id` no aceite) | `agreements_receivable` +(T − P); `discounts_granted` +D; `loans_receivable` −(A − Ap); `interest_income` −(J − Jp) − ja; `late_fee_income` −(E − Ep) |
 
 No aceite a dívida é confessada: o que era encargo fora do livro-caixa vira valor a receber do acordo, e as parcelas originais ficam `renegotiated`, fora da rotina de atraso. Sem saldo para a entrada, nada é aceito.
 
-Na quebra, `X` é o principal do acordo já pago: a entrada mais os `p`. Os juros do acordo remuneram o prazo e não abatem. Primeiro a mora dos dias em que o acordo valeu é somada às parcelas originais, como se ele não tivesse existido. Depois `X` é imputado: da parcela mais antiga para a mais nova e, em cada uma, encargos, depois juros, depois amortização (Código Civil, arts. 354 e 355; a T5 confere o texto antes de fixar). `Ep`, `Jp` e `Ap` são as somas imputadas, gravadas nas colunas `paid_*_cents` de cada parcela, que volta a `overdue`. A soma das pernas da quebra é sempre zero, porque `Ap + Jp + Ep = X`.
+O acordo é confissão da dívida, não dívida nova: o contrato original fica suspenso e volta a valer na quebra. A parcela do acordo não tem encargo por atraso. Do vencimento até o fim da tolerância a rotina do dia tenta debitar; se o último dia cair em dia sem banco, vale o próximo dia útil. Passou dele sem pagamento, o acordo quebra.
 
-Exemplo. Uma parcela em atraso com amortização de R$ 800,00, juros de R$ 200,00 e encargos de R$ 100,00. Desconto de 50% dos encargos: R$ 50,00. Acordo de R$ 1.050,00: entrada de R$ 150,00 e 6 parcelas com principal de R$ 150,00. A pessoa paga a entrada e a primeira parcela, e o acordo quebra com R$ 10,00 de mora acumulada nos dias em que ele valeu.
+Na quebra, `P` é o principal do acordo já pago (a entrada mais os `p`), `ja` são os juros do acordo já pagos e `X = P + ja` é tudo o que a pessoa pagou. A conta é refeita como se o acordo não tivesse existido, percorrendo os pagamentos em ordem de data: soma a mora até a data, abate o pagamento e segue com a base menor. Cada pagamento abate da parcela mais antiga para a mais nova e, em cada uma, encargos, depois juros, depois amortização (Código Civil, arts. 354 e 355; pôr multa e mora na frente é regra do contrato). `Ep`, `Jp` e `Ap` são as somas abatidas, gravadas nas colunas `paid_*_cents` de cada parcela, que volta a `overdue`. `Ep` pode passar de `E`, porque inclui mora do período do acordo que já foi paga; a mora ainda não paga fica fora do livro-caixa, como em qualquer atraso. A soma das pernas é sempre zero, porque `Ap + Jp + Ep = P + ja`.
+
+Exemplo. Uma parcela em atraso com amortização de R$ 800,00, juros de R$ 200,00 e encargos de R$ 100,00, com mora de 1% ao mês. Desconto de 50% dos encargos: R$ 50,00. Acordo de R$ 1.050,00, para simplificar sem juros: entrada de R$ 150,00 e 6 parcelas de R$ 150,00. A pessoa paga a entrada no dia do aceite e a primeira parcela 30 dias depois, e não paga mais.
+
+| Dia | Encargos somados | Pagamento | Abate | Base que sobra |
+|---|---|---|---|---|
+| 0 | 100,00 | 150,00 | 100,00 de encargos e 50,00 de juros | 950,00 |
+| 30 | 9,50 de mora (950,00 × 1%) | 150,00 | 9,50 de encargos e 140,50 de juros | 809,50 |
+| 60 | 8,10 de mora (809,50 × 1%) | nenhum | | restam **R$ 817,60** |
 
 | Lançamento | `agreements_receivable` | `loans_receivable` | `interest_income` | `late_fee_income` | `discounts_granted` | `customer` | Soma |
 |---|---|---|---|---|---|---|---|
 | Aceite | −1.050,00 | +800,00 | +200,00 | +100,00 | −50,00 | | 0 |
 | Entrada | +150,00 | | | | | −150,00 | 0 |
-| 1ª parcela, com juros do acordo `j` | +150,00 | | +j | | | −(150,00 + j) | 0 |
-| Quebra | +750,00 | −800,00 | −10,00 | +10,00 | +50,00 | | 0 |
+| 1ª parcela | +150,00 | | | | | −150,00 | 0 |
+| Quebra | +750,00 | −800,00 | −9,50 | +9,50 | +50,00 | | 0 |
 
-Na quebra, X = R$ 300,00 abate R$ 110,00 de encargos e R$ 190,00 de juros. Volta a dívida de R$ 800,00 de principal e R$ 10,00 de juros, que segue com mora. A receita que fica no livro-caixa, fora `j`, é de R$ 190,00 de juros e R$ 110,00 de encargos: os mesmos R$ 300,00 recebidos. O desconto e o a receber do acordo voltam a zero. Se o acordo fosse cumprido, o a receber chegaria a zero com o desconto de R$ 50,00 mantido.
+Os R$ 300,00 pagos abateram R$ 109,50 de encargos e R$ 190,50 de juros, e essa é a receita que fica no livro-caixa. Volta a dívida de R$ 800,00 de amortização e R$ 9,50 de juros, que segue com mora. O desconto e o a receber do acordo voltam a zero. Se o acordo fosse cumprido, o a receber chegaria a zero com o desconto de R$ 50,00 mantido.
+
+Se `X` passasse da dívida, a sobra voltaria para `customer` na mesma quebra. Com a taxa e o prazo vendidos isso não acontece: os juros do acordo cabem no principal da última parcela, que ficou sem pagar.
 
 **Data contábil.** `BusinessDate::today()` é a data real mais um deslocamento guardado em `bank_settings`. `bank:run-day` processa cada dia entre o último processado e hoje, disparando `BusinessDayStarted` uma vez por dia. Cada fase tem um listener, e cada efeito tem chave própria, então repetir ou retomar não cobra duas vezes. O agendador roda o comando de hora em hora, para recuperar o dia se a máquina estava desligada; o simulador aumenta o deslocamento e roda o mesmo comando. Vencimento, assembleia e quebra usam data contábil. O limite noturno do Pix usa a hora real, em `America/Sao_Paulo`.
 

@@ -54,6 +54,11 @@ Conferido no código e na máquina antes de corrigir: a lista fixa de `Persisten
 | 11 | T1 grande demais | Dividida em T1 (base, subida de versão, livro-caixa, corrida) e T2 (abertura, extrato, transferência, saque, simulador, rotina do dia) | Ficar com dez tarefas: o limite é 9. Empréstimo e renegociação viraram uma tarefa só, com duas entregas (D25) |
 | 12 | Confirmação por 2FA sem limite; texto errado sobre o Google | 5 tentativas por minuto por usuário na confirmação por 2FA e por senha, com teste na T2; o cenário do Google foi corrigido | Registrar por que a confirmação pelo Google deixaria de valer: ela continua valendo, como o `googleCallback` já faz |
 
+## Onde o plano estava errado
+
+- **Quebra do acordo.** O exemplo cobrava R$ 820,00 porque somava a mora do período inteiro sobre a dívida cheia e não abatia os juros do acordo. Cada pagamento abate na data em que foi feito, e o exemplo dá R$ 817,60. A seção 6 da arquitetura foi refeita (T5.12 em `docs/decisoes/T5.md`).
+- **Mora do empréstimo.** O plano somava a mora todo dia, e o arredondamento diário mudava o total. Ela é sempre o total desde o vencimento (T5.2).
+
 ## Código existente que muda fora do livro-caixa
 
 O pedido manda aproveitar o que funciona. Estas mudanças em código que já existia são as menores possíveis, e cada tarefa as detalha em `docs/decisoes/T<n>.md`:
