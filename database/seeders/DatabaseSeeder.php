@@ -20,13 +20,14 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             PlanSeeder::class,
+            WebhookEventSeeder::class,
         ]);
 
         $starterPlan = Plan::query()->where('slug', 'starter')->first();
 
         $business = Business::query()->create([
             'plan_id' => $starterPlan?->id,
-            'tax_id' => '12.345.678/0001-90',
+            'tax_id' => '12.345.678/0001-95',
             'legal_name' => 'João Silva Tecnologia LTDA',
             'trading_name' => 'FinPay Tech',
         ]);
@@ -34,9 +35,9 @@ class DatabaseSeeder extends Seeder
         User::factory()->create([
             'business_id' => $business->id,
             'name' => 'João Silva',
-            'email' => 'joao@finpay.com.br',
+            'email' => 'joao@example.com',
             'password' => Hash::make('password'),
-            'document' => '12.345.678/0001-90',
+            'document' => '12.345.678/0001-95',
             'phone' => '(11) 99999-9999',
         ]);
     }
