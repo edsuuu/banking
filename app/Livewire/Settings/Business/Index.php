@@ -64,7 +64,7 @@ class Index extends Component
     public function updatedZipCode($value)
     {
         if (strlen(preg_replace('/[^0-9]/', '', $value)) === 8) {
-            $addressService = new AddressService();
+            $addressService = app(AddressService::class);
             $data = $addressService->handle($value);
 
             if ($data) {
