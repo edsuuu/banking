@@ -20,10 +20,10 @@ Cada item é conferível com sim ou não. A prova de cada um vai para `docs/vali
 
 ### Base e conta
 
-1. Uma pessoa que nunca viu o projeto segue o README, sobe o sistema em `127.0.0.1:4500`, registra-se e abre uma conta.
+1. Uma pessoa que nunca viu o projeto segue o README, sobe o sistema em `127.0.0.1:4500`, registra-se e abre uma conta. O registro aceita e-mail `@example.com` e nada no caminho depende de internet.
 2. Abrir conta confere os dados do titular, pede o aceite e devolve agência `0001` e número com dígito verificador válido. Um titular tem uma conta só; repetir o pedido (clique duplo ou a mesma chave) não cria outra nem muda o número.
-3. Sem conta aberta, toda tela de dinheiro leva para a abertura.
-4. As 14 telas que existiam antes continuam respondendo 200 depois da subida para Laravel 13 e Livewire 4.
+3. Sem conta aberta, toda tela de dinheiro leva para a abertura, e nenhuma ação de dinheiro chamada direto pelo navegador move valor.
+4. As 14 telas que existiam antes continuam respondendo 200 depois da subida para Laravel 13 e Livewire 4, e o que já funcionava nelas continua respondendo ao clique num navegador: criar webhook, abrir o modal de categoria, ativar e confirmar o 2FA, encerrar outra sessão e cadastrar a conta bancária do saque.
 
 ### Livro-caixa
 
@@ -42,13 +42,13 @@ Cada item é conferível com sim ou não. A prova de cada um vai para `docs/vali
 
 ### Entrada e saída
 
-14. Entrada: um depósito feito pelo simulador credita a conta e aparece no extrato. O simulador só existe com `BANKING_SIMULATOR=true` e aparece marcado como simulação.
+14. Entrada: um depósito feito pelo simulador credita a conta e aparece no extrato. O simulador só existe com `BANKING_SIMULATOR=true` e aparece marcado como simulação. Com ele desligado o cartão não aparece, e a ação chamada direto pelo navegador responde 404 sem creditar nada.
 15. Saída: pedir saque retém o valor (o disponível cai, o retido sobe); a liquidação conclui; a recusa ou o cancelamento devolve. Saque acima do disponível é recusado, e 40 pedidos simultâneos nunca retêm mais que o saldo. Usa a tela de Saques que já existe.
 
 ### Transferência
 
 16. Transferir para outra conta por agência e número: a tela mostra o nome do titular de destino antes de confirmar; débito e crédito saem no mesmo lançamento. Conta inexistente, a própria conta, valor zero ou negativo e valor acima do saldo são recusados com mensagem.
-17. Toda saída de dinheiro (transferência, Pix, saque, contratação) pede senha ou código 2FA confirmado há pouco, pelo mecanismo que o projeto já tem.
+17. Toda saída de dinheiro (transferência, Pix enviado, devolução de Pix, pedido de saque e contratação de empréstimo) exige identidade confirmada nos últimos 15 minutos, por senha, código 2FA ou conta Google, pelo mecanismo que o projeto já tem. A conferência é feita no servidor, dentro da ação: tela que ficou aberta com a confirmação vencida não move dinheiro. A confirmação por senha e por 2FA aceita 5 tentativas por minuto por usuário.
 
 ### Pix
 
@@ -56,7 +56,7 @@ Cada item é conferível com sim ou não. A prova de cada um vai para `docs/vali
 19. Enviar por chave: a tela mostra nome e documento mascarado do destino antes de confirmar. Chave de conta do sistema credita na hora; chave do banco externo simulado debita contra a conta de liquidação; chave inexistente é recusada.
 20. Copia e cola: gerar código com e sem valor, com QR. O código passa na conferência de CRC16 e bate com os exemplos do manual do BR Code. Colar um código preenche destino e valor; código com CRC errado é recusado.
 21. Limites diurno e noturno (20h às 6h). Reduzir vale na hora; aumentar só vale depois de 24 horas. Pix acima do limite que resta é recusado, e de 40 Pix simultâneos de R$ 100,00 com limite de R$ 500,00 passam exatamente 5.
-22. Devolução: quem recebeu devolve tudo ou parte, em até 90 dias, e a soma das devoluções nunca passa do valor recebido, nem com 20 devoluções simultâneas. A devolução aparece ligada ao Pix original nos dois extratos.
+22. Devolução: quem recebeu devolve tudo ou parte, em até 90 dias, e a soma das devoluções nunca passa do valor recebido, nem com 20 devoluções simultâneas. Repetir a mesma devolução com a mesma chave conta uma vez só. A devolução aparece ligada ao Pix original nos dois extratos.
 23. Todo Pix tem identificador fim a fim único no formato do Banco Central, com ISPB fictício.
 
 ### Empréstimo
@@ -69,18 +69,18 @@ Cada item é conferível com sim ou não. A prova de cada um vai para `docs/vali
 
 ### Consórcio
 
-29. Grupos listados com crédito, prazo, taxa de administração, fundo de reserva e cotas livres. Aderir ocupa uma cota livre; de duas pessoas na última cota, uma leva. A parcela é crédito × (1 + taxas) ÷ prazo, sem sobra de centavo.
+29. Grupos listados com crédito, prazo, taxa de administração, fundo de reserva e cotas livres. Aderir ocupa uma cota livre; de duas pessoas na última cota, uma leva. A parcela é crédito × (1 + taxas) ÷ número de parcelas da cota, sem sobra de centavo. O número de parcelas é o prazo do grupo ou, para quem entra com o grupo andando, as assembleias que faltam.
 30. Cada parcela paga é repartida no livro-caixa entre fundo comum, fundo de reserva e taxa de administração.
-31. Assembleia do mês: sorteia uma cota ativa, em dia e ainda não contemplada, se o fundo cobre a carta. Guarda participantes, semente e resultado; com a mesma semente, o mesmo sorteado.
-32. Lance: ofertar retém o valor até a assembleia. Vence o maior, com empate decidido pela ordem do sorteio, e só contempla se fundo mais lance cobrem a carta. Quem perde tem o valor liberado; o lance vencedor abate as últimas parcelas. Cota em atraso não participa.
-33. A contemplação credita a carta na conta e a cota segue pagando. Rodar a assembleia do mesmo mês duas vezes não contempla duas vezes.
+31. Assembleia do mês: sorteia a ordem das cotas ativas, em dia e ainda não contempladas, e contempla a primeira se o fundo comum cobre a carta. Depois do lance, segue contemplando pela mesma ordem enquanto o fundo cobrir outra carta. Guarda participantes, semente, ordem e resultado; com a mesma semente, a mesma ordem.
+32. Lance: a pessoa oferta um número inteiro das últimas parcelas da cota, e o valor delas fica retido até a assembleia. Vence o maior valor, com empate decidido pela ordem do sorteio, e só contempla se o fundo comum mais a parte do lance que cabe ao fundo cobrem a carta. O lance vencedor quita as parcelas ofertadas, repartido entre fundo comum, fundo de reserva e taxa exatamente como elas, sem sobra de centavo. Quem perde tem o valor liberado. Cota em atraso não participa.
+33. A contemplação credita a carta na conta e a cota segue pagando. Rodar a assembleia do mesmo mês duas vezes não contempla duas vezes. Na última assembleia o grupo encerra: toda cota em dia que restar é contemplada; a cota em atraso e não contemplada recebe de volta o que pagou ao fundo comum; o fundo comum termina em zero e a sobra do fundo de reserva é rateada entre as cotas em dia. Isso vale com lance todo mês, sem nenhum lance e com um participante inadimplente.
 
 ### Renegociação
 
 34. A tela de dívidas lista o que está em atraso, com multa e juros até hoje, e o total.
-35. Proposta: à vista com desconto nos encargos, ou entrada mais parcelas com a taxa do acordo. Mostra dívida original, desconto, total e parcelas.
-36. Aceitar o acordo, pagando a entrada, suspende os encargos da dívida original e cria as parcelas do acordo. Cumprir todas encerra a dívida.
-37. Quebra: parcela do acordo vencida além do prazo de tolerância quebra o acordo. O desconto é desfeito por lançamento novo, o que foi pago abate a dívida original e ela volta a correr com encargos. A tela mostra data e motivo.
+35. Proposta: à vista com desconto nos encargos, ou entrada mais parcelas com a taxa do acordo. Mostra dívida original, desconto, total e parcelas. O desconto nunca passa dos encargos.
+36. Aceitar o acordo, pagando a entrada, suspende os encargos da dívida original, lança no livro-caixa o valor a receber do acordo e o desconto, e cria as parcelas do acordo. Cumprir todas encerra a dívida e zera o a receber do acordo.
+37. Quebra: parcela do acordo vencida além do prazo de tolerância quebra o acordo. O desconto é desfeito por lançamento novo. O que foi pago abate a dívida original, da parcela mais antiga para a mais nova e, em cada uma, primeiro encargos, depois juros, depois principal. O que resta volta a correr com encargos, e cada parcela mostra quanto já foi pago. A tela mostra data e motivo.
 
 ### Geral
 
@@ -89,8 +89,8 @@ Cada item é conferível com sim ou não. A prova de cada um vai para `docs/vali
 40. Ninguém lê nem move conta, chave, contrato, cota ou acordo de outra pessoa: trocar o identificador responde 404.
 41. Avançar o dia pelo simulador roda a rotina de cada dia pulado, uma vez por dia, mesmo se o comando for repetido ou interrompido no meio.
 42. Cada tela do banco foi aberta em 375, 768 e 1440 px, com vazio, carregando, erro, sucesso, texto longo e muitos dados; sem rolagem horizontal, com contraste AA, uso por teclado e `prefers-reduced-motion`. Imagens em `docs/evidencias/design/`.
-43. Nenhuma fonte, ícone ou script vem de outro servidor: o teste de navegador falha se houver pedido para fora.
-44. Dados de exemplo inventados (documentos válidos só no formato, e-mails `@example.com`) e nenhum segredo, caminho da máquina ou dado do dono em arquivo, print, vídeo ou commit: `tools/conferir-publicacao.sh` passa.
+43. Nenhuma fonte, ícone, imagem ou script vem de outro servidor: o teste de navegador falha se houver pedido para fora. Pelo servidor, a única chamada para fora nas telas do banco é a busca de CEP, que é opcional: sem resposta em 3 segundos, a pessoa digita o endereço e abre a conta do mesmo jeito.
+44. Dados de exemplo inventados (documentos válidos só no formato, e-mails `@example.com`) e nenhum segredo, `APP_KEY` preenchida, caminho da máquina ou dado do dono em arquivo, print, vídeo ou commit: `tools/conferir-publicacao.sh` passa.
 45. O repositório tem README em português e `README.en.md`, licença MIT, guia de contribuição, código de conduta, política de segurança, modelos de issue e PR, CI, `docs/primeiras-tarefas.md` e `site/` com prints e vídeo do produto rodando.
 
 ## Fora da v1
@@ -98,9 +98,10 @@ Cada item é conferível com sim ou não. A prova de cada um vai para `docs/vali
 - Ligação real: SPI, DICT, Banco Central, TED, boleto, cartão. Nunca nesta rodada.
 - Pix: QR dinâmico, agendado, automático, saque e troco, MED, portabilidade e reivindicação de chave, confirmação de posse de e-mail e celular por código.
 - Conta: mais de uma conta por titular, conta conjunta, encerramento, envio de documentos.
+- Importar o saldo da carteira antiga (`wallet_transactions`). Quem já tinha a carteira começa com saldo zero no livro-caixa; as linhas antigas ficam no banco, sem leitura. Só o comando de teste `wallet:test` creditava a carteira antiga, e o protótipo mostrou que ela chega a ficar negativa.
 - Empréstimo: quitação e amortização antecipadas, análise de crédito de verdade, garantias, portabilidade.
-- Consórcio: reajuste do crédito, lance embutido e lance fixo, cancelamento e transferência de cota, uso da carta na compra de um bem (a v1 credita a carta na conta e diz isso na tela).
-- Renegociação de parcela de consórcio. A v1 renegocia empréstimo.
+- Consórcio: reajuste do crédito, lance embutido, lance fixo e lance em valor livre (a v1 aceita lance em parcelas inteiras), multa e juros na parcela atrasada, cobrança da cota contemplada que parou de pagar, restituição ao excluído antes do encerramento, cancelamento e transferência de cota, uso da carta na compra de um bem (a v1 credita a carta na conta e diz isso na tela).
+- Renegociação de parcela de consórcio. A v1 renegocia empréstimo. Multa e juros sobre parcela do acordo em atraso: dentro da tolerância ela é paga pelo valor; além dela, o acordo quebra.
 - Disparo de webhooks para eventos do banco. As telas de webhook ficam como estão.
 - Painel de operador com papéis e permissões. O papel do banco e do mundo de fora é feito pelo simulador e pela rotina do dia.
 - Tema escuro, outras moedas, aplicativo.
