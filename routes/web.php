@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FileController;
+use App\Http\Middleware\EnsureAccountIsOpen;
 
 Route::view('/', 'banking.welcome')->name('welcome');
 
@@ -14,7 +15,7 @@ Route::middleware(['guest'])->group(function () {
 // Google Auth (Accessible to both Guests and Authenticated users for Sudo Mode)
 Route::get('oauth2/google/redirect', [AuthController::class, 'googleRedirect'])->name('google.redirect');
 Route::get('oauth2/google/callback', [AuthController::class, 'googleCallback'])->name('google.callback');
-Route::post('/user/confirm-sudo-2fa', [AuthController::class, 'confirmSudo2FA'])->middleware(['auth'])->name('password.confirm.2fa');
+Route::post('/user/confirm-sudo-2fa', [AuthController::class, 'confirmSudo2FA'])->middleware(['auth', 'throttle:identity'])->name('password.confirm.2fa');
 
 
 Route::middleware(['auth'])->group(function () {
@@ -22,7 +23,6 @@ Route::middleware(['auth'])->group(function () {
     Route::view('/webhooks', 'banking.webhooks.index')->name('webhooks.index');
     Route::view('/integrations', 'banking.integrations.index')->name('integrations.index');
     Route::view('/settings', 'banking.settings.index')->middleware('password.confirm')->name('settings.index');
-    Route::view('/withdrawals', 'banking.withdrawals.index')->name('withdrawals.index');
     Route::view('/links', 'banking.links.index')->name('links.index');
     Route::view('/invoices', 'banking.invoices.index')->name('invoices.index');
     Route::view('/customers', 'banking.customers.index')->name('customers.index');
@@ -33,6 +33,12 @@ Route::middleware(['auth'])->group(function () {
         Route::view('/{product}/editar', 'banking.products.edit')->name('edit');
     });
     Route::get('/files/{uuid}', [FileController::class, 'show'])->name('files.show');
+});
+
+Route::middleware(['auth', EnsureAccountIsOpen::class])->group(function () {
+    foreach (glob(__DIR__.'/bank/*.php') as $file) {
+        require $file;
+    }
 });
 
 Route::post('logout', [AuthController::class, 'logout'])->name('logout');

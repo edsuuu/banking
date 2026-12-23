@@ -145,7 +145,7 @@ class Register extends Component
 
             session()->forget('social_user');
 
-            return redirect()->intended(route('dashboard'));
+            return redirect()->intended(route('account.index'));
 
         } catch (\Exception $e) {
             DB::rollBack();
