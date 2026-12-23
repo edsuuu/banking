@@ -39,6 +39,6 @@
         "#^database/factories/UserFactory\\.php$#",
         "#^database/migrations/(0001_01_01|2026_01)_.*\\.php$#",
         "#^database/seeders/(DatabaseSeeder|PlanSeeder|UserSeeder|WebhookEventSeeder)\\.php$#",
-        "#^routes/(console|web)\\.php$#"
+        "#^routes/web\\.php$#"
     ]
 }

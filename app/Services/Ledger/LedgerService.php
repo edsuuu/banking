@@ -15,6 +15,7 @@ use App\Models\LedgerAccount;
 use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
 use App\Models\TransactionType;
+use App\Services\Bank\BusinessDate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -26,12 +27,15 @@ final class LedgerService
 {
     private const int MAX_KEY_LENGTH = 191;
 
-    private const int DEADLOCK_ATTEMPTS = 3;
+    public const int DEADLOCK_ATTEMPTS = 3;
+
+    public function __construct(private readonly BusinessDate $businessDate) {}
 
     /**
      * Único lugar que escreve no livro-caixa. Com chave repetida devolve o lançamento original,
      * com wasRecentlyCreated em false. Em $metadata entram só dados do pedido: eles fazem parte
      * da comparação da chave, então identificador gerado na hora faria o reenvio ser recusado.
+     * Chave que termina em ":" é a de um serviço que recebeu a dele vazia ("transfer:12:").
      *
      * @param  array<string, mixed>  $metadata
      *
@@ -46,7 +50,7 @@ final class LedgerService
     {
         $key = mb_trim($key);
 
-        if ($key === '' || mb_strlen($key) > self::MAX_KEY_LENGTH) {
+        if ($key === '' || str_ends_with($key, ':') || mb_strlen($key) > self::MAX_KEY_LENGTH) {
             throw new InvalidArgumentException('A operação precisa de uma chave de idempotência de até 191 caracteres.');
         }
 
@@ -64,7 +68,7 @@ final class LedgerService
                     'idempotency_key' => $key,
                     'kind' => $kind,
                     'fingerprint' => $fingerprint,
-                    'business_date' => now()->toDateString(),
+                    'business_date' => $this->businessDate->today()->toDateString(),
                     'reverses_id' => $reversesId,
                     'metadata' => $metadata,
                 ]);

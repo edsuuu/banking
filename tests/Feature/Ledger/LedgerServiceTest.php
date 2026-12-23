@@ -88,9 +88,8 @@ final class LedgerServiceTest extends TestCase
 
     public function test_a_blank_key_never_enters(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-
-        $this->transfer('  ', 100);
+        $this->assertRefused(InvalidArgumentException::class, fn (): LedgerTransaction => $this->transfer('  ', 100));
+        $this->assertRefused(InvalidArgumentException::class, fn (): LedgerTransaction => $this->transfer('transfer:12: ', 100));
     }
 
     public function test_an_unbalanced_posting_never_enters(): void
