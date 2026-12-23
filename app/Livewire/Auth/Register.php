@@ -41,7 +41,7 @@ class Register extends Component
     {
         $rules = [
             'name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s]+$/u', 'regex:/^\S+\s+\S+.*$/'],
-            'email' => 'required|email:dns,rfc|max:255|unique:users,email' . ($this->isSocial ? ',' . ($this->getExistingUserId() ?: 'NULL') : ''),
+            'email' => 'required|email:rfc|max:255|unique:users,email' . ($this->isSocial ? ',' . ($this->getExistingUserId() ?: 'NULL') : ''),
             'document' => 'required|string|cpf_ou_cnpj|unique:users,document' . ($this->isSocial ? ',' . ($this->getExistingUserId() ?: 'NULL') : ''),
             'phone' => 'required|string|celular_com_ddd|unique:users,phone' . ($this->isSocial ? ',' . ($this->getExistingUserId() ?: 'NULL') : ''),
             'terms' => 'accepted',
