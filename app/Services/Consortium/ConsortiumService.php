@@ -73,13 +73,20 @@ final readonly class ConsortiumService
 
         return DB::transaction(function () use ($wallet, $group, $installments): ConsortiumQuota {
             $group = ConsortiumGroup::locked($group->id);
-            $this->assertCanJoin($wallet, $group, $installments);
+            $refusal = $this->refusal($wallet, $group);
 
-            $quota = $group->quotas()->whereNull('wallet_id')->first();
-            $today = $this->businessDate->today();
+            if (! is_null($refusal)) {
+                throw new ConsortiumException($refusal);
+            }
 
-            if (is_null($quota) || ConsortiumQuota::query()->whereKey($quota->id)->whereNull('wallet_id')->update(['wallet_id' => $wallet->id, 'joined_on' => $today]) !== 1) {
-                throw new ConsortiumException('Não há mais cota livre neste grupo.');
+            if ($installments !== $group->months - $group->held_assemblies) {
+                throw new ConsortiumException('Uma assembleia aconteceu enquanto você lia, e a parcela mudou. Confira de novo.');
+            }
+
+            $quota = $group->quotas()->whereNull('wallet_id')->firstOrFail();
+
+            if (ConsortiumQuota::query()->whereKey($quota->id)->whereNull('wallet_id')->update(['wallet_id' => $wallet->id, 'joined_on' => $this->businessDate->today()]) !== 1) {
+                throw new ConsortiumException('Esta cota acabou de ser ocupada. Tente de novo.');
             }
 
             foreach ($group->planForNewQuota() as $index => $parts) {
@@ -140,24 +147,16 @@ final readonly class ConsortiumService
     }
 
     /**
-     * @throws ConsortiumException
+     * Por que esta conta não entra no grupo agora. Nulo quando pode entrar.
      */
-    private function assertCanJoin(Wallet $wallet, ConsortiumGroup $group, int $installments): void
+    public function refusal(Wallet $wallet, ConsortiumGroup $group): ?string
     {
-        if ($group->isClosed()) {
-            throw new ConsortiumException('Este grupo já encerrou.');
-        }
-
-        if ($group->quotas()->where('wallet_id', $wallet->id)->count() >= config('consortium.quotas_per_account')) {
-            throw new ConsortiumException('Você já tem uma cota neste grupo.');
-        }
-
-        if ($group->dueDate($group->nextAssembly())->lessThan($this->businessDate->today())) {
-            throw new ConsortiumException('A assembleia deste mês é hoje. Entre no grupo depois dela.');
-        }
-
-        if ($installments !== $group->months - $group->held_assemblies) {
-            throw new ConsortiumException('Uma assembleia aconteceu enquanto você lia, e a parcela mudou. Confira de novo.');
-        }
+        return match (true) {
+            $group->isClosed() => 'Este grupo já encerrou.',
+            $group->quotas()->where('wallet_id', $wallet->id)->count() >= config('consortium.quotas_per_account') => 'Você já tem uma cota neste grupo.',
+            $group->dueDate($group->nextAssembly())->lessThan($this->businessDate->today()) => 'A assembleia deste mês é hoje. Entre no grupo depois dela.',
+            $group->quotas()->whereNull('wallet_id')->doesntExist() => 'Não há mais cota livre neste grupo.',
+            default => null,
+        };
     }
 }

@@ -44,7 +44,17 @@ final readonly class BidService
             }
 
             $quota = ConsortiumQuota::query()->findOrFail($quota->id);
-            $this->assertCanBid($quota, $group, $installmentCount);
+            $refusal = $this->refusal($quota, $group);
+
+            if (! is_null($refusal)) {
+                throw new ConsortiumException($refusal);
+            }
+
+            $maximum = $group->months - $group->nextAssembly();
+
+            if ($installmentCount < 1 || $installmentCount > $maximum) {
+                throw new ConsortiumException("O lance vai de 1 a {$maximum} parcelas.");
+            }
 
             $cents = $this->offered($quota, $group->nextAssembly(), $installmentCount)->sum(fn (ConsortiumInstallment $installment): int => $installment->totalCents());
             $memo = "Lance da cota {$quota->number}, {$group->name}";
@@ -112,30 +122,17 @@ final readonly class BidService
     }
 
     /**
-     * @throws ConsortiumException
+     * Por que esta cota não dá lance agora. Nulo quando pode dar.
      */
-    private function assertCanBid(ConsortiumQuota $quota, ConsortiumGroup $group, int $installmentCount): void
+    public function refusal(ConsortiumQuota $quota, ConsortiumGroup $group): ?string
     {
-        if ($quota->isContemplated()) {
-            throw new ConsortiumException('Esta cota já foi contemplada.');
-        }
-
-        if ($group->isClosed() || $group->nextAssembly() >= $group->months) {
-            throw new ConsortiumException('Na última assembleia não há lance, só sorteio.');
-        }
-
-        if ($quota->installments->contains(fn (ConsortiumInstallment $installment): bool => $installment->isOverdueOn($this->businessDate->today()))) {
-            throw new ConsortiumException('Pague a parcela vencida antes de dar um lance.');
-        }
-
-        if ($quota->bids()->where('status', BidStatus::Held)->exists()) {
-            throw new ConsortiumException('Esta cota já tem um lance. Cancele o atual para dar outro.');
-        }
-
-        $maximum = $group->months - $group->nextAssembly();
-
-        if ($installmentCount < 1 || $installmentCount > $maximum) {
-            throw new ConsortiumException("O lance vai de 1 a {$maximum} parcelas.");
-        }
+        return match (true) {
+            $quota->isContemplated() => 'Esta cota já foi contemplada.',
+            $group->isClosed() => 'O grupo já encerrou.',
+            $group->nextAssembly() >= $group->months => 'Na última assembleia não há lance, só sorteio.',
+            $quota->installments->contains(fn (ConsortiumInstallment $installment): bool => $installment->isOverdueOn($this->businessDate->today())) => 'Pague a parcela vencida antes de dar um lance.',
+            $quota->bids()->where('status', BidStatus::Held)->exists() => 'Esta cota já tem um lance. Cancele o atual para dar outro.',
+            default => null,
+        };
     }
 }
