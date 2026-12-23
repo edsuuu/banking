@@ -79,12 +79,6 @@ parameters:
 			path: app/Livewire/Auth/Login.php
 
 		-
-			message: '#^Method App\\Livewire\\Auth\\Register\:\:getExistingUserId\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Livewire/Auth/Register.php
-
-		-
 			message: '#^Method App\\Livewire\\Auth\\Register\:\:messages\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
