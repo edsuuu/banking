@@ -22,6 +22,8 @@ export DB_CONNECTION=sqlite DB_DATABASE="$folder/e2e.sqlite"
 export APP_CONFIG_CACHE="$folder/config.php" APP_ROUTES_CACHE="$folder/routes.php" DB_URL=
 export SESSION_DRIVER=database CACHE_STORE=database QUEUE_CONNECTION=sync MAIL_MAILER=log
 export LOG_CHANNEL=stderr BCRYPT_ROUNDS=4 BANKING_SIMULATOR=true
+# Sem internet de propósito: nenhum pedido sai daqui, e a abertura de conta prova que aguenta o CEP fora do ar.
+export HTTPS_PROXY=http://127.0.0.1:9
 
 touch "$DB_DATABASE"
 php artisan migrate --force --quiet
