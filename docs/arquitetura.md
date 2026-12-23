@@ -123,7 +123,7 @@ Conta interna nasce por `firstOrCreate` no primeiro uso. As contas do cliente (`
 
 1. Recusa chave vazia, perna zero e soma diferente de zero, antes de tocar o banco.
 2. Abre transação e insere `ledger_transactions`. A chave repetida bate no índice único.
-3. Para cada conta, em ordem crescente de id: `UPDATE ledger_accounts SET balance_cents = balance_cents + ? WHERE id = ? AND (allow_negative = 1 OR balance_cents + ? >= 0)`. Zero linhas afetadas é saldo insuficiente: desfaz tudo.
+3. Para cada conta, em ordem crescente de id: `UPDATE ledger_accounts SET balance_cents = balance_cents + ? WHERE id = ? AND (allow_negative = 1 OR balance_cents + ? BETWEEN 0 AND 999999999999999)`. Zero linhas afetadas é saldo insuficiente, no débito, ou conta acima do saldo máximo, no crédito: desfaz tudo.
 4. Lê o saldo novo e insere a partida com `balance_after_cents`.
 5. Se a chave já existia: compara a impressão digital do pedido. Igual, devolve o lançamento original marcado como repetido. Diferente, lança `IdempotencyConflict`.
 
@@ -141,7 +141,7 @@ Toda decisão que depende de estado é um `UPDATE` condicional seguido da confer
 
 | O que protege | Forma |
 |---|---|
-| Saldo | `WHERE balance_cents + ? >= 0` |
+| Saldo | `WHERE balance_cents + ? BETWEEN 0 AND 999999999999999` |
 | Limite do Pix | `UPDATE pix_limit_usages SET used_cents = used_cents + ? WHERE ... AND used_cents + ? <= ?` |
 | Devolução | `UPDATE pix_payments SET refunded_cents = refunded_cents + ? WHERE id = ? AND refunded_cents + ? <= amount_cents` |
 | Parcela paga uma vez | `UPDATE ... SET status = 'paid' WHERE id = ? AND status IN ('open','overdue')` |
