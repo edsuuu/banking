@@ -1,0 +1,15 @@
+[
+    { "nome": "vazio", "como": "vazia@example.com", "passos": [["ir", "/emprestimos"]] },
+    { "nome": "lista", "como": "emdia@example.com", "passos": [["ir", "/emprestimos"]] },
+    { "nome": "simulacao-price", "como": "vazia@example.com", "passos": [["ir", "/emprestimos"], ["preencher", "Quanto você precisa", "10.000,00"], ["clicar", "Simular"], ["esperar", "Parcela a parcela"]] },
+    { "nome": "simulacao-sac-24x", "como": "vazia@example.com", "passos": [["ir", "/emprestimos"], ["preencher", "Quanto você precisa", "20.000,00"], ["preencher", "Parcelas", "24"], ["clicar", "Simular"], ["esperar", "Parcela a parcela"], ["escolher", "SAC"], ["esperar", "1.413,33"]] },
+    { "nome": "simulacao-erro", "como": "vazia@example.com", "passos": [["ir", "/emprestimos"], ["preencher", "Quanto você precisa", "100,00"], ["clicar", "Simular"], ["esperar", "O empréstimo vai de"]] },
+    { "nome": "simulacao-empresa", "como": "joao@example.com", "passos": [["ir", "/emprestimos"], ["preencher", "Quanto você precisa", "10.000,00"], ["clicar", "Simular"], ["esperar", "A simulação usa o IOF"]] },
+    { "nome": "contratar", "como": "contrata@example.com", "confirma": true, "passos": [["ir", "/emprestimos/contratar?sistema=price&valor=1000000&parcelas=12"]] },
+    { "nome": "contratar-recusado", "como": "atraso@example.com", "confirma": true, "passos": [["ir", "/emprestimos/contratar?sistema=sac&valor=100000&parcelas=6"], ["clicar", "Contratar empréstimo"], ["esperar", "Você tem parcela em atraso"]] },
+    { "nome": "contrato-em-dia", "como": "emdia@example.com", "passos": [["ir", "/emprestimos"], ["link", "Em dia"], ["esperar", "Condições contratadas"]] },
+    { "nome": "contrato-quitado", "como": "emdia@example.com", "passos": [["ir", "/emprestimos"], ["link", "Quitado"], ["esperar", "Condições contratadas"]] },
+    { "nome": "contrato-atrasado", "como": "atraso@example.com", "passos": [["ir", "/emprestimos"], ["link", "Em atraso"], ["esperar", "Condições contratadas"]] },
+    { "nome": "pagar-sem-saldo", "como": "atraso@example.com", "passos": [["ir", "/emprestimos"], ["link", "Em atraso"], ["clicar", "Pagar parcela 2"], ["esperar", "Saldo insuficiente"]] },
+    { "nome": "contratado", "como": "contrata@example.com", "confirma": true, "passos": [["ir", "/emprestimos/contratar?sistema=price&valor=100000&parcelas=6"], ["clicar", "Contratar empréstimo"], ["esperar", "Empréstimo contratado"]] }
+]
