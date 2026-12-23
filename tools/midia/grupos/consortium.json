@@ -1,0 +1,18 @@
+[
+    { "nome": "grupos", "como": "semcota@example.com", "passos": [["ir", "/consorcio"]] },
+    { "nome": "suas-cotas", "como": "encerrada@example.com", "passos": [["ir", "/consorcio"]] },
+    { "nome": "grupo-em-formacao", "como": "semcota@example.com", "passos": [["ir", "/consorcio/grupos/2"]] },
+    { "nome": "grupo-andando", "como": "semcota@example.com", "passos": [["ir", "/consorcio/grupos/1"]] },
+    { "nome": "grupo-nome-longo", "como": "contemplada@example.com", "passos": [["ir", "/consorcio/grupos/4"]] },
+    { "nome": "grupo-encerrado", "como": "encerrada@example.com", "passos": [["ir", "/consorcio/grupos/5"]] },
+    { "nome": "ata", "como": "semcota@example.com", "passos": [["ir", "/consorcio/grupos/1/assembleias/5"]] },
+    { "nome": "ata-sem-contemplacao", "como": "consorcio@example.com", "passos": [["ir", "/consorcio/grupos/3/assembleias/3"]] },
+    { "nome": "ata-encerramento", "como": "encerrada@example.com", "passos": [["ir", "/consorcio/grupos/5/assembleias/3"]] },
+    { "nome": "cota-em-dia", "como": "consorcio@example.com", "passos": [["ir", "/consorcio"], ["link", "Moto"], ["esperar", "Todas as parcelas"], ["preencher", "Quantas parcelas", "5"], ["esperar", "R$ 5.900,00"]] },
+    { "nome": "cota-lance-erro", "como": "consorcio@example.com", "passos": [["ir", "/consorcio"], ["link", "Moto"], ["esperar", "Todas as parcelas"], ["preencher", "Quantas parcelas", ""], ["clicar", "Dar lance"], ["esperar", "Informe um número"]] },
+    { "nome": "cota-atrasada", "como": "cotaatrasada@example.com", "passos": [["ir", "/consorcio"], ["link", "Moto"], ["esperar", "Todas as parcelas"], ["clicar", "Pagar parcela 2"], ["esperar", "Saldo insuficiente"]] },
+    { "nome": "cota-contemplada", "como": "contemplada@example.com", "passos": [["ir", "/consorcio"], ["link", "Laranjeiras"], ["esperar", "Todas as parcelas"]] },
+    { "nome": "cota-restituida", "como": "encerrada@example.com", "passos": [["ir", "/consorcio"], ["link", "Viagem"], ["esperar", "Todas as parcelas"]] },
+    { "nome": "cota-rateio", "como": "encerrada@example.com", "passos": [["ir", "/consorcio"], ["link", "Eletrodomésticos"], ["esperar", "Todas as parcelas"]] },
+    { "nome": "cota-lance-retido", "como": "consorcio@example.com", "larguras": [1440], "passos": [["ir", "/consorcio"], ["link", "Moto"], ["esperar", "Todas as parcelas"], ["preencher", "Quantas parcelas", "4"], ["esperar", "R$ 4.720,00"], ["clicar", "Dar lance"], ["esperar", "Lance retido"]] }
+]
