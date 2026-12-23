@@ -13,11 +13,16 @@ final class NoFloatTest extends TestCase
 {
     private const array FORBIDDEN_WORDS = ['float', 'floatval', 'doubleval', 'round', 'floor', 'ceil', 'number_format', 'fdiv'];
 
+    private const array MONEY_FOLDERS = [
+        'app/Domain', 'app/Services/Ledger', 'app/Services/Wallet', 'app/Services/Accounts', 'app/Services/Bank',
+        'app/Livewire/Account', 'app/Livewire/Concerns', 'app/Livewire/Simulator', 'app/Livewire/Statement', 'app/Livewire/Transfer', 'app/Livewire/Withdrawals',
+    ];
+
     public function test_money_code_never_touches_floating_point(): void
     {
         $found = [];
 
-        foreach (['app/Domain', 'app/Services/Ledger'] as $folder) {
+        foreach (self::MONEY_FOLDERS as $folder) {
             foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 3)."/{$folder}", RecursiveDirectoryIterator::SKIP_DOTS)) as $file) {
                 foreach (PhpToken::tokenize((string) file_get_contents($file->getPathname())) as $token) {
                     if ($token->is([T_DNUMBER, T_DOUBLE_CAST, '/']) || ($token->is(T_STRING) && in_array(strtolower($token->text), self::FORBIDDEN_WORDS, true))) {

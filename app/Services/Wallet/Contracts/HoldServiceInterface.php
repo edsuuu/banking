@@ -1,19 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Wallet\Contracts;
 
 use App\Models\Wallet;
 use App\Models\WalletHold;
-use Carbon\Carbon;
+use DateTimeInterface;
 
 interface HoldServiceInterface
 {
-    public function createHold(
-        Wallet $wallet,
-        string $amount,
-        string $reason,
-        ?Carbon $expiresAt = null
-    ): WalletHold;
+    public function createHold(Wallet $wallet, int $cents, string $reason, string $key, ?DateTimeInterface $expiresAt = null): WalletHold;
 
     public function releaseHold(WalletHold $hold): void;
 

@@ -18,9 +18,7 @@
         "app/Livewire/Products",
         "app/Livewire/Settings",
         "app/Livewire/Webhooks",
-        "app/Livewire/Withdrawals",
         "app/Services/Integration",
-        "app/Services/Wallet",
         "app/View",
         "bootstrap",
         "docs",
@@ -29,10 +27,9 @@
         "tools"
     ],
     "notPath": [
-        "#^app/Console/Commands/WalletTestCommand\\.php$#",
         "#^app/Http/Middleware/CheckTwoFactorTimeout\\.php$#",
-        "#^app/Livewire/GlobalModal\\.php$#",
-        "#^app/Models/(Address|BankAccount|Business|BusinessWebhook|Category|File|HoldStatus|Plan|Product|TransactionStatus|TransactionType|User|Wallet|WalletHold|WalletTransaction|WebhookEvent|WebhookLog|WithdrawalMethod|WithdrawalRequest)\\.php$#",
+        "#^app/Livewire/(GlobalModal|Withdrawals/AccountForm)\\.php$#",
+        "#^app/Models/(Address|BankAccount|Business|BusinessWebhook|Category|File|HoldStatus|Plan|Product|TransactionStatus|TransactionType|User|WalletTransaction|WebhookEvent|WebhookLog|WithdrawalMethod)\\.php$#",
         "#^app/Providers/(AppServiceProvider|FortifyServiceProvider|WalletServiceProvider)\\.php$#",
         "#^app/Services/(AddressService|S3Service)\\.php$#",
         "#^config/(app|auth|cache|database|filesystems|fortify|livewire|logging|mail|queue|services|session)\\.php$#",

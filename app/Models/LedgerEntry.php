@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $amount_cents
  * @property int $balance_after_cents
  * @property string $memo
+ * @property LedgerTransaction $transaction
+ * @property LedgerAccount $account
  */
 final class LedgerEntry extends Model
 {
@@ -36,6 +39,16 @@ final class LedgerEntry extends Model
             'amount_cents' => 'integer',
             'balance_after_cents' => 'integer',
         ];
+    }
+
+    public function formattedAmount(): string
+    {
+        return ($this->amount_cents > 0 ? '+ ' : '- ').(new Money(abs($this->amount_cents)))->format();
+    }
+
+    public function formattedBalance(): string
+    {
+        return (new Money($this->balance_after_cents))->format();
     }
 
     /**

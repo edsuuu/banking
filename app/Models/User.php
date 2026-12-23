@@ -55,8 +55,18 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * @return BelongsTo<Business, $this>
+     */
     public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class);
+    }
+
+    public function openWallet(): ?Wallet
+    {
+        $wallet = $this->business?->wallet;
+
+        return $wallet?->isOpen() ? $wallet : null;
     }
 }

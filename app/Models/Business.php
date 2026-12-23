@@ -22,6 +22,9 @@ class Business extends Model
         'notification_settings' => 'array',
     ];
 
+    /**
+     * @return HasMany<User, $this>
+     */
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
@@ -32,6 +35,9 @@ class Business extends Model
         return $this->hasMany(Address::class);
     }
 
+    /**
+     * @return HasOne<Address, $this>
+     */
     public function primaryAddress(): HasOne
     {
         return $this->hasOne(Address::class)->where('is_primary', true);
@@ -42,6 +48,9 @@ class Business extends Model
         return $this->belongsTo(Plan::class);
     }
 
+    /**
+     * @return HasOne<Wallet, $this>
+     */
     public function wallet(): HasOne
     {
         return $this->hasOne(Wallet::class);
@@ -52,8 +61,16 @@ class Business extends Model
         return $this->hasMany(BankAccount::class);
     }
 
+    /**
+     * @return HasOne<BankAccount, $this>
+     */
     public function activeBankAccount(): HasOne
     {
         return $this->hasOne(BankAccount::class)->where('is_active', true);
+    }
+
+    public function holderName(): string
+    {
+        return $this->legal_name ?? $this->users()->oldest('id')->value('name') ?? 'Titular sem nome';
     }
 }
