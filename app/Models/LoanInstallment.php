@@ -104,6 +104,22 @@ final class LoanInstallment extends Model
         );
     }
 
+    /**
+     * O que muda na parcela quando a dívida dela recebe um pagamento.
+     *
+     * @return array<string, mixed>
+     */
+    public static function columnsOf(InstallmentDebt $debt): array
+    {
+        return [
+            'late_interest_cents' => $debt->lateInterestCents,
+            'late_since' => $debt->lateSince,
+            'paid_amortization_cents' => $debt->paidAmortizationCents,
+            'paid_interest_cents' => $debt->paidInterestCents,
+            'paid_charges_cents' => $debt->paidChargesCents,
+        ];
+    }
+
     public function isPayableOn(CarbonImmutable $date): bool
     {
         return $this->status === InstallmentStatus::Overdue

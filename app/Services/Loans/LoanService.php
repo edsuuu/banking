@@ -105,13 +105,9 @@ final readonly class LoanService
             $debt->pay(array_sum($legs), $today);
 
             $updated = LoanInstallment::query()->whereKey($installment->id)->where('status', $installment->status)->update([
+                ...LoanInstallment::columnsOf($debt),
                 'status' => InstallmentStatus::Paid,
                 'ledger_transaction_id' => $transaction->id,
-                'late_interest_cents' => $debt->lateInterestCents,
-                'late_since' => $debt->lateSince,
-                'paid_amortization_cents' => $debt->paidAmortizationCents,
-                'paid_interest_cents' => $debt->paidInterestCents,
-                'paid_charges_cents' => $debt->paidChargesCents,
                 'paid_on' => $today,
             ]);
 
@@ -197,6 +193,10 @@ final readonly class LoanService
     {
         if ($installment->status === InstallmentStatus::Renegotiated) {
             throw new LoanException('Esta parcela está num acordo. Pague pela tela do acordo.');
+        }
+
+        if ($installment->status === InstallmentStatus::Paid) {
+            throw new LoanException('Esta parcela já foi paga, pelo acordo.');
         }
 
         if (! $installment->isPayableOn($this->businessDate->today())) {
