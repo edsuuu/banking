@@ -111,8 +111,11 @@ final class LedgerAudit
         return array_values(array_map($sentence, DB::select($sql)));
     }
 
+    // Conta interna e soma passam do teto de Money, e a conferência precisa dizer o número mesmo assim.
     private function money(int|string $cents): string
     {
-        return (new Money((int) $cents))->format();
+        $cents = (int) $cents;
+
+        return abs($cents) > Money::MAX_CENTS ? "{$cents} centavos" : (new Money($cents))->format();
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Ledger;
 
 use App\Domain\Ledger\Posting;
+use App\Domain\Money;
 use App\Models\LedgerAccount;
 use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
@@ -83,6 +84,17 @@ final class BankAuditTest extends TestCase
         $this->setBalance($this->settlement, -10100);
 
         $this->assertViolation("conta {$this->customer->code} guarda R$ 101,00 e as partidas somam R$ 100,00");
+    }
+
+    // A conta de liquidação soma o dinheiro de todos, então passa do maior saldo que uma pessoa pode ter.
+    public function test_reports_an_internal_account_above_the_highest_balance_of_a_person(): void
+    {
+        $this->openAccount(Money::MAX_CENTS);
+        $this->artisan('bank:audit')->assertExitCode(0);
+
+        $this->setBalance($this->settlement, -Money::MAX_CENTS - 9999);
+
+        $this->assertViolation('conta settlement guarda -1000000000009998 centavos e as partidas somam -1000000000009999 centavos');
     }
 
     public function test_reports_a_wrong_running_balance(): void
