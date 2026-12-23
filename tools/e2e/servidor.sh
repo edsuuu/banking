@@ -1,0 +1,29 @@
+#!/bin/sh
+# Servidor do teste de navegador em 127.0.0.1:4502, com banco novo a cada execução.
+set -eu
+cd "$(dirname "$0")/../.."
+
+[ -f public/build/manifest.json ] || { echo "Rode npm run build antes."; exit 1; }
+
+folder=$(mktemp -d /tmp/banking-XXXXXX)
+server=
+
+cleanup() {
+    [ -z "$server" ] || kill "$server" 2>/dev/null || true
+    rm -r "$folder"
+}
+trap cleanup EXIT
+trap 'exit 143' INT TERM
+
+APP_KEY="base64:$(openssl rand -base64 32)"
+export APP_KEY APP_ENV=local APP_DEBUG=true APP_URL=http://127.0.0.1:4502
+export DB_CONNECTION=sqlite DB_DATABASE="$folder/e2e.sqlite"
+export SESSION_DRIVER=database CACHE_STORE=database QUEUE_CONNECTION=sync MAIL_MAILER=log
+export LOG_CHANNEL=stderr BCRYPT_ROUNDS=4 BANKING_SIMULATOR=true
+
+touch "$DB_DATABASE"
+php artisan migrate:fresh --seed --force --quiet
+
+(cd public && exec php -q -S 127.0.0.1:4502 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) &
+server=$!
+wait "$server"
