@@ -113,5 +113,5 @@ Cada item é conferível com sim ou não. A prova de cada um vai para `docs/vali
 - Push, PR, merge e publicação da página.
 - A prova em MySQL só existe quando o CI rodar, depois do push.
 - Apagar o que ficou sem uso (`wallet_transactions`, `wallets.available_balance`, `wallets.pending_balance`, `wallet_holds.amount`, `withdrawal_requests.amount`): listado em `docs/decisoes.md`, espera o dono.
-- Licença do `livewire/flux` (consta como proprietária no Packagist): conferir antes de publicar. O repositório só depende do pacote, não o redistribui.
+- `livewire/flux` (consta como proprietária no Packagist) saiu na T3: nenhuma tela usava.
 - O nome na tela é FinPay e o repositório é `banking`: fica assim até o dono decidir.

@@ -25,7 +25,7 @@ Ficam no banco, sem uso pelo código novo, à espera do dono:
 
 1. Push, PR, merge, GitHub Pages e a primeira execução do CI (é ela que prova o MySQL).
 2. Autorizar apagar o que está na tabela acima.
-3. Conferir a licença do `livewire/flux` antes de publicar.
+3. Resolver a origem de `lang/pt_BR*` antes de publicar como MIT: os arquivos vieram de um pacote GPL-3.0 (`docs/decisoes/T1.md`). O `livewire/flux` já não é pendência, saiu na T3 porque nenhuma tela usava.
 4. Decidir o nome público: a tela diz FinPay, o repositório é `banking`.
 5. Trocar a `APP_KEY` de qualquer ambiente que tenha usado a que estava no `.env.example`.
 6. Avisar se algum ambiente tem saldo real na carteira antiga: a v1 não importa.
@@ -71,3 +71,4 @@ O pedido manda aproveitar o que funciona. Estas mudanças em código que já exi
 | `GlobalModal`, `Settings/Security/{Password,TwoFactor}`, `config/auth.php` | Lista fixa de modais; trocar senha ou 2FA confere a confirmação de 15 minutos dentro da ação | T2 |
 | `Register`, `Settings/{Profile,Business}` | Documento e celular com uma forma só de gravar | T2 |
 | `resources/views/banking/welcome.blade.php`, `resources/views/layouts/**` | Sem fonte, script ou imagem de outro servidor | T3 |
+| Telas da loja | Cabem no celular, só por CSS; as seis que são desenho sem dado avisam isso no topo; e-mails de exemplo em `@example.com` | T3 |

@@ -33,7 +33,7 @@ Conferido na branch `feat/core-banking` (mesmo commit da `main`), em 23/12/2026.
 | PHP | `^8.2` | 8.4 (`config.platform.php` 8.4.0) | É o que há na máquina e o que o Laravel 13 pede |
 | Laravel | 12.48 | 13.49.0 | "Laravel e Livewire atuais" (D1) |
 | Livewire | 3.7 | 4.4.13 | Idem |
-| Flux | 2.11 | 2.22.0 | Acompanha o Livewire 4 |
+| Flux | 2.11 | Sai na T3 | Nenhuma tela usa |
 | wire-elements/modal | 3.0 | 4.0.0 | A série 3 para no Livewire 3 |
 | Fortify | 1.33 | 1.45.0 | Última da série |
 | laravel/tinker | `^2.10` | `^3.0` | A série 2 para no Laravel 12 |
@@ -365,7 +365,6 @@ Medidas: base de 4 px; linha do extrato com 44 px no celular e 36 px no computad
 
 - Push, PR, merge, Pages e a primeira execução do CI (é ela que prova o MySQL).
 - Autorizar apagar o que ficou sem uso: tabela `wallet_transactions`; colunas `wallets.available_balance`, `wallets.pending_balance`, `wallet_holds.amount`, `withdrawal_requests.amount`, `withdrawal_requests.transaction_id`.
-- Conferir a licença do `livewire/flux` antes de publicar.
 - Decidir o nome público (FinPay na tela, `banking` no repositório).
 - Trocar a `APP_KEY` de qualquer ambiente que tenha usado a que estava no `.env.example`.
 - Avisar se algum ambiente tem saldo real na carteira antiga: a v1 não importa (D21).
