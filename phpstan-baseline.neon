@@ -1,0 +1,2317 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: app/Console/Commands/WalletTestCommand.php
+
+		-
+			message: '#^Cannot access property \$email on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: app/Http/Controllers/AuthController.php
+
+		-
+			message: '#^Cannot access property \$google_id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Http/Controllers/AuthController.php
+
+		-
+			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 5
+			path: app/Http/Controllers/AuthController.php
+
+		-
+			message: '#^Cannot access property \$two_factor_confirmed_at on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/AuthController.php
+
+		-
+			message: '#^Cannot call method update\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/AuthController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\AuthController\:\:googleRedirect\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/AuthController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\AuthController\:\:logout\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/AuthController.php
+
+		-
+			message: '#^Parameter \#2 \$values of method Illuminate\\Http\\Response\:\:header\(\) expects array\|string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/FileController.php
+
+		-
+			message: '#^Method App\\Livewire\\Actions\\Logout\:\:__invoke\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Actions/Logout.php
+
+		-
+			message: '#^Method App\\Livewire\\Auth\\Login\:\:authenticate\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Auth/Login.php
+
+		-
+			message: '#^Method App\\Livewire\\Auth\\Login\:\:messages\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Auth/Login.php
+
+		-
+			message: '#^Method App\\Livewire\\Auth\\Login\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Auth/Login.php
+
+		-
+			message: '#^Method App\\Livewire\\Auth\\Login\:\:rules\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Auth/Login.php
+
+		-
+			message: '#^Method App\\Livewire\\Auth\\Register\:\:getExistingUserId\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Auth/Register.php
+
+		-
+			message: '#^Method App\\Livewire\\Auth\\Register\:\:messages\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Auth/Register.php
+
+		-
+			message: '#^Method App\\Livewire\\Auth\\Register\:\:mount\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Auth/Register.php
+
+		-
+			message: '#^Method App\\Livewire\\Auth\\Register\:\:register\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Auth/Register.php
+
+		-
+			message: '#^Method App\\Livewire\\Auth\\Register\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Auth/Register.php
+
+		-
+			message: '#^Method App\\Livewire\\Auth\\Register\:\:rules\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Auth/Register.php
+
+		-
+			message: '#^Method App\\Livewire\\Auth\\Register\:\:validationAttributes\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Auth/Register.php
+
+		-
+			message: '#^Parameter \#1 \$string of function strlen expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Auth/Register.php
+
+		-
+			message: '#^Method App\\Livewire\\Coupons\\Index\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Coupons/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Customers\\Index\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Customers/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Dashboard\\Index\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Dashboard/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\GlobalModal\:\:closeModal\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/GlobalModal.php
+
+		-
+			message: '#^Method App\\Livewire\\GlobalModal\:\:openModal\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/GlobalModal.php
+
+		-
+			message: '#^Method App\\Livewire\\GlobalModal\:\:openModal\(\) has parameter \$params with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/GlobalModal.php
+
+		-
+			message: '#^Method App\\Livewire\\GlobalModal\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/GlobalModal.php
+
+		-
+			message: '#^Property App\\Livewire\\GlobalModal\:\:\$params type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/GlobalModal.php
+
+		-
+			message: '#^Method App\\Livewire\\Integrations\\Index\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Integrations/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Invoices\\Index\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Invoices/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Links\\Index\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Links/Index.php
+
+		-
+			message: '#^Cannot access property \$business_id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Livewire/Products/CategoryModal.php
+
+		-
+			message: '#^Method App\\Livewire\\Products\\CategoryModal\:\:messages\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Products/CategoryModal.php
+
+		-
+			message: '#^Method App\\Livewire\\Products\\CategoryModal\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Products/CategoryModal.php
+
+		-
+			message: '#^Method App\\Livewire\\Products\\CategoryModal\:\:validationAttributes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Products/CategoryModal.php
+
+		-
+			message: '#^Cannot access property \$business_id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Livewire/Products/Create.php
+
+		-
+			message: '#^Method App\\Livewire\\Products\\Create\:\:messages\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Products/Create.php
+
+		-
+			message: '#^Method App\\Livewire\\Products\\Create\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Products/Create.php
+
+		-
+			message: '#^Method App\\Livewire\\Products\\Create\:\:validationAttributes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Products/Create.php
+
+		-
+			message: '#^Parameter \#3 \$subject of function str_replace expects array\<string\>\|string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Products/Create.php
+
+		-
+			message: '#^Property App\\Livewire\\Products\\Create\:\:\$image has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Products/Create.php
+
+		-
+			message: '#^Property App\\Livewire\\Products\\Create\:\:\$listeners has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Products/Create.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Products/Edit.php
+
+		-
+			message: '#^Cannot access property \$business_id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Livewire/Products/Edit.php
+
+		-
+			message: '#^Method App\\Livewire\\Products\\Edit\:\:messages\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Products/Edit.php
+
+		-
+			message: '#^Method App\\Livewire\\Products\\Edit\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Products/Edit.php
+
+		-
+			message: '#^Method App\\Livewire\\Products\\Edit\:\:validationAttributes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Products/Edit.php
+
+		-
+			message: '#^Parameter \#3 \$subject of function str_replace expects array\<string\>\|string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Products/Edit.php
+
+		-
+			message: '#^Property App\\Livewire\\Products\\Edit\:\:\$categories with generic class Illuminate\\Database\\Eloquent\\Collection does not specify its types\: TKey, TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Livewire/Products/Edit.php
+
+		-
+			message: '#^Property App\\Livewire\\Products\\Edit\:\:\$image has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Products/Edit.php
+
+		-
+			message: '#^Property App\\Livewire\\Products\\Edit\:\:\$newImage has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Products/Edit.php
+
+		-
+			message: '#^Cannot access property \$business_id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Livewire/Products/Index.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$company_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$legal_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$primaryAddress\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tax_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$trading_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Cannot access property \$business on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Cannot call method update\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Business\\Index\:\:cancel\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Business\\Index\:\:messages\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Business\\Index\:\:mount\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Business\\Index\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Business\\Index\:\:rules\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Business\\Index\:\:save\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Business\\Index\:\:toggleEdit\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Business\\Index\:\:updatedZipCode\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Business\\Index\:\:updatedZipCode\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Business\\Index\:\:validationAttributes\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$city has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$company_type has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$complement has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$isEditing has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$legal_name has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$neighborhood has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$number has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$state has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$states has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$street has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$tax_id has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$trading_name has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Business\\Index\:\:\$zip_code has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Business/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Index\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Index\:\:setTab\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Index\:\:setTab\(\) has parameter \$subTab with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Settings/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Index\:\:setTab\(\) has parameter \$tab with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Settings/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Index\:\:\$activeTab has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Index\:\:\$securitySubTab has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Index.php
+
+		-
+			message: '#^Cannot access property \$business on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Livewire/Settings/Notifications.php
+
+		-
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Livewire/Settings/Notifications.php
+
+		-
+			message: '#^Cannot call method update\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Livewire/Settings/Notifications.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Notifications\:\:mount\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Notifications.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Notifications\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Notifications.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Notifications\:\:updatedSettings\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Notifications.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Notifications\:\:updatedSettings\(\) has parameter \$key with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Settings/Notifications.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Notifications\:\:updatedSettings\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Settings/Notifications.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Notifications\:\:\$rules has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Notifications.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Notifications\:\:\$settings type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Settings/Notifications.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$plan_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Settings/Plans.php
+
+		-
+			message: '#^Cannot access property \$business on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Livewire/Settings/Plans.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Plans\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Plans.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$legal_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$primaryAddress\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$trading_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Cannot access property \$business on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Cannot access property \$document on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Cannot access property \$email on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Cannot access property \$name on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Cannot access property \$phone on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Cannot call method update\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Profile\\Index\:\:cancel\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Profile\\Index\:\:messages\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Profile\\Index\:\:mount\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Profile\\Index\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Profile\\Index\:\:rules\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Profile\\Index\:\:save\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Profile\\Index\:\:toggleEdit\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Profile\\Index\:\:validationAttributes\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Profile\\Index\:\:\$businessAddress has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Profile\\Index\:\:\$businessLegalName has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Profile\\Index\:\:\$businessTradingName has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Profile\\Index\:\:\$document has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Profile\\Index\:\:\$email has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Profile\\Index\:\:\$isEditing has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Profile\\Index\:\:\$name has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Profile\\Index\:\:\$phone has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Profile/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Index\:\:mount\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Index\:\:mount\(\) has parameter \$subTab with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Settings/Security/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Index\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Index\:\:setSubTab\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Index\:\:setSubTab\(\) has parameter \$tab with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Settings/Security/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\Index\:\:\$subTab has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/Index.php
+
+		-
+			message: '#^Cannot call method update\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Livewire/Settings/Security/Password.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Password\:\:messages\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Password.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Password\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Password.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Password\:\:rules\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Password.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Password\:\:updatePassword\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Password.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Password\:\:validationAttributes\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Password.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\Password\:\:\$password has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/Password.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\Password\:\:\$password_confirmation has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/Password.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\Settings\\Security\\Sessions\:\:\$sessions\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Cannot access property \$password on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Cannot call method getAuthIdentifier\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:cancelConfirmation\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:closeTwoFactorModal\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:confirmLogoutOtherSessions\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:confirmLogoutSelected\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:confirmLogoutSingle\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:confirmLogoutSingle\(\) has parameter \$sessionId with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:createAgent\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:createAgent\(\) has parameter \$userAgent with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:deleteOtherSessionRecords\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:executeLogout\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:getSessionsProperty\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:logoutOtherBrowserSessions\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:openTwoFactorModal\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:updatedSelectAll\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:updatedSelectAll\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\Sessions\:\:updatedSelectedSessions\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Parameter \#1 \$propertyName of method Jenssegers\\Agent\\Agent\:\:version\(\) expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\Sessions\:\:\$confirmationPassword has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\Sessions\:\:\$confirmingAction has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\Sessions\:\:\$listeners has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\Sessions\:\:\$selectAll has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\Sessions\:\:\$selectedSessions has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\Sessions\:\:\$sessionToLogout has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\Sessions\:\:\$showTwoFactorModal has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/Sessions.php
+
+		-
+			message: '#^Cannot access property \$two_factor_confirmed_at on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Cannot access property \$two_factor_secret on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Cannot call method fresh\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\TwoFactor\:\:close\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\TwoFactor\:\:confirm\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\TwoFactor\:\:disable\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\TwoFactor\:\:enable\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\TwoFactor\:\:regenerateRecoveryCodes\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Method App\\Livewire\\Settings\\Security\\TwoFactor\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\TwoFactor\:\:\$code has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\TwoFactor\:\:\$showingConfirmation has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\TwoFactor\:\:\$showingQrCode has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Property App\\Livewire\\Settings\\Security\\TwoFactor\:\:\$showingRecoveryCodes has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Settings/Security/TwoFactor.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\BusinessWebhook\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\BusinessWebhook\>\:\:delete\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Livewire/Webhooks/Delete.php
+
+		-
+			message: '#^Cannot access property \$business_id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Livewire/Webhooks/Delete.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Delete\:\:delete\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Webhooks/Delete.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Delete\:\:mount\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Webhooks/Delete.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Delete\:\:mount\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Webhooks/Delete.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Delete\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Webhooks/Delete.php
+
+		-
+			message: '#^Property App\\Livewire\\Webhooks\\Delete\:\:\$webhookId has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Webhooks/Delete.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BusinessWebhook\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\BusinessWebhook\>\:\:\$events\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BusinessWebhook\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\BusinessWebhook\>\:\:\$header_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BusinessWebhook\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\BusinessWebhook\>\:\:\$header_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BusinessWebhook\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\BusinessWebhook\>\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BusinessWebhook\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\BusinessWebhook\>\:\:\$secret_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BusinessWebhook\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\BusinessWebhook\>\:\:\$url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Called ''pluck'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Cannot access property \$business_id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Form\:\:messages\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Form\:\:mount\(\) has parameter \$webhookId with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Form\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Form\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Form\:\:validationAttributes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Property App\\Livewire\\Webhooks\\Form\:\:\$events type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Webhooks/Form.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BusinessWebhook\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\BusinessWebhook\>\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\BusinessWebhook\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\BusinessWebhook\>\:\:save\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Cannot access property \$business_id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Index\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Index\:\:setTab\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Index\:\:setTab\(\) has parameter \$tab with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Index\:\:toggleActive\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Index\:\:toggleActive\(\) has parameter \$webhookId with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Webhooks\\Index\:\:\$activeTab has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Webhooks\\Index\:\:\$eventName has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Webhooks\\Index\:\:\$listeners has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Webhooks\\Index\:\:\$search has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Property App\\Livewire\\Webhooks\\Index\:\:\$statusCode has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Webhooks/Index.php
+
+		-
+			message: '#^Cannot access property \$business_id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Livewire/Webhooks/Logs.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Logs\:\:close\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Webhooks/Logs.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Logs\:\:mount\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Webhooks/Logs.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Logs\:\:mount\(\) has parameter \$webhookId with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Livewire/Webhooks/Logs.php
+
+		-
+			message: '#^Method App\\Livewire\\Webhooks\\Logs\:\:render\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Livewire/Webhooks/Logs.php
+
+		-
+			message: '#^Property App\\Livewire\\Webhooks\\Logs\:\:\$webhook has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Webhooks/Logs.php
+
+		-
+			message: '#^Property App\\Livewire\\Webhooks\\Logs\:\:\$webhookId has no type specified\.$#'
+			identifier: missingType.property
+			count: 1
+			path: app/Livewire/Webhooks/Logs.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$activeBankAccount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Withdrawals/AccountForm.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Livewire/Withdrawals/AccountForm.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:bankAccounts\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Livewire/Withdrawals/AccountForm.php
+
+		-
+			message: '#^Method App\\Livewire\\Withdrawals\\AccountForm\:\:bankResults\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Livewire/Withdrawals/AccountForm.php
+
+		-
+			message: '#^Method App\\Livewire\\Withdrawals\\AccountForm\:\:messages\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Withdrawals/AccountForm.php
+
+		-
+			message: '#^Method App\\Livewire\\Withdrawals\\AccountForm\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Withdrawals/AccountForm.php
+
+		-
+			message: '#^Property App\\Livewire\\Withdrawals\\AccountForm\:\:\$holderDocument \(string\) does not accept string\|null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Livewire/Withdrawals/AccountForm.php
+
+		-
+			message: '#^Property App\\Livewire\\Withdrawals\\AccountForm\:\:\$pixKey \(string\) does not accept string\|null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Livewire/Withdrawals/AccountForm.php
+
+		-
+			message: '#^Property App\\Livewire\\Withdrawals\\AccountForm\:\:\$savedAccounts with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Livewire/Withdrawals/AccountForm.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$activeBankAccount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Withdrawals/Form.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Withdrawals/Form.php
+
+		-
+			message: '#^Method App\\Livewire\\Withdrawals\\Form\:\:messages\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Withdrawals/Form.php
+
+		-
+			message: '#^Method App\\Livewire\\Withdrawals\\Form\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Livewire/Withdrawals/Form.php
+
+		-
+			message: '#^Parameter \#1 \$business of method App\\Services\\Wallet\\WalletService\:\:getWallet\(\) expects App\\Models\\Business, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Livewire/Withdrawals/Form.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bccomp expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Withdrawals/Form.php
+
+		-
+			message: '#^Parameter \#2 \$num2 of function bccomp expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Withdrawals/Form.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$activeBankAccount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/Withdrawals/Index.php
+
+		-
+			message: '#^Parameter \#1 \$business of method App\\Services\\Wallet\\WalletService\:\:getWallet\(\) expects App\\Models\\Business, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Withdrawals/Index.php
+
+		-
+			message: '#^Method App\\Models\\Address\:\:business\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Address.php
+
+		-
+			message: '#^Match arm comparison between ''poupanca'' and ''poupanca'' is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Models/BankAccount.php
+
+		-
+			message: '#^Method App\\Models\\BankAccount\:\:business\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/BankAccount.php
+
+		-
+			message: '#^Method App\\Models\\BankAccount\:\:pixKeyTypes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Models/BankAccount.php
+
+		-
+			message: '#^Method App\\Models\\BankAccount\:\:scopeActive\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/BankAccount.php
+
+		-
+			message: '#^Method App\\Models\\BankAccount\:\:scopeActive\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/BankAccount.php
+
+		-
+			message: '#^Parameter \#1 \$string of function strlen expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/BankAccount.php
+
+		-
+			message: '#^Parameter \#1 \$string of function substr expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 5
+			path: app/Models/BankAccount.php
+
+		-
+			message: '#^Method App\\Models\\Business\:\:activeBankAccount\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasOne does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^Method App\\Models\\Business\:\:addresses\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^Method App\\Models\\Business\:\:bankAccounts\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^Method App\\Models\\Business\:\:plan\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^Method App\\Models\\Business\:\:primaryAddress\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasOne does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^Method App\\Models\\Business\:\:users\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^Method App\\Models\\Business\:\:wallet\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasOne does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^Method App\\Models\\BusinessWebhook\:\:business\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/BusinessWebhook.php
+
+		-
+			message: '#^Method App\\Models\\BusinessWebhook\:\:events\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/BusinessWebhook.php
+
+		-
+			message: '#^Method App\\Models\\BusinessWebhook\:\:logs\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/BusinessWebhook.php
+
+		-
+			message: '#^Class App\\Models\\Category uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Category.php
+
+		-
+			message: '#^Method App\\Models\\Category\:\:business\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Category.php
+
+		-
+			message: '#^Method App\\Models\\Category\:\:products\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Category.php
+
+		-
+			message: '#^Method App\\Models\\File\:\:fileable\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\MorphTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/File.php
+
+		-
+			message: '#^Generic type Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletHold\> in PHPDoc tag @return does not specify all template types of class Illuminate\\Database\\Eloquent\\Relations\\HasMany\: TRelatedModel, TDeclaringModel$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Models/HoldStatus.php
+
+		-
+			message: '#^Method App\\Models\\HoldStatus\:\:active\(\) should return App\\Models\\HoldStatus but returns App\\Models\\HoldStatus\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/HoldStatus.php
+
+		-
+			message: '#^Method App\\Models\\HoldStatus\:\:expired\(\) should return App\\Models\\HoldStatus but returns App\\Models\\HoldStatus\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/HoldStatus.php
+
+		-
+			message: '#^Method App\\Models\\HoldStatus\:\:holds\(\) should return Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletHold\> but returns Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletHold, \$this\(App\\Models\\HoldStatus\)\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/HoldStatus.php
+
+		-
+			message: '#^Method App\\Models\\HoldStatus\:\:released\(\) should return App\\Models\\HoldStatus but returns App\\Models\\HoldStatus\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/HoldStatus.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\HoldStatus\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/HoldStatus.php
+
+		-
+			message: '#^Class App\\Models\\Product uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Product.php
+
+		-
+			message: '#^Method App\\Models\\Product\:\:business\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Product.php
+
+		-
+			message: '#^Method App\\Models\\Product\:\:category\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Product.php
+
+		-
+			message: '#^Method App\\Models\\Product\:\:image\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\MorphOne does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Product.php
+
+		-
+			message: '#^Generic type Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WithdrawalRequest\> in PHPDoc tag @return does not specify all template types of class Illuminate\\Database\\Eloquent\\Relations\\HasMany\: TRelatedModel, TDeclaringModel$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Models/TransactionStatus.php
+
+		-
+			message: '#^Method App\\Models\\TransactionStatus\:\:cancelled\(\) should return App\\Models\\TransactionStatus but returns App\\Models\\TransactionStatus\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/TransactionStatus.php
+
+		-
+			message: '#^Method App\\Models\\TransactionStatus\:\:completed\(\) should return App\\Models\\TransactionStatus but returns App\\Models\\TransactionStatus\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/TransactionStatus.php
+
+		-
+			message: '#^Method App\\Models\\TransactionStatus\:\:failed\(\) should return App\\Models\\TransactionStatus but returns App\\Models\\TransactionStatus\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/TransactionStatus.php
+
+		-
+			message: '#^Method App\\Models\\TransactionStatus\:\:pending\(\) should return App\\Models\\TransactionStatus but returns App\\Models\\TransactionStatus\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/TransactionStatus.php
+
+		-
+			message: '#^Method App\\Models\\TransactionStatus\:\:withdrawalRequests\(\) should return Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WithdrawalRequest\> but returns Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WithdrawalRequest, \$this\(App\\Models\\TransactionStatus\)\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/TransactionStatus.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\TransactionStatus\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/TransactionStatus.php
+
+		-
+			message: '#^Generic type Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletTransaction\> in PHPDoc tag @return does not specify all template types of class Illuminate\\Database\\Eloquent\\Relations\\HasMany\: TRelatedModel, TDeclaringModel$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Models/TransactionType.php
+
+		-
+			message: '#^Method App\\Models\\TransactionType\:\:transactions\(\) should return Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletTransaction\> but returns Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletTransaction, \$this\(App\\Models\\TransactionType\)\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/TransactionType.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\TransactionType\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/TransactionType.php
+
+		-
+			message: '#^Method App\\Models\\User\:\:business\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Generic type Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletHold\> in PHPDoc tag @return does not specify all template types of class Illuminate\\Database\\Eloquent\\Relations\\HasMany\: TRelatedModel, TDeclaringModel$#'
+			identifier: generics.lessTypes
+			count: 2
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Generic type Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletTransaction\> in PHPDoc tag @return does not specify all template types of class Illuminate\\Database\\Eloquent\\Relations\\HasMany\: TRelatedModel, TDeclaringModel$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Generic type Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WithdrawalRequest\> in PHPDoc tag @return does not specify all template types of class Illuminate\\Database\\Eloquent\\Relations\\HasMany\: TRelatedModel, TDeclaringModel$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Method App\\Models\\Wallet\:\:business\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Method App\\Models\\Wallet\:\:holds\(\) should return Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletHold\> but returns Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletHold, \$this\(App\\Models\\Wallet\)\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Method App\\Models\\Wallet\:\:transactions\(\) should return Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletTransaction\> but returns Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WalletTransaction, \$this\(App\\Models\\Wallet\)\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Method App\\Models\\Wallet\:\:withdrawalRequests\(\) should return Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WithdrawalRequest\> but returns Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WithdrawalRequest, \$this\(App\\Models\\Wallet\)\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\Wallet\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bcsub expects numeric\-string, ''\-INF''\|''INF''\|''NAN''\|numeric\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bcsub expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Parameter \#2 \$num2 of function bcsub expects numeric\-string, ''\-INF''\|''INF''\|''NAN''\|numeric\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Parameter \#2 \$num2 of function bcsub expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>balance_after" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/WalletHold.php
+
+		-
+			message: '#^Method App\\Models\\WalletHold\:\:holdStatus\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/WalletHold.php
+
+		-
+			message: '#^Method App\\Models\\WalletHold\:\:wallet\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/WalletHold.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\WalletHold\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/WalletHold.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isCredit\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/WalletTransaction.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isDebit\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/WalletTransaction.php
+
+		-
+			message: '#^Method App\\Models\\WalletTransaction\:\:reference\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\MorphTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/WalletTransaction.php
+
+		-
+			message: '#^Method App\\Models\\WalletTransaction\:\:transactionType\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/WalletTransaction.php
+
+		-
+			message: '#^Method App\\Models\\WalletTransaction\:\:wallet\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/WalletTransaction.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\WalletTransaction\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/WalletTransaction.php
+
+		-
+			message: '#^Method App\\Models\\WebhookEvent\:\:webhooks\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/WebhookEvent.php
+
+		-
+			message: '#^Method App\\Models\\WebhookLog\:\:webhook\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/WebhookLog.php
+
+		-
+			message: '#^Generic type Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WithdrawalRequest\> in PHPDoc tag @return does not specify all template types of class Illuminate\\Database\\Eloquent\\Relations\\HasMany\: TRelatedModel, TDeclaringModel$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Models/WithdrawalMethod.php
+
+		-
+			message: '#^Method App\\Models\\WithdrawalMethod\:\:pix\(\) should return App\\Models\\WithdrawalMethod but returns App\\Models\\WithdrawalMethod\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/WithdrawalMethod.php
+
+		-
+			message: '#^Method App\\Models\\WithdrawalMethod\:\:ted\(\) should return App\\Models\\WithdrawalMethod but returns App\\Models\\WithdrawalMethod\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/WithdrawalMethod.php
+
+		-
+			message: '#^Method App\\Models\\WithdrawalMethod\:\:withdrawalRequests\(\) should return Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WithdrawalRequest\> but returns Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Models\\WithdrawalRequest, \$this\(App\\Models\\WithdrawalMethod\)\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/WithdrawalMethod.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\WithdrawalMethod\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/WithdrawalMethod.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Models/WithdrawalRequest.php
+
+		-
+			message: '#^Method App\\Models\\WithdrawalRequest\:\:transaction\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/WithdrawalRequest.php
+
+		-
+			message: '#^Method App\\Models\\WithdrawalRequest\:\:transactionStatus\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/WithdrawalRequest.php
+
+		-
+			message: '#^Method App\\Models\\WithdrawalRequest\:\:wallet\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/WithdrawalRequest.php
+
+		-
+			message: '#^Method App\\Models\\WithdrawalRequest\:\:withdrawalMethod\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/WithdrawalRequest.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\WithdrawalRequest\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/WithdrawalRequest.php
+
+		-
+			message: '#^Method App\\Services\\AddressService\:\:handle\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/AddressService.php
+
+		-
+			message: '#^Method App\\Services\\AddressService\:\:lookupBrazilApi\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/AddressService.php
+
+		-
+			message: '#^Method App\\Services\\AddressService\:\:lookupViaCep\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/AddressService.php
+
+		-
+			message: '#^Parameter \#1 \$string of function strlen expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/AddressService.php
+
+		-
+			message: '#^Parameter \#1 \$zipCode of method App\\Services\\AddressService\:\:lookupBrazilApi\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/AddressService.php
+
+		-
+			message: '#^Parameter \#1 \$zipCode of method App\\Services\\AddressService\:\:lookupViaCep\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/AddressService.php
+
+		-
+			message: '#^Method App\\Services\\Integration\\BrasilAPIService\:\:getBankByCode\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Integration/BrasilAPIService.php
+
+		-
+			message: '#^Method App\\Services\\Integration\\BrasilAPIService\:\:getCep\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Integration/BrasilAPIService.php
+
+		-
+			message: '#^Parameter \#1 \$string of function strlen expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Integration/BrasilAPIService.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Services/Integration/BrasilAPIService.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Services/Integration/BrasilAPIService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:image\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/S3Service.php
+
+		-
+			message: '#^Method App\\Services\\S3Service\:\:uploadFile\(\) should return string but returns string\|false\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/S3Service.php
+
+		-
+			message: '#^Generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Models\\WalletTransaction\> in PHPDoc tag @return does not specify all template types of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\: TKey, TValue$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Services/Wallet/Contracts/BalanceServiceInterface.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\Contracts\\BalanceServiceInterface\:\:getTransactionHistory\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/Contracts/BalanceServiceInterface.php
+
+		-
+			message: '#^Type App\\Models\\WalletTransaction in generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Models\\WalletTransaction\> in PHPDoc tag @return is not subtype of template type TKey of \(int\|string\) of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\.$#'
+			identifier: generics.notSubtype
+			count: 1
+			path: app/Services/Wallet/Contracts/BalanceServiceInterface.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\Contracts\\DepositServiceInterface\:\:deposit\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/Contracts/DepositServiceInterface.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\Contracts\\TransferServiceInterface\:\:transfer\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/Contracts/TransferServiceInterface.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\Contracts\\WithdrawalServiceInterface\:\:requestWithdrawal\(\) has parameter \$bankAccount with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/Contracts/WithdrawalServiceInterface.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\DTOs\\DepositData\:\:__construct\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/DTOs/DepositData.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\DTOs\\TransferData\:\:__construct\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/DTOs/TransferData.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\Operations\\DepositService\:\:deposit\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/Operations/DepositService.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bcadd expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Wallet/Operations/DepositService.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bccomp expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Wallet/Operations/DepositService.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bcsub expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/DepositService.php
+
+		-
+			message: '#^Parameter \#2 \$num2 of function bcadd expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Wallet/Operations/DepositService.php
+
+		-
+			message: '#^Parameter \#2 \$num2 of function bccomp expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/DepositService.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bccomp expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Wallet/Operations/HoldService.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bcsub expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/HoldService.php
+
+		-
+			message: '#^Parameter \#2 \$num2 of function bccomp expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/HoldService.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\HoldStatus\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Services/Wallet/Operations/HoldService.php
+
+		-
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/Wallet/Operations/RefundService.php
+
+		-
+			message: '#^Cannot call method calculateAvailableBalance\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/Wallet/Operations/RefundService.php
+
+		-
+			message: '#^Cannot call method lockForUpdate\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/Wallet/Operations/RefundService.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\Operations\\TransferService\:\:transfer\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/Operations/TransferService.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bcadd expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/TransferService.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bccomp expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/TransferService.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bcsub expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/TransferService.php
+
+		-
+			message: '#^Parameter \#2 \$num2 of function bcadd expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/TransferService.php
+
+		-
+			message: '#^Parameter \#2 \$num2 of function bccomp expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/TransferService.php
+
+		-
+			message: '#^Parameter \#2 \$num2 of function bcsub expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/TransferService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$label\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Wallet/Operations/WithdrawalService.php
+
+		-
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/Wallet/Operations/WithdrawalService.php
+
+		-
+			message: '#^Cannot call method calculateAvailableBalance\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/Wallet/Operations/WithdrawalService.php
+
+		-
+			message: '#^Cannot call method lockForUpdate\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/Wallet/Operations/WithdrawalService.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\Operations\\WithdrawalService\:\:requestWithdrawal\(\) has parameter \$bankAccount with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/Operations/WithdrawalService.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bccomp expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/WithdrawalService.php
+
+		-
+			message: '#^Parameter \#1 \$wallet of method App\\Services\\Wallet\\Operations\\HoldService\:\:releaseHoldsForAmount\(\) expects App\\Models\\Wallet, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Wallet/Operations/WithdrawalService.php
+
+		-
+			message: '#^Parameter \#2 \$num2 of function bccomp expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Operations/WithdrawalService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Wallet/Operations/WithdrawalService.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\TransactionStatus\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Services/Wallet/Operations/WithdrawalService.php
+
+		-
+			message: '#^Generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Models\\WalletTransaction\> in PHPDoc tag @return does not specify all template types of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\: TKey, TValue$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Services/Wallet/Queries/BalanceService.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\Queries\\BalanceService\:\:getTransactionHistory\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/Queries/BalanceService.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\Queries\\BalanceService\:\:getTransactionHistory\(\) should return Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Models\\WalletTransaction\> but returns Illuminate\\Pagination\\LengthAwarePaginator\<int, App\\Models\\WalletTransaction\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Wallet/Queries/BalanceService.php
+
+		-
+			message: '#^Parameter \#1 \$num1 of function bcadd expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Queries/BalanceService.php
+
+		-
+			message: '#^Parameter \#2 \$num2 of function bcadd expects numeric\-string, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Wallet/Queries/BalanceService.php
+
+		-
+			message: '#^Type App\\Models\\WalletTransaction in generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Models\\WalletTransaction\> in PHPDoc tag @return is not subtype of template type TKey of \(int\|string\) of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\.$#'
+			identifier: generics.notSubtype
+			count: 1
+			path: app/Services/Wallet/Queries/BalanceService.php
+
+		-
+			message: '#^Generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Models\\WalletTransaction\> in PHPDoc tag @return does not specify all template types of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\: TKey, TValue$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Services/Wallet/WalletService.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\WalletService\:\:deposit\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/WalletService.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\WalletService\:\:getTransactionHistory\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/WalletService.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\WalletService\:\:getWallet\(\) should return App\\Models\\Wallet but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Wallet/WalletService.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\WalletService\:\:requestWithdrawal\(\) has parameter \$bankAccount with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/WalletService.php
+
+		-
+			message: '#^Method App\\Services\\Wallet\\WalletService\:\:transfer\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Wallet/WalletService.php
+
+		-
+			message: '#^Type App\\Models\\WalletTransaction in generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Models\\WalletTransaction\> in PHPDoc tag @return is not subtype of template type TKey of \(int\|string\) of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\.$#'
+			identifier: generics.notSubtype
+			count: 1
+			path: app/Services/Wallet/WalletService.php

@@ -1,0 +1,44 @@
+{
+    "preset": "laravel",
+    "rules": {
+        "declare_strict_types": true
+    },
+    "exclude": [
+        "app/Actions",
+        "app/Exceptions/Wallet",
+        "app/Http/Controllers",
+        "app/Livewire/Actions",
+        "app/Livewire/Auth",
+        "app/Livewire/Coupons",
+        "app/Livewire/Customers",
+        "app/Livewire/Dashboard",
+        "app/Livewire/Integrations",
+        "app/Livewire/Invoices",
+        "app/Livewire/Links",
+        "app/Livewire/Products",
+        "app/Livewire/Settings",
+        "app/Livewire/Webhooks",
+        "app/Livewire/Withdrawals",
+        "app/Services/Integration",
+        "app/Services/Wallet",
+        "app/View",
+        "bootstrap",
+        "docs",
+        "lang",
+        "public",
+        "tools"
+    ],
+    "notPath": [
+        "#^app/Console/Commands/WalletTestCommand\\.php$#",
+        "#^app/Http/Middleware/CheckTwoFactorTimeout\\.php$#",
+        "#^app/Livewire/GlobalModal\\.php$#",
+        "#^app/Models/(Address|BankAccount|Business|BusinessWebhook|Category|File|HoldStatus|Plan|Product|TransactionStatus|TransactionType|User|Wallet|WalletHold|WalletTransaction|WebhookEvent|WebhookLog|WithdrawalMethod|WithdrawalRequest)\\.php$#",
+        "#^app/Providers/(AppServiceProvider|FortifyServiceProvider|WalletServiceProvider)\\.php$#",
+        "#^app/Services/(AddressService|S3Service)\\.php$#",
+        "#^config/(app|auth|cache|database|filesystems|fortify|livewire|logging|mail|queue|services|session)\\.php$#",
+        "#^database/factories/UserFactory\\.php$#",
+        "#^database/migrations/(0001_01_01|2026_01)_.*\\.php$#",
+        "#^database/seeders/(DatabaseSeeder|PlanSeeder|UserSeeder|WebhookEventSeeder)\\.php$#",
+        "#^routes/(console|web)\\.php$#"
+    ]
+}

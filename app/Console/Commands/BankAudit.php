@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Log;
 
 final class BankAudit extends Command
 {
+    private const int MAX_SHOWN = 50;
+
     protected $signature = 'bank:audit';
 
     protected $description = 'Confere o livro-caixa: nada criado, nada sumido, nenhum cliente negativo';
@@ -25,12 +27,14 @@ final class BankAudit extends Command
             return self::SUCCESS;
         }
 
-        foreach ($violations as $violation) {
+        $shown = array_slice($violations, 0, self::MAX_SHOWN);
+
+        foreach ($shown as $violation) {
             $this->error($violation);
         }
 
-        $this->line(count($violations).' violações encontradas.');
-        Log::channel('banking')->error('[ERRO] o livro-caixa não fecha', ['violations' => $violations]);
+        $this->line('Violações: '.count($violations).'. Mostrando até '.self::MAX_SHOWN.'.');
+        Log::channel('banking')->error('[ERRO] o livro-caixa não fecha', ['total' => count($violations), 'violations' => $shown]);
 
         return self::FAILURE;
     }
