@@ -45,7 +45,8 @@ final class BankAuditTest extends TestCase
 
     public function test_an_empty_ledger_passes(): void
     {
-        DB::unprepared('DROP TRIGGER ledger_entries_no_delete; DROP TRIGGER ledger_transactions_no_delete;');
+        $this->dropTrigger('ledger_entries', 'delete');
+        $this->dropTrigger('ledger_transactions', 'delete');
         LedgerEntry::query()->delete();
         LedgerTransaction::query()->delete();
         LedgerAccount::query()->delete();
@@ -86,7 +87,7 @@ final class BankAuditTest extends TestCase
 
     public function test_reports_a_wrong_running_balance(): void
     {
-        DB::unprepared('DROP TRIGGER ledger_entries_no_update');
+        $this->dropTrigger('ledger_entries', 'update');
         $entry = LedgerEntry::query()->where('ledger_account_id', $this->customer->id)->orderBy('id')->firstOrFail();
         LedgerEntry::query()->whereKey($entry->id)->update(['balance_after_cents' => 4999]);
 
@@ -101,6 +102,13 @@ final class BankAuditTest extends TestCase
             ->credit('settlement', 10001, 'Saque'));
 
         $this->assertViolation("conta {$this->customer->code} está negativa: -R$ 0,01");
+    }
+
+    private function dropTrigger(string $table, string $operation): void
+    {
+        DB::unprepared(DB::getDriverName() === 'pgsql'
+            ? "DROP TRIGGER {$table}_append_only ON {$table}"
+            : "DROP TRIGGER {$table}_no_{$operation}");
     }
 
     private function assertViolation(string $message): void

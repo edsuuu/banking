@@ -33,4 +33,4 @@ until grep -q PRONTO "$folder/pg.log"; do
 done
 
 vendor/bin/phpunit --testsuite Corrida --testdox
-vendor/bin/phpunit tests/Feature/Ledger/LedgerServiceTest.php
+vendor/bin/phpunit --testsuite Feature

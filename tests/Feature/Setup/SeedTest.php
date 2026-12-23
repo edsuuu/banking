@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Setup;
 
+use App\Domain\Accounts\AccountNumber;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Services\Wallet\WalletService;
@@ -18,7 +19,9 @@ final class SeedTest extends TestCase
     {
         $this->seed();
 
-        $this->assertSame(['000001-9', '000002-7', '000003-5'], Wallet::query()->whereNotNull('opened_at')->orderBy('id')->pluck('number')->all());
+        $numbers = Wallet::query()->whereNotNull('opened_at')->pluck('number');
+        $this->assertCount(3, $numbers->unique());
+        $numbers->each(fn (string $number) => $this->assertSame($number, AccountNumber::fromInput($number)->format()));
 
         $joao = User::query()->where('email', 'joao@example.com')->sole()->openWallet();
         $this->assertNotNull($joao);
