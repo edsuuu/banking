@@ -191,16 +191,16 @@ As colunas decimais antigas que não aceitam nulo (`wallet_holds.amount`, `withd
 
 - Cota. O total é crédito × (1 + taxa de administração + fundo de reserva). Cada componente (fundo comum, reserva, taxa) é dividido pelo número de parcelas da cota, com o centavo que sobra na última. Quem adere com o grupo andando paga o mesmo total nas assembleias que faltam.
 - Parcela paga: `customer` → `consortium_fund`, `consortium_reserve` e `admin_fee_income`, pelos componentes dela. A v1 não cobra multa nem juros de parcela de consórcio atrasada: a cota em atraso só deixa de concorrer até pagar o que venceu.
-- Lance. A pessoa oferta um número inteiro das últimas parcelas em aberto da cota, e o valor do lance é a soma delas: `customer` → `held`. Não existe lance em valor livre, então não existe sobra a repartir.
+- Lance. A pessoa oferta um número inteiro das últimas parcelas em aberto da cota, e o valor do lance é a soma delas: `customer` → `held`. Não existe lance em valor livre, então não existe sobra a repartir. Só entram parcelas de número maior que o da assembleia, e na última não há lance.
 - Assembleia `n`, no dia seguinte ao vencimento da parcela `n`. Concorrem as cotas com titular, sem parcela vencida em aberto e ainda não contempladas.
   1. Sorteio: a semente gera a ordem de todas as cotas que concorrem. Se o fundo comum cobre uma carta, a primeira da ordem é contemplada.
   2. Lance: vale o maior valor entre as cotas que ainda concorrem, com empate decidido pela ordem do sorteio. Contempla se o fundo comum mais a parte do lance que cabe ao fundo cobrem a carta. O lance vencedor sai de `held` para `consortium_fund`, `consortium_reserve` e `admin_fee_income`, pelos componentes exatos das parcelas ofertadas, que ficam pagas. Os outros lances voltam: `held` → `customer`.
   3. Enquanto o fundo comum cobrir outra carta e houver cota concorrendo, a próxima da ordem é contemplada. Sem este passo sobra cota: com 48 cotas em 24 meses entram duas cartas por mês.
   4. Carta: `consortium_fund` → `customer`. A cota contemplada segue pagando.
-- Encerramento, na assembleia de número igual ao prazo, depois dos passos acima:
-  1. O grupo precisa de uma carta para cada cota em dia que restou, mais a restituição de cada cota em atraso e não contemplada: o que ela pagou ao fundo comum. Taxa e reserva não voltam.
-  2. Se o fundo comum não cobre, porque uma cota contemplada parou de pagar, a diferença vem do fundo de reserva: `consortium_reserve` → `consortium_fund`. Se a reserva também não cobre, o banco adianta: `consortium_receivable:{group}` → `consortium_fund`. Esse saldo é a dívida das cotas contempladas que pararam de pagar, mostrada na tela do grupo. Cobrá-la fica fora da v1.
-  3. Cartas e restituições são pagas. O fundo comum termina em zero.
+- Encerramento, na assembleia de número igual ao prazo, no lugar dos passos 1 a 3. A ordem sorteada continua valendo:
+  1. O fundo comum paga primeiro as restituições: cada cota em atraso e não contemplada recebe o que pagou ao fundo comum. Taxa e reserva não voltam. Se o fundo não chega, o banco adianta; a reserva não entra aqui, porque a Resolução BCB 285/2023, art. 22, não prevê esse uso.
+  2. Depois vêm as cartas de todas as cotas em dia que restaram. O que falta no fundo comum, porque uma cota contemplada parou de pagar, sai do fundo de reserva: `consortium_reserve` → `consortium_fund`. Se a reserva também não cobre, o banco adianta: `consortium_receivable:{group}` → `consortium_fund`. Esse saldo é a dívida das cotas contempladas que pararam de pagar, mostrada na tela do grupo. Cobrá-la fica fora da v1.
+  3. O fundo comum termina em zero.
   4. O que sobrou no fundo de reserva é rateado em partes iguais entre as cotas que pagaram todas as parcelas, com o centavo que sobra para a de menor número. Sem nenhuma cota nessa condição, a sobra fica na reserva e a tela do grupo mostra.
   5. O grupo fica `closed`. Cada efeito tem chave própria (`assembly:{group}:{n}:carta:{quota}`, `...:restituicao:{quota}`, `...:rateio:{quota}`), além do índice único `(group_id, number)` da assembleia.
 
@@ -288,7 +288,7 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 | Prazo para aumento de limite | 24 horas; redução imediata | Resolução BCB 142/2021 | Sim, por busca |
 | Chaves por conta | 5 para PF, 20 para PJ | Regulamento do Pix (Resolução BCB 1/2020) | Não |
 | Prazo de devolução | 90 dias | Regulamento do Pix | Não |
-| Consórcio: regras de contemplação | Só cota em dia; sorteio antes do lance; depende de saldo do grupo | Lei 11.795/2008; Resolução BCB 285/2023 | Não |
+| Consórcio: regras de contemplação | Só cota em dia; sorteio antes do lance; depende de saldo do grupo | Lei 11.795/2008; Resolução BCB 285/2023 | Sim, em `docs/decisoes/T6.md` |
 | Ordem de abatimento de pagamento parcial | Dívida mais antiga primeiro; encargos e juros antes do principal | Código Civil, arts. 354 e 355 | Não |
 | Janela de confirmação para saída de dinheiro | 15 minutos | Definido pelo projeto | Não se aplica |
 | Tentativas de confirmação por senha e 2FA | 5 por minuto por usuário | Definido pelo projeto | Não se aplica |

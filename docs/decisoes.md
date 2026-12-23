@@ -57,6 +57,7 @@ Conferido no código e na máquina antes de corrigir: a lista fixa de `Persisten
 ## Onde o plano estava errado
 
 - **Quebra do acordo.** O exemplo cobrava R$ 820,00 porque somava a mora do período inteiro sobre a dívida cheia e não abatia os juros do acordo. Cada pagamento abate na data em que foi feito, e o exemplo dá R$ 817,60. A seção 6 da arquitetura foi refeita (T5.12 em `docs/decisoes/T5.md`).
+- **Encerramento do consórcio.** O plano completava restituição com o fundo de reserva, uso que a Resolução BCB 285/2023 não prevê, e deixava dar lance na última assembleia, quando não há parcela a vencer. As restituições saem primeiro, do fundo comum, e a última assembleia só tem sorteio (`docs/decisoes/T6.md`).
 - **Mora do empréstimo.** O plano somava a mora todo dia, e o arredondamento diário mudava o total. Ela é sempre o total desde o vencimento (T5.2).
 
 ## Código existente que muda fora do livro-caixa
