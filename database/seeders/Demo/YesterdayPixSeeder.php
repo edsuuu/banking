@@ -22,9 +22,10 @@ use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * Pix prontos para os testes de navegador e os prints. O histórico é de ontem à tarde, longe do limite de hoje.
+ * Pix prontos para os testes de navegador e os prints, feitos ontem à tarde, longe do limite de hoje. Os seeders
+ * rodam em ordem de nome, e este vem por último para não mudar o número das contas dos outros.
  */
-final class PixSeeder extends Seeder
+final class YesterdayPixSeeder extends Seeder
 {
     public function __construct(
         private readonly OpenAccount $openAccount,
