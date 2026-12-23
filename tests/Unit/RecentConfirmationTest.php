@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Services\Bank\RecentConfirmation;
+use App\Services\Loans\LoanService;
 use App\Services\Wallet\Contracts\TransferServiceInterface;
 use App\Services\Wallet\Contracts\WithdrawalServiceInterface;
 use App\Services\Wallet\Operations\TransferService;
@@ -65,6 +66,7 @@ final class RecentConfirmationTest extends TestCase
             [WalletService::class, 'requestWithdrawal'],
             [WithdrawalServiceInterface::class, 'requestWithdrawal'],
             [WithdrawalService::class, 'requestWithdrawal'],
+            [LoanService::class, 'contract'],
         ];
     }
 }
