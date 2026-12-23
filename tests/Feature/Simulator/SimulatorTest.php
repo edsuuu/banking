@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Simulator;
 
+use App\Domain\Money;
 use App\Livewire\Simulator\Index;
 use App\Models\User;
 use App\Services\Bank\BusinessDate;
@@ -46,6 +47,16 @@ final class SimulatorTest extends TestCase
             ->set('amount', '10,00')->call('deposit');
 
         $this->assertSame(2000, $this->cents($this->marina));
+    }
+
+    public function test_a_deposit_above_the_highest_balance_is_refused_and_the_account_keeps_working(): void
+    {
+        Livewire::actingAs($this->marina)->test(Index::class)
+            ->set('amount', '9.999.999.999.999,99')->call('deposit')->assertHasNoErrors()
+            ->set('amount', '0,01')->call('deposit')->assertHasErrors('amount')->assertSee('saldo máximo');
+
+        $this->assertSame(Money::MAX_CENTS, $this->cents($this->marina));
+        $this->get('/conta')->assertOk();
     }
 
     public function test_with_the_simulator_off_the_direct_action_gets_404_and_credits_nothing(): void

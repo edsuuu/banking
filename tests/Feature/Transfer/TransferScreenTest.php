@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Transfer;
 
+use App\Domain\Money;
 use App\Livewire\Transfer\Index;
 use App\Models\User;
+use App\Services\Wallet\WalletService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -156,6 +158,22 @@ final class TransferScreenTest extends TestCase
         $second->call('confirm')->assertHasErrors('amount')->assertSee('Saldo insuficiente');
 
         $this->assertSame([10000, 40000], [$this->cents($this->marina), $this->cents($this->bruno)]);
+    }
+
+    public function test_nobody_breaks_the_account_of_another_with_more_than_the_highest_balance(): void
+    {
+        app(WalletService::class)->deposit($this->walletOf($this->marina), Money::MAX_CENTS - 50000, 'cheia');
+        app(WalletService::class)->deposit($this->walletOf($this->bruno), 100, 'um-real');
+
+        $this->review('9.999.999.999.999,99')->call('confirm')->assertHasErrors('amount')->assertSee('saldo máximo');
+
+        $this->assertSame([Money::MAX_CENTS, 100], [$this->cents($this->marina), $this->cents($this->bruno)]);
+
+        foreach ([$this->marina, $this->bruno] as $user) {
+            foreach (['/conta', '/extrato', '/transferir', '/withdrawals'] as $page) {
+                $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->get($page)->assertOk();
+            }
+        }
     }
 
     public function test_the_browser_changes_neither_destination_nor_amount_nor_key_after_the_review(): void

@@ -11,6 +11,7 @@ use App\Exceptions\Ledger\AccountNotOpenException;
 use App\Exceptions\Ledger\IdempotencyConflictException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Exceptions\Wallet\TransactionTypeNotFoundException;
+use App\Exceptions\Wallet\WalletException;
 use App\Models\LedgerAccount;
 use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
@@ -45,6 +46,7 @@ final class LedgerService
      * @throws InvalidArgumentException
      * @throws JsonException
      * @throws TransactionTypeNotFoundException
+     * @throws WalletException
      */
     public function post(string $key, string $kind, Posting $posting, array $metadata = [], ?int $reversesId = null): LedgerTransaction
     {
@@ -133,16 +135,21 @@ final class LedgerService
     }
 
     // A decisão mora no WHERE: ler o saldo, decidir no PHP e gravar perde dinheiro quando dois processos leem juntos.
+    // O teto existe porque Money não representa mais que isso: acima dele, toda tela do titular quebraria.
     private function moveBalance(int $accountId, int $cents): int
     {
         $affected = LedgerAccount::query()
             ->whereKey($accountId)
             ->where(fn (Builder $query): Builder => $query
                 ->where('allow_negative', 1)
-                ->orWhereRaw('balance_cents + ? >= 0', [$cents]))
+                ->orWhereRaw('balance_cents + ? BETWEEN 0 AND ?', [$cents, Money::MAX_CENTS]))
             ->increment('balance_cents', $cents);
 
         $balance = (int) LedgerAccount::query()->whereKey($accountId)->value('balance_cents');
+
+        if ($affected !== 1 && $cents > 0) {
+            throw new WalletException('A conta que recebe passaria do saldo máximo do sistema, '.(new Money(Money::MAX_CENTS))->format().'.');
+        }
 
         if ($affected !== 1) {
             throw new InsufficientBalanceException((new Money(abs($cents)))->toDecimal(), (new Money($balance))->toDecimal());

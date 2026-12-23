@@ -6,10 +6,12 @@ namespace Tests\Feature\Ledger;
 
 use App\Domain\Ledger\AccountKind;
 use App\Domain\Ledger\Posting;
+use App\Domain\Money;
 use App\Exceptions\Ledger\AccountNotOpenException;
 use App\Exceptions\Ledger\IdempotencyConflictException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Exceptions\Wallet\TransactionTypeNotFoundException;
+use App\Exceptions\Wallet\WalletException;
 use App\Models\LedgerAccount;
 use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
@@ -119,6 +121,26 @@ final class LedgerServiceTest extends TestCase
         $this->assertSame(0, $this->balance($this->ana));
     }
 
+    public function test_a_credit_above_the_highest_balance_is_refused_and_undoes_everything(): void
+    {
+        $this->deposit('quase-cheia', $this->bruno, Money::MAX_CENTS - 1);
+
+        $this->assertRefused(WalletException::class, fn (): LedgerTransaction => $this->transfer('dois', 2), 'saldo máximo');
+        $this->assertRefused(WalletException::class, fn (): LedgerTransaction => $this->deposit('maior', $this->bruno, Money::MAX_CENTS), 'saldo máximo');
+
+        $this->transfer('um', 1);
+
+        $this->assertSame([9999, Money::MAX_CENTS], [$this->balance($this->ana), $this->balance($this->bruno)]);
+    }
+
+    public function test_an_internal_account_has_no_highest_balance(): void
+    {
+        $this->deposit('cheia-1', $this->bruno, Money::MAX_CENTS);
+        $this->deposit('cheia-2', $this->openAccount(), Money::MAX_CENTS);
+
+        $this->assertSame(-2 * Money::MAX_CENTS - 10000, $this->balance('settlement'));
+    }
+
     public function test_money_never_reaches_a_customer_without_an_open_account(): void
     {
         $this->assertRefused(AccountNotOpenException::class, fn (): LedgerTransaction => $this->ledger->post(
@@ -177,7 +199,7 @@ final class LedgerServiceTest extends TestCase
     /**
      * @param  class-string<\Throwable>  $exceptionClass
      */
-    private function assertRefused(string $exceptionClass, callable $operation): void
+    private function assertRefused(string $exceptionClass, callable $operation, string $message = ''): void
     {
         $before = [LedgerTransaction::query()->count(), LedgerEntry::query()->count(), LedgerAccount::query()->sum('balance_cents'), $this->balance($this->ana)];
 
@@ -186,6 +208,7 @@ final class LedgerServiceTest extends TestCase
             $this->fail('A operação deveria ter sido recusada.');
         } catch (\Throwable $exception) {
             $this->assertInstanceOf($exceptionClass, $exception);
+            $this->assertStringContainsString($message, $exception->getMessage());
         }
 
         $this->assertEquals($before, [LedgerTransaction::query()->count(), LedgerEntry::query()->count(), LedgerAccount::query()->sum('balance_cents'), $this->balance($this->ana)]);

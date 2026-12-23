@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Wallet;
 
+use App\Domain\Money;
 use App\Exceptions\Ledger\AccountNotOpenException;
 use App\Exceptions\Ledger\IdempotencyConflictException;
 use App\Exceptions\Wallet\HoldException;
@@ -167,6 +168,20 @@ final class WalletServiceTest extends TestCase
 
         $this->assertSame([20000, 20000], [$this->cents($this->marina), $this->cents($this->marina, 'held')]);
         $this->assertSame(['completed', 'cancelled'], [$settled->refresh()->status, $cancelled->refresh()->status]);
+    }
+
+    public function test_a_return_that_does_not_fit_keeps_the_money_held_and_can_be_repeated_later(): void
+    {
+        $wallet = $this->walletOf($this->marina);
+        $withdrawal = $this->withdraw(10000, 'k1');
+        $this->walletService->deposit($wallet, Money::MAX_CENTS - 40000, 'cheia');
+
+        $this->assertRefused(WalletException::class, fn () => $this->walletService->cancelWithdrawal($withdrawal, 'Desisti'));
+        $this->assertSame([Money::MAX_CENTS, 10000, 'pending'], [$this->cents($this->marina), $this->cents($this->marina, 'held'), $withdrawal->refresh()->status]);
+
+        $this->transfer(10000, 'k2');
+        $this->walletService->cancelWithdrawal($withdrawal, 'Desisti');
+        $this->assertSame([Money::MAX_CENTS, 0, 'cancelled'], [$this->cents($this->marina), $this->cents($this->marina, 'held'), $withdrawal->refresh()->status]);
     }
 
     public function test_withdrawal_refuses_more_than_the_available_balance(): void
