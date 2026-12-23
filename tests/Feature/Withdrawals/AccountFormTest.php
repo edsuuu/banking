@@ -9,7 +9,9 @@ use App\Models\BankAccount;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use RuntimeException;
 use Tests\TestCase;
 
 final class AccountFormTest extends TestCase
@@ -38,13 +40,7 @@ final class AccountFormTest extends TestCase
 
     public function test_saves_the_account_and_closes_the_modal(): void
     {
-        Livewire::test(AccountForm::class)
-            ->call('selectBank', '260', 'Nubank')
-            ->set('agency', '0001')
-            ->set('account', '12345-6')
-            ->set('holderName', 'Marina Duarte')
-            ->set('holderDocument', '529.982.247-25')
-            ->call('submit')
+        $this->submitAccount('260')
             ->assertHasNoErrors()
             ->assertDispatched('account-updated')
             ->assertDispatched('closeModal');
@@ -53,5 +49,29 @@ final class AccountFormTest extends TestCase
 
         $this->assertSame('260', $account->bank_code);
         $this->assertTrue($account->is_active);
+    }
+
+    public function test_a_failure_while_saving_keeps_the_current_account_active(): void
+    {
+        $this->submitAccount('260');
+        BankAccount::creating(fn () => throw new RuntimeException('banco fora do ar'));
+
+        $this->submitAccount('341')->assertHasErrors('selectedBankCode');
+
+        $this->assertTrue(BankAccount::query()->sole()->is_active);
+    }
+
+    /**
+     * @return Testable<AccountForm>
+     */
+    private function submitAccount(string $bankCode): Testable
+    {
+        return Livewire::test(AccountForm::class)
+            ->call('selectBank', $bankCode, 'Banco')
+            ->set('agency', '0001')
+            ->set('account', '12345-6')
+            ->set('holderName', 'Marina Duarte')
+            ->set('holderDocument', '529.982.247-25')
+            ->call('submit');
     }
 }

@@ -6,6 +6,7 @@ use App\Models\BankAccount;
 use App\Services\Integration\BrasilAPIService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -189,23 +190,25 @@ class AccountForm extends Component
         }
 
         try {
-            BankAccount::query()
-                ->where('business_id', $user->business->id)
-                ->update(['is_active' => false]);
+            DB::transaction(function () use ($user): void {
+                BankAccount::query()
+                    ->where('business_id', $user->business->id)
+                    ->update(['is_active' => false]);
 
-            BankAccount::create([
-                'business_id' => $user->business->id,
-                'bank_code' => $this->selectedBankCode,
-                'bank_name' => $this->selectedBankName,
-                'agency' => $this->agency,
-                'account' => $this->account,
-                'account_type' => $this->accountType,
-                'holder_name' => $this->holderName,
-                'holder_document' => $this->holderDocument,
-                'pix_key_type' => $this->pixKeyType ?: null,
-                'pix_key' => $this->pixKey ?: null,
-                'is_active' => true,
-            ]);
+                BankAccount::create([
+                    'business_id' => $user->business->id,
+                    'bank_code' => $this->selectedBankCode,
+                    'bank_name' => $this->selectedBankName,
+                    'agency' => $this->agency,
+                    'account' => $this->account,
+                    'account_type' => $this->accountType,
+                    'holder_name' => $this->holderName,
+                    'holder_document' => $this->holderDocument,
+                    'pix_key_type' => $this->pixKeyType ?: null,
+                    'pix_key' => $this->pixKey ?: null,
+                    'is_active' => true,
+                ]);
+            });
 
             $this->dispatch('account-updated');
             $this->dispatch('closeModal');
