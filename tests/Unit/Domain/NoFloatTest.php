@@ -14,8 +14,9 @@ final class NoFloatTest extends TestCase
     private const array FORBIDDEN_WORDS = ['float', 'floatval', 'doubleval', 'round', 'floor', 'ceil', 'number_format', 'fdiv'];
 
     private const array MONEY_FOLDERS = [
-        'app/Domain', 'app/Services/Ledger', 'app/Services/Wallet', 'app/Services/Accounts', 'app/Services/Bank',
-        'app/Livewire/Account', 'app/Livewire/Concerns', 'app/Livewire/Simulator', 'app/Livewire/Statement', 'app/Livewire/Transfer', 'app/Livewire/Withdrawals',
+        'app/Domain', 'app/Services/Ledger', 'app/Services/Wallet', 'app/Services/Accounts', 'app/Services/Bank', 'app/Services/Loans',
+        'app/Livewire/Account', 'app/Livewire/Concerns', 'app/Livewire/Loans', 'app/Livewire/Simulator', 'app/Livewire/Statement', 'app/Livewire/Transfer', 'app/Livewire/Withdrawals',
+        'app/Livewire/Pix', 'app/Services/Pix',
     ];
 
     public function test_money_code_never_touches_floating_point(): void

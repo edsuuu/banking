@@ -54,7 +54,7 @@ return [
             'iof.additional_ppm' => [
                 'label' => 'IOF adicional, uma vez sobre o valor emprestado',
                 'unit' => 'ppm',
-                'source' => 'Decreto 6.306/2007, art. 7º, § 15, na redação do Decreto 12.499/2025',
+                'source' => 'Decreto 6.306/2007, art. 7º, § 15',
                 ...$iof,
             ],
             'iof.refinancing' => [

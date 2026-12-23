@@ -176,7 +176,7 @@ final class LoanServiceTest extends TestCase
         $this->advance(40);
         $this->assertSame('2027-03-23', $loan->refresh()->settled_on?->toDateString());
         $this->assertSame(0, $this->balance('loans_receivable'));
-        $this->assertSame($loan->installments()->sum('interest_cents'), $this->balance('interest_income'));
+        $this->assertSame($loan->installments->sum('interest_cents'), $this->balance('interest_income'));
         $this->assertSame(2000000, app(LoanService::class)->availableLimit($this->walletOf($this->marina)));
         $this->artisan('bank:audit')->assertExitCode(0);
     }
