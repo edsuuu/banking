@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FileController;
 use App\Http\Middleware\EnsureAccountIsOpen;
+use Illuminate\Auth\Middleware\RequirePassword;
 
 Route::view('/', 'banking.welcome')->name('welcome');
 
@@ -22,7 +23,9 @@ Route::middleware(['auth'])->group(function () {
     Route::view('/dashboard', 'banking.dashboard.index')->name('dashboard');
     Route::view('/webhooks', 'banking.webhooks.index')->name('webhooks.index');
     Route::view('/integrations', 'banking.integrations.index')->name('integrations.index');
-    Route::view('/settings', 'banking.settings.index')->middleware('password.confirm')->name('settings.index');
+    Route::view('/settings', 'banking.settings.index')
+        ->middleware(RequirePassword::using(null, config('banking.security.settings_page_minutes') * 60))
+        ->name('settings.index');
     Route::view('/links', 'banking.links.index')->name('links.index');
     Route::view('/invoices', 'banking.invoices.index')->name('invoices.index');
     Route::view('/customers', 'banking.customers.index')->name('customers.index');

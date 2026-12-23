@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings\Security;
 
+use App\Livewire\Concerns\ConfirmsIdentity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -9,6 +10,8 @@ use Livewire\Component;
 
 class Password extends Component
 {
+    use ConfirmsIdentity;
+
     public $password = '';
     public $password_confirmation = '';
 
@@ -38,6 +41,10 @@ class Password extends Component
     public function updatePassword()
     {
         $this->validate();
+
+        if (is_null($this->confirmation())) {
+            return;
+        }
 
         try {
             Auth::user()->update([

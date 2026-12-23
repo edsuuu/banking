@@ -8,7 +8,6 @@ use App\Domain\Money;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Exceptions\Wallet\WalletException;
 use App\Models\Wallet;
-use App\Services\Bank\RecentConfirmation;
 use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -17,7 +16,6 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
-use Livewire\Livewire;
 use Throwable;
 
 /**
@@ -26,6 +24,8 @@ use Throwable;
  */
 trait MovesMoney
 {
+    use ConfirmsIdentity;
+
     #[Locked]
     public string $operationKey = '';
 
@@ -50,22 +50,6 @@ trait MovesMoney
     protected function simulator(): void
     {
         abort_unless(config('banking.simulator'), 404);
-    }
-
-    /**
-     * Nulo quando a confirmação venceu: a pessoa já foi mandada para a tela de confirmar, e a ação só retorna.
-     */
-    protected function confirmation(): ?RecentConfirmation
-    {
-        $confirmation = RecentConfirmation::from(session('auth.password_confirmed_at'));
-
-        if (is_null($confirmation)) {
-            Log::channel('banking')->info('[INFO] saída de dinheiro pediu nova confirmação de identidade', ['user_id' => Auth::id()]);
-            session()->put('url.intended', Livewire::originalUrl());
-            $this->redirectRoute('password.confirm');
-        }
-
-        return $confirmation;
     }
 
     /**

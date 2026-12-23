@@ -10,10 +10,11 @@ return [
     'simulator' => (bool) env('BANKING_SIMULATOR', false),
 
     /*
-     * Valores definidos pelo projeto. O prazo de Configurações é outro e fica em auth.password_timeout.
+     * Valores definidos pelo projeto. Dentro de Configurações, trocar senha ou 2FA usa o prazo de confirmation_minutes.
      */
     'security' => [
         'confirmation_minutes' => 15,
+        'settings_page_minutes' => 180,
         'confirmation_attempts_per_minute' => 5,
         'money_actions_per_minute' => 20,
     ],

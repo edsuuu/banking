@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Settings\Security;
 
-use App\Models\User;
+use App\Livewire\Concerns\ConfirmsIdentity;
+use App\Services\Bank\RecentConfirmation;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
@@ -12,21 +14,28 @@ use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 
 class TwoFactor extends Component
 {
-    public $showingQrCode = false;
-    public $showingConfirmation = false;
+    use ConfirmsIdentity;
+
+    #[Locked]
     public $showingRecoveryCodes = false;
+
     public $code;
 
     public function enable(EnableTwoFactorAuthentication $enable)
     {
-        $enable(Auth::user());
+        if (is_null($this->confirmation())) {
+            return;
+        }
 
-        $this->showingQrCode = true;
-        $this->showingConfirmation = true;
+        $enable(Auth::user());
     }
 
     public function confirm(ConfirmTwoFactorAuthentication $confirm)
     {
+        if (is_null($this->confirmation())) {
+            return;
+        }
+
         $this->validate([
             'code' => 'required|string',
         ]);
@@ -34,8 +43,6 @@ class TwoFactor extends Component
         $confirm(Auth::user(), $this->code);
 
         if (Auth::user()->fresh()->two_factor_confirmed_at) {
-            $this->showingQrCode = false;
-            $this->showingConfirmation = false;
             $this->showingRecoveryCodes = true;
         } else {
             $this->addError('code', 'O código informado é inválido.');
@@ -44,10 +51,12 @@ class TwoFactor extends Component
 
     public function disable(DisableTwoFactorAuthentication $disable)
     {
+        if (is_null($this->confirmation())) {
+            return;
+        }
+
         $disable(Auth::user());
 
-        $this->showingQrCode = false;
-        $this->showingConfirmation = false;
         $this->showingRecoveryCodes = false;
         
         $this->dispatch('two-factor-disabled');
@@ -55,6 +64,10 @@ class TwoFactor extends Component
 
     public function regenerateRecoveryCodes(GenerateNewRecoveryCodes $generate)
     {
+        if (is_null($this->confirmation())) {
+            return;
+        }
+
         $generate(Auth::user());
 
         $this->showingRecoveryCodes = true;
@@ -71,6 +84,9 @@ class TwoFactor extends Component
         $this->dispatch('close-two-factor-modal');
     }
 
+    /**
+     * O QR traz o segredo, e quem tem o segredo confirma a identidade pelo código: só aparece depois de confirmar.
+     */
     public function render()
     {
         $user = Auth::user()->fresh();
@@ -79,7 +95,7 @@ class TwoFactor extends Component
         return view('livewire.settings.security.two-factor', [
             'enabled' => $user->two_factor_secret !== null,
             'confirmed' => $confirmed,
-            'isPending' => $user->two_factor_secret !== null && ! $confirmed,
+            'isPending' => $user->two_factor_secret !== null && ! $confirmed && ! is_null(RecentConfirmation::from(session('auth.password_confirmed_at'))),
         ]);
     }
 }

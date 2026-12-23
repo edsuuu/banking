@@ -108,8 +108,11 @@ return [
     | window expires and users are asked to re-enter their password via the
     | confirmation screen. By default, the timeout lasts for three hours.
     |
+    | Aqui são 15 minutos, como na saída de dinheiro: é o prazo das rotas de 2FA do Fortify,
+    | e trocar o 2FA permite confirmar a identidade. /settings tem prazo próprio na rota.
+    |
     */
 
-    'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
+    'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 900),
 
 ];
