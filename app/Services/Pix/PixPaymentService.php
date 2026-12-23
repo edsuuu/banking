@@ -28,14 +28,15 @@ final readonly class PixPaymentService
     ) {}
 
     /**
-     * $reviewed é quem a pessoa viu na conferência. Se a chave trocou de dono desde então, o dinheiro não sai.
+     * $reviewedRegistrationId é o cadastro da chave que a pessoa viu na conferência, nulo no banco de fora. Se a
+     * chave trocou de dono desde então, o dinheiro não sai.
      *
      * @throws WalletException
      */
     public function send(
         Wallet $wallet,
         PixKey $key,
-        PixParty $reviewed,
+        ?int $reviewedRegistrationId,
         int $cents,
         PixOrigin $origin,
         string $operationKey,
@@ -50,7 +51,7 @@ final readonly class PixPaymentService
             throw new WalletException('Essa chave é sua. Informe a chave de outra pessoa.');
         }
 
-        if (is_null($receiver) || $receiver->registrationId !== $reviewed->registrationId) {
+        if (is_null($receiver) || $receiver->registrationId !== $reviewedRegistrationId) {
             return $this->alreadySent($ledgerKey) ?? throw new WalletException('Essa chave mudou desde a conferência. Volte e confira o destino de novo.');
         }
 

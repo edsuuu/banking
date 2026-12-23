@@ -75,7 +75,7 @@ final class PixPaymentTest extends PixTestCase
         $payment = $this->send($key, 10000);
         app(PixKeyService::class)->remove($this->walletOf($this->bruno), (int) $party?->registrationId);
 
-        $again = app(PixPaymentService::class)->send($this->walletOf($this->marina), $key, $party, 10000, PixOrigin::Key, 'pix-1', $this->confirmation());
+        $again = app(PixPaymentService::class)->send($this->walletOf($this->marina), $key, $party?->registrationId, 10000, PixOrigin::Key, 'pix-1', $this->confirmation());
 
         $this->assertTrue($payment->is($again));
         $this->assertSame(490000, $this->cents($this->marina));
@@ -92,7 +92,7 @@ final class PixPaymentTest extends PixTestCase
         $this->keyOf($caio);
 
         try {
-            app(PixPaymentService::class)->send($this->walletOf($this->marina), $key, $reviewed, 10000, PixOrigin::Key, 'k', $this->confirmation());
+            app(PixPaymentService::class)->send($this->walletOf($this->marina), $key, $reviewed?->registrationId, 10000, PixOrigin::Key, 'k', $this->confirmation());
             $this->fail('O Pix saiu para o dono novo da chave.');
         } catch (WalletException $exception) {
             $this->assertStringContainsString('mudou desde a conferência', $exception->getMessage());

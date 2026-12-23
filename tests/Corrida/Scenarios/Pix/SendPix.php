@@ -30,7 +30,7 @@ final readonly class SendPix implements Scenario
             $payment = $this->payments->send(
                 Wallet::query()->findOrFail($arguments['wallet_id']),
                 $key,
-                $this->directory->find($key) ?? throw new WalletException('Chave sem dono.'),
+                $this->directory->find($key)?->registrationId,
                 $arguments['cents'],
                 PixOrigin::Key,
                 $arguments['keys'][$index],

@@ -53,7 +53,7 @@ abstract class PixTestCase extends TestCase
         return app(PixPaymentService::class)->send(
             $this->walletOf($this->marina),
             $key,
-            app(PixDirectoryService::class)->find($key) ?? throw new RuntimeException('Chave sem dono.'),
+            app(PixDirectoryService::class)->find($key)?->registrationId,
             $cents,
             PixOrigin::Key,
             $operationKey,

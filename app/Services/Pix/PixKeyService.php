@@ -11,6 +11,7 @@ use App\Models\PixKeyRegistration;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Services\Ledger\LedgerService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -56,6 +57,14 @@ final readonly class PixKeyService
     public function remove(Wallet $wallet, int $registrationId): bool
     {
         return PixKeyRegistration::query()->where('wallet_id', $wallet->id)->whereKey($registrationId)->delete() === 1;
+    }
+
+    /**
+     * @return Collection<int, PixKeyRegistration>
+     */
+    public function registrations(Wallet $wallet): Collection
+    {
+        return PixKeyRegistration::query()->where('wallet_id', $wallet->id)->oldest('id')->get();
     }
 
     /**

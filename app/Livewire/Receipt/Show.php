@@ -6,6 +6,10 @@ namespace App\Livewire\Receipt;
 
 use App\Domain\Money;
 use App\Livewire\Concerns\MovesMoney;
+use App\Models\PixPayment;
+use App\Models\PixRefund;
+use App\Services\Pix\PixPaymentService;
+use App\Services\Pix\PixRefundService;
 use App\Services\Wallet\Queries\ReceiptService;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
@@ -38,13 +42,41 @@ final class Show extends Component
         ], $parties);
     }
 
-    public function render(ReceiptService $receiptService): View
+    /**
+     * @return array<string, mixed>
+     */
+    private function pixDetails(?PixPayment $pix, bool $isReceiver, PixRefundService $refunds): array
     {
-        $entry = $receiptService->find($this->account(), $this->transactionId) ?? abort(404);
+        if (is_null($pix)) {
+            return [];
+        }
+
+        return [
+            'pix' => $pix,
+            'pixAmount' => Money::label($pix->amount_cents),
+            'pixRefund' => $pix->refunds->firstWhere('ledger_transaction_id', $this->transactionId),
+            'pixRefunds' => $pix->refunds->map(fn (PixRefund $refund): array => [
+                'id' => $refund->return_id,
+                'transactionId' => $refund->ledger_transaction_id,
+                'date' => $refund->created_at->format('d/m/Y \à\s H:i'),
+                'amount' => Money::label($refund->amount_cents),
+            ])->all(),
+            'pixRefundUrl' => $isReceiver && $refunds->isOpen($pix) ? route('pix.refund', $pix->id) : null,
+        ];
+    }
+
+    public function render(ReceiptService $receiptService, PixPaymentService $pixPayments, PixRefundService $pixRefunds): View
+    {
+        $wallet = $this->account();
+        $entry = $receiptService->find($wallet, $this->transactionId) ?? abort(404);
         $transaction = $entry->transaction;
-        $parties = $receiptService->parties($transaction);
+        $pix = $pixPayments->findByTransaction($wallet, $transaction->id);
+        $parties = is_null($pix)
+            ? $receiptService->parties($transaction)
+            : $receiptService->pixParties($pix, abs($entry->amount_cents), $transaction->kind === 'pix_refund');
 
         return view('livewire.receipt.show', [
+            ...$this->pixDetails($pix, $pix?->receiver_wallet_id === $wallet->id, $pixRefunds),
             'transaction' => $transaction,
             'title' => $transaction->type->label ?? $entry->memo,
             'memo' => $entry->memo,

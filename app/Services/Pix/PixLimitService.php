@@ -114,6 +114,33 @@ final readonly class PixLimitService
         return $this->now()->hour >= config('pix.limits.night_starts_at') || $this->now()->hour < config('pix.limits.night_ends_at');
     }
 
+    /**
+     * Aviso para a conferência. Quem decide é o consume(), na hora de mover o dinheiro.
+     *
+     * @throws WalletException
+     */
+    public function assertFits(Wallet $wallet, PixLimitPeriod $period, int $cents): void
+    {
+        $remaining = $this->remaining($wallet, $period);
+
+        if ($cents <= $remaining) {
+            return;
+        }
+
+        $text = Money::label($remaining);
+
+        throw new WalletException(match ($period) {
+            PixLimitPeriod::Business => "Passa do seu limite de Pix para empresas. Restam {$text} hoje.",
+            PixLimitPeriod::TransferNight => "À noite, a transferência entre pessoas segue o seu limite noturno. Restam {$text} {$this->periodEnd()}.",
+            default => "Passa do seu limite de Pix para pessoas neste período. Restam {$text} {$this->periodEnd()}.",
+        });
+    }
+
+    public function periodEnd(): string
+    {
+        return 'até as '.config($this->isNight() ? 'pix.limits.night_ends_at' : 'pix.limits.night_starts_at').'h';
+    }
+
     // A decisão mora no WHERE: quarenta Pix juntos leriam o mesmo uso e passariam todos.
     private function spend(Wallet $wallet, PixLimitPeriod $period, int $cents): void
     {
@@ -126,14 +153,9 @@ final readonly class PixLimitService
             ->increment('used_cents', $cents);
 
         if ($updated !== 1) {
-            $remaining = Money::label($this->remaining($wallet, $period));
-            $until = $this->isNight() ? 'até as '.config('pix.limits.night_ends_at').'h' : 'até as '.config('pix.limits.night_starts_at').'h';
+            $this->assertFits($wallet, $period, $cents);
 
-            throw new WalletException(match ($period) {
-                PixLimitPeriod::Business => "Passa do seu limite de Pix para empresas. Restam {$remaining} hoje.",
-                PixLimitPeriod::TransferNight => "À noite, a transferência entre pessoas segue o seu limite noturno. Restam {$remaining} {$until}.",
-                default => "Passa do seu limite de Pix para pessoas neste período. Restam {$remaining} {$until}.",
-            });
+            throw new WalletException('Seu limite mudou enquanto o pedido chegava. Tente de novo.');
         }
     }
 

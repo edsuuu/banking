@@ -7,6 +7,7 @@ namespace App\Services\Wallet\Queries;
 use App\Domain\Ledger\AccountKind;
 use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
+use App\Models\PixPayment;
 use App\Models\Wallet;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -38,6 +39,19 @@ final class ReceiptService
         }
 
         return $parties;
+    }
+
+    /**
+     * No Pix cada lado aparece com documento e instituição, nunca com agência e conta.
+     *
+     * @return array{from: list<array{name: string, detail: string, cents: int}>, to: list<array{name: string, detail: string, cents: int}>}
+     */
+    public function pixParties(PixPayment $payment, int $cents, bool $isRefund): array
+    {
+        $payer = [['name' => $payment->payer_name, 'detail' => "{$payment->payer_document} · {$payment->payer_institution}", 'cents' => $cents]];
+        $receiver = [['name' => $payment->receiver_name, 'detail' => "{$payment->receiver_document} · {$payment->receiver_institution}", 'cents' => $cents]];
+
+        return $isRefund ? ['from' => $receiver, 'to' => $payer] : ['from' => $payer, 'to' => $receiver];
     }
 
     /**
