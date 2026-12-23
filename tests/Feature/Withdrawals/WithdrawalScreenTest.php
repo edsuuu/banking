@@ -55,7 +55,10 @@ final class WithdrawalScreenTest extends TestCase
 
     public function test_the_new_withdrawal_button_asks_for_the_confirmation_before_the_form(): void
     {
-        Livewire::actingAs($this->marina)->test(Index::class)->call('openForm')->assertDispatched('openModal')->assertNoRedirect();
+        Livewire::actingAs($this->marina)->test(Index::class)
+            ->call('openForm')->assertDispatched('openModal', 'withdrawals.form')
+            ->call('openBankAccountForm')->assertDispatched('openModal', 'withdrawals.account-form')
+            ->assertNoRedirect();
 
         session()->forget('auth.password_confirmed_at');
         Livewire::test(Index::class)->call('openForm')->assertRedirect(route('password.confirm'))->assertNotDispatched('openModal');

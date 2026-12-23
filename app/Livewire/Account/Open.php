@@ -81,6 +81,7 @@ final class Open extends Component
 
     public function open(OpenAccount $openAccount): void
     {
+        $this->state = mb_strtoupper(mb_trim($this->state));
         $address = $this->validate();
 
         $this->moveMoney('acceptsTerms', fn () => $openAccount->open($this->user(), [

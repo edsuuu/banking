@@ -90,6 +90,7 @@ final class OpenAccountScreenTest extends TestCase
         $this->fillAndOpen($user)->assertHasNoErrors()->assertRedirect('/conta');
 
         $this->assertTrue($this->walletOf($user)->isOpen());
+        $this->assertDatabaseHas('addresses', ['business_id' => $user->business_id, 'state' => 'SP']);
     }
 
     public function test_the_zip_code_search_gives_up_in_three_seconds_and_the_typed_address_stays(): void
@@ -114,9 +115,9 @@ final class OpenAccountScreenTest extends TestCase
     {
         $user = $this->holder();
 
-        $this->fillAndOpen($user);
+        $screen = $this->fillAndOpen($user);
         $number = $this->walletOf($user)->number;
-        $this->fillAndOpen($user);
+        $screen->call('open')->assertHasNoErrors()->assertRedirect('/conta');
 
         $this->assertSame($number, $this->walletOf($user)->number);
         $this->assertDatabaseCount('wallets', 1);
@@ -132,7 +133,7 @@ final class OpenAccountScreenTest extends TestCase
             ->set('number', '1000')
             ->set('neighborhood', 'Bela Vista')
             ->set('city', 'São Paulo')
-            ->set('state', 'SP')
+            ->set('state', 'sp')
             ->set('acceptsTerms', true)
             ->call('open');
     }

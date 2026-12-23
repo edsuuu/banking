@@ -29,12 +29,12 @@ final class Index extends Component
             return;
         }
 
-        $this->dispatch('openModal', component: 'withdrawals.form');
+        $this->dispatch('openModal', 'withdrawals.form');
     }
 
     public function openBankAccountForm(): void
     {
-        $this->dispatch('openModal', component: 'withdrawals.account-form');
+        $this->dispatch('openModal', 'withdrawals.account-form');
     }
 
     public function cancel(int $withdrawalId, WalletService $walletService): void

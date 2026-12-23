@@ -13,7 +13,7 @@
     <fieldset class="grid gap-5 sm:grid-cols-6">
         <legend class="mb-4 text-lg font-bold text-slate-800">Endereço</legend>
         <div class="sm:col-span-2">
-            <x-bank.field name="zipCode" label="CEP" wire:model.live.blur="zipCode" x-data x-mask="99999-999" inputmode="numeric" autocomplete="postal-code" />
+            <x-bank.field name="zipCode" label="CEP" modifiers=".live.blur" x-data x-mask="99999-999" inputmode="numeric" autocomplete="postal-code" />
             <p wire:loading wire:target="zipCode" class="mt-1 text-xs text-slate-600">Buscando o endereço...</p>
         </div>
         <x-bank.field class="sm:col-span-4" name="street" label="Rua" autocomplete="address-line1" />
