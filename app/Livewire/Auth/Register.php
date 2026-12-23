@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Auth;
 
+use App\Domain\Accounts\HolderFormat;
 use App\Models\User;
 use App\Models\Business;
 use App\Models\Plan;
@@ -39,7 +40,7 @@ class Register extends Component
         $rules = [
             'name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s]+$/u', 'regex:/^\S+\s+\S+.*$/'],
             'email' => ['required', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($pendingUserId)],
-            'document' => ['required', 'string', 'cpf_ou_cnpj', Rule::unique('users', 'document')->ignore($pendingUserId)],
+            'document' => ['required', 'string', str_contains($this->document, '/') ? 'cnpj' : 'cpf', 'formato_cpf_ou_cnpj', Rule::unique('users', 'document')->ignore($pendingUserId)],
             'phone' => ['required', 'string', 'celular_com_ddd', Rule::unique('users', 'phone')->ignore($pendingUserId)],
             'terms' => 'accepted',
         ];
@@ -81,7 +82,9 @@ class Register extends Component
             'email.email' => 'Digite um e-mail válido.',
             'email.unique' => 'Este e-mail já está em uso.',
             'document.required' => 'O CPF ou CNPJ é obrigatório.',
-            'document.cpf_ou_cnpj' => 'O documento informado é inválido.',
+            'document.cpf' => 'O documento informado é inválido.',
+            'document.cnpj' => 'O documento informado é inválido.',
+            'document.formato_cpf_ou_cnpj' => 'O documento informado é inválido.',
             'document.unique' => 'Este documento já está em uso.',
             'phone.required' => 'O telefone é obrigatório.',
             'phone.celular_com_ddd' => 'O telefone informado é inválido.',
@@ -113,6 +116,8 @@ class Register extends Component
             $this->email = (string) $socialUser['email'];
         }
 
+        $this->document = HolderFormat::document($this->document);
+        $this->phone = HolderFormat::phone($this->phone);
         $this->validate();
 
         DB::beginTransaction();
@@ -120,15 +125,12 @@ class Register extends Component
         try {
             $plan = Plan::query()->where('slug', 'starter')->first();
 
-            $documentDigits = preg_replace('/[^0-9]/', '', $this->document);
-            $isCnpj = strlen($documentDigits) === 14;
-
             $businessData = [
                 'plan_id' => $plan?->id,
                 'trading_name' => explode(' ', $this->name)[0] . ' Business',
             ];
 
-            if ($isCnpj) {
+            if (str_contains($this->document, '/')) {
                 $businessData['tax_id'] = $this->document;
                 $businessData['legal_name'] = $this->name;
             }

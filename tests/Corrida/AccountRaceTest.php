@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Corrida;
 
 use App\Models\BankAccount;
+use App\Models\Business;
 use App\Models\LedgerAccount;
 use App\Models\LedgerTransaction;
 use App\Models\User;
@@ -13,6 +14,7 @@ use App\Services\Bank\BusinessDate;
 use Tests\Concerns\WithHolders;
 use Tests\Corrida\Scenarios\Accounts\OpenOnce;
 use Tests\Corrida\Scenarios\Auth\ConfirmIdentity;
+use Tests\Corrida\Scenarios\Auth\RegisterSameHolder;
 use Tests\Corrida\Scenarios\Bank\RunDays;
 use Tests\Corrida\Scenarios\Wallet\FinishWithdrawal;
 use Tests\Corrida\Scenarios\Wallet\RequestWithdrawal;
@@ -80,6 +82,14 @@ final class AccountRaceTest extends RaceTestCase
         $this->assertSame([$this->walletOf($user)->number], array_values(array_unique($numbers)));
         $this->assertSame(3, LedgerAccount::query()->count());
         $this->assertDatabaseCount('addresses', 1);
+    }
+
+    public function test_the_same_document_in_twenty_registrations_is_one_person(): void
+    {
+        $outcomes = $this->outcomes($this->race(RegisterSameHolder::class, 20, []));
+
+        $this->assertEquals(['cadastrou' => 1, 'recusado' => 19], $outcomes);
+        $this->assertSame([1, 1], [User::query()->count(), Business::query()->count()]);
     }
 
     public function test_the_day_routine_in_ten_processes_charges_each_day_once(): void

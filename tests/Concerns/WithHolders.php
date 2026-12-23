@@ -25,13 +25,13 @@ trait WithHolders
         'state' => 'SP',
     ];
 
-    protected function holder(string $name = 'Marina Costa', string $document = '529.982.247-25'): User
+    protected function holder(string $name = 'Marina Costa', ?string $document = null, ?string $phone = null): User
     {
         return User::factory()->create([
             'business_id' => Business::query()->create()->id,
             'name' => $name,
-            'document' => $document,
-            'phone' => '(11) 98888-7777',
+            'document' => $document ?? fake('pt_BR')->unique()->cpf(),
+            'phone' => $phone ?? fake('pt_BR')->unique()->numerify('(11) 9####-####'),
         ]);
     }
 

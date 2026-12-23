@@ -7,10 +7,13 @@ namespace Tests\Feature\Auth;
 use App\Livewire\Auth\Register;
 use App\Models\Business;
 use App\Models\User;
+use App\Models\Wallet;
+use App\Services\Accounts\OpenAccount;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Exceptions\PublicPropertyNotFoundException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\WithHolders;
 use Tests\TestCase;
 
@@ -121,6 +124,43 @@ final class RegisterTest extends TestCase
 
         $this->assertGuest();
         $this->assertNull($pending->refresh()->google_id);
+    }
+
+    #[TestWith(['529.982.247-25', '(11) 97777-0009', 'document'])]
+    #[TestWith(['52998224725', '(11) 97777-0009', 'document'])]
+    #[TestWith([' 529 982 247 25', '(11) 97777-0009', 'document'])]
+    #[TestWith(['A52998224725', '(11) 97777-0009', 'document'])]
+    #[TestWith(['ABC52998224725', '(11) 97777-0009', 'document'])]
+    #[TestWith(['444.555.666-19', '(11) 98888-7777', 'phone'])]
+    #[TestWith(['444.555.666-19', '(11)98888-7777', 'phone'])]
+    #[TestWith(['444.555.666-19', '11988887777', 'phone'])]
+    public function test_the_same_holder_does_not_register_twice_whatever_the_spelling(string $document, string $phone, string $field): void
+    {
+        $marina = $this->holder('Marina Costa', '529.982.247-25', '(11) 98888-7777');
+        app(OpenAccount::class)->open($marina, self::ADDRESS);
+
+        $this->fillForm()
+            ->set('email', 'segunda@example.com')
+            ->set('document', $document)
+            ->set('phone', $phone)
+            ->set('password', 'senha-de-teste')
+            ->set('password_confirmation', 'senha-de-teste')
+            ->call('register')
+            ->assertHasErrors($field);
+
+        $this->assertGuest();
+        $this->assertSame([1, 1, 1], [User::query()->count(), Business::query()->count(), Wallet::query()->whereNotNull('opened_at')->count()]);
+    }
+
+    #[TestWith(['12345678000195', '12.345.678/0001-95', '12.345.678/0001-95'])]
+    #[TestWith(['52998224725', '529.982.247-25', null])]
+    public function test_the_document_and_the_phone_are_stored_with_the_mask(string $typed, string $document, ?string $taxId): void
+    {
+        $this->comesFromGoogle('clara@example.com');
+        $this->fillForm()->set('document', $typed)->set('phone', '11977770003')->call('register')->assertHasNoErrors();
+
+        $clara = User::query()->sole();
+        $this->assertSame([$document, '(11) 97777-0003', $taxId], [$clara->document, $clara->phone, $clara->business?->tax_id]);
     }
 
     private function comesFromGoogle(string $email): void

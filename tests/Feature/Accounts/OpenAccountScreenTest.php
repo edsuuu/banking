@@ -49,7 +49,7 @@ final class OpenAccountScreenTest extends TestCase
 
     public function test_the_opening_shows_who_is_the_holder(): void
     {
-        $this->actingAs($this->holder())
+        $this->actingAs($this->holder('Marina Costa', '529.982.247-25', '(11) 98888-7777'))
             ->get('/conta/abrir')
             ->assertOk()
             ->assertSee(['Marina Costa', '529.982.247-25', '(11) 98888-7777', 'não liga ao Pix real nem ao Banco Central']);
