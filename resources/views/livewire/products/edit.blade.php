@@ -1,4 +1,4 @@
-<main x-data="{ showDeleteModal: false }" class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_10px_40px_rgba(0,0,0,0.04)] overflow-hidden border border-slate-100">
+<div x-data="{ showDeleteModal: false }" class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_10px_40px_rgba(0,0,0,0.04)] overflow-hidden border border-slate-100">
     <header class="h-24 flex items-center justify-between px-12 border-b border-slate-50 shrink-0">
         <div class="flex items-center gap-2 text-sm font-medium">
             <span class="material-symbols-outlined text-slate-400 text-lg">home</span>
@@ -166,4 +166,4 @@
             </div>
         </div>
     </div>
-</main>
+</div>
