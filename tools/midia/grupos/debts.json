@@ -1,0 +1,18 @@
+[
+    { "nome": "vazio", "como": "vazia@example.com", "passos": [["ir", "/dividas"]] },
+    { "nome": "lista-atraso", "como": "renegocia@example.com", "passos": [["ir", "/dividas"]] },
+    { "nome": "lista-acordos", "como": "acordo@example.com", "passos": [["ir", "/dividas"]] },
+    { "nome": "lista-quebrado", "como": "quebrado@example.com", "passos": [["ir", "/dividas"]] },
+    { "nome": "proposta", "como": "renegocia@example.com", "passos": [["ir", "/dividas"], ["link", "Ver acordo do"], ["esperar", "Dívida original"]] },
+    { "nome": "proposta-12x", "como": "renegocia@example.com", "passos": [["ir", "/dividas"], ["link", "Ver acordo do"], ["preencher", "Entrada", "300,00"], ["preencher", "Parcelas", "12"], ["clicar", "Calcular"], ["esperar", "12ª e última"]] },
+    { "nome": "proposta-erro", "como": "renegocia@example.com", "passos": [["ir", "/dividas"], ["link", "Ver acordo do"], ["preencher", "Entrada", "1,00"], ["clicar", "Calcular"], ["esperar", "A entrada vai de"]] },
+    { "nome": "termos-a-vista", "como": "renegocia@example.com", "passos": [["ir", "/dividas"], ["link", "Ver acordo do"], ["clicar", "Ver termos à vista"], ["esperar", "O que você está aceitando"]] },
+    { "nome": "termos-parcelado", "como": "renegocia@example.com", "passos": [["ir", "/dividas"], ["link", "Ver acordo do"], ["clicar", "Ver termos do parcelado"], ["esperar", "O que você está aceitando"]] },
+    { "nome": "aceitar-sem-saldo", "como": "acordo@example.com", "passos": [["ir", "/dividas"], ["link", "Ver acordo do"], ["clicar", "Ver termos à vista"], ["esperar", "O que você está aceitando"], ["clicar", "Aceitar acordo"], ["esperar", "Saldo insuficiente"]] },
+    { "nome": "acordo-parcela-vencida", "como": "acordo@example.com", "passos": [["ir", "/dividas"], ["link", "Parcela vencida"], ["esperar", "Termos aceitos"]] },
+    { "nome": "pagar-sem-saldo", "como": "acordo@example.com", "passos": [["ir", "/dividas"], ["link", "Parcela vencida"], ["clicar", "Pagar parcela 2"], ["esperar", "Saldo insuficiente"]] },
+    { "nome": "acordo-cumprido", "como": "acordo@example.com", "passos": [["ir", "/dividas"], ["link", "Cumprido"], ["esperar", "Termos aceitos"]] },
+    { "nome": "acordo-quebrado", "como": "quebrado@example.com", "passos": [["ir", "/dividas"], ["link", "Quebrado"], ["esperar", "Termos aceitos"]] },
+    { "nome": "contrato-depois-da-quebra", "como": "quebrado@example.com", "passos": [["ir", "/emprestimos"], ["link", "Em atraso"], ["esperar", "Condições contratadas"]] },
+    { "nome": "acordo-aceito", "como": "renegocia@example.com", "passos": [["ir", "/dividas"], ["link", "Ver acordo do"], ["clicar", "Ver termos do parcelado"], ["esperar", "O que você está aceitando"], ["clicar", "Aceitar acordo"], ["esperar", "Acordo aceito"]] }
+]
