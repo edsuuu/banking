@@ -31,6 +31,7 @@ Ficam no banco, sem uso pelo código novo, à espera do dono:
 6. Avisar se algum ambiente tem saldo real na carteira antiga: a v1 não importa.
 7. Testar o login e a confirmação pelo Google com credenciais reais.
 8. Decidir se trocar senha e 2FA em Configurações passa a pedir confirmação de 15 minutos, como o dinheiro. Hoje vale o prazo de 3 h (`docs/decisoes/T2.md`, limites conhecidos).
+9. Decidir se o cadastro passa a confirmar o e-mail por mensagem. Sem isso, quem se cadastra antes com o e-mail de outra pessoa sabe a senha da conta em que ela cai ao entrar pelo Google.
 
 ## Revisão do plano (23/12/2026)
 
