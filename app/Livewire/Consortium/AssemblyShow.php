@@ -68,7 +68,7 @@ final class AssemblyShow extends Component
             'refunds' => $group->quotas->filter(fn (ConsortiumQuota $quota): bool => $quota->isExcluded())
                 ->map(fn (ConsortiumQuota $quota): array => ['quota' => $quota->number, 'amount' => Money::label((int) $quota->refund_cents)])->values()->all(),
             'shareCount' => $shares->count(),
-            'share' => $shares->isEmpty() ? null : Money::label((int) $shares->last()?->reserve_share_cents),
+            'share' => $shares->isEmpty() ? null : Money::label((int) $shares->last()->reserve_share_cents),
             'shareTotal' => Money::label((int) $shares->sum('reserve_share_cents')),
             'reserveUsed' => $assembly->reserve_used_cents > 0 ? Money::label($assembly->reserve_used_cents) : null,
             'advance' => $assembly->advance_cents > 0 ? Money::label($assembly->advance_cents) : null,

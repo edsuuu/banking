@@ -49,7 +49,11 @@
             <section aria-labelledby="payable-title" class="mt-10">
                 <h2 id="payable-title" class="text-lg font-bold">Parcelas para pagar</h2>
                 @if($isLate)
-                    <x-bank.notice tone="warn" class="mt-3">Cota em atraso não entra no sorteio nem dá lance. Num consórcio real, três vencimentos sem pagar levam à exclusão do grupo. Aqui a cota só deixa de concorrer até você pagar o que venceu.</x-bank.notice>
+                    @if($quota->isContemplated())
+                        <x-bank.notice tone="warn" class="mt-3">Esta cota já recebeu a carta, e as parcelas continuam devidas. Com parcela em aberto no encerramento, ela não divide a sobra da reserva. Num consórcio real a garantia é executada.</x-bank.notice>
+                    @else
+                        <x-bank.notice tone="warn" class="mt-3">Cota em atraso não entra no sorteio nem dá lance. Num consórcio real, três vencimentos sem pagar levam à exclusão do grupo. Aqui a cota só deixa de concorrer até você pagar o que venceu.</x-bank.notice>
+                    @endif
                 @endif
                 <div class="mt-3 grid gap-4 md:grid-cols-2">
                     @foreach($payable as $installment)

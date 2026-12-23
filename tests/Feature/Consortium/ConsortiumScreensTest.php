@@ -203,6 +203,10 @@ final class ConsortiumScreensTest extends TestCase
 
         $this->assertSame(BidStatus::Won, $bid->refresh()->status);
         $this->quotaScreen($quota)->assertSee(['Contemplada na assembleia 1', 'a carta cai na conta na hora', '180 dias', 'Venceu', 'quitada pelo lance'])->assertDontSee('Dar lance');
+
+        $this->setBalance($quota, 0);
+        $this->untilNextAssembly($this->group);
+        $this->quotaScreen($quota)->assertSee('as parcelas continuam devidas')->assertDontSee('só deixa de concorrer');
         $this->get(route('consortium.assembly', [$this->group->id, 1]))->assertSee(['R$ 708,00', '59,00%', 'Venceu']);
     }
 
