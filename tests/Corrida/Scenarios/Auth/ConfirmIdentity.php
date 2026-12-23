@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Corrida\Scenario;
 
 /**
- * O contador da suíte mora na memória de cada processo; aqui ele vai para o banco, como na aplicação.
+ * O cache da suíte mora na memória de cada processo; aqui contador e trava vão para o banco, como na aplicação.
  */
 final class ConfirmIdentity implements Scenario
 {
@@ -24,7 +24,8 @@ final class ConfirmIdentity implements Scenario
     public function run(int $index, array $arguments): array
     {
         $limit = RateLimiter::limiter('identity') ?? throw new HttpException(500);
-        RateLimiter::swap(new DatabaseRateLimiter(Cache::store('database')));
+        Cache::setDefaultDriver('database');
+        RateLimiter::swap(new DatabaseRateLimiter(Cache::store()));
         $request = new Request;
         $request->setUserResolver(fn (): User => User::query()->findOrFail($arguments['user_id']));
 

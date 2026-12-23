@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -57,9 +58,12 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
 
-        // Conta antes de comparar: com Limit::perMinute, pedidos em paralelo passam juntos pela conferência.
+        // Conta antes de comparar e dentro de uma trava. Limit::perMinute compara antes de contar, e o hit()
+        // sozinho regrava o contador com 1 quando dois pedidos o criam juntos: nos dois casos passa tentativa a mais.
         RateLimiter::for('identity', function (Request $request) {
-            abort_if(RateLimiter::hit("identity:{$request->user()?->id}") > config('banking.security.confirmation_attempts_per_minute'), 429);
+            $key = "identity:{$request->user()?->id}";
+            $attempts = Cache::lock("{$key}:lock", 10)->block(5, fn (): int => RateLimiter::hit($key));
+            abort_if($attempts > config('banking.security.confirmation_attempts_per_minute'), 429);
 
             return Limit::none();
         });
