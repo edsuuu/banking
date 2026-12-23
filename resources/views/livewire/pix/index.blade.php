@@ -66,7 +66,7 @@
         @endif
     </div>
 
-    <section aria-labelledby="recent-title" class="min-w-0 self-start">
+    <section aria-labelledby="recent-title" @class(['min-w-0 self-start', 'max-xl:hidden' => in_array($step, ['amount', 'review'], true)])>
         <h2 id="recent-title" class="mb-3 text-lg font-bold">Últimos Pix</h2>
         <div class="sheet overflow-hidden">
             @if($recent === [])

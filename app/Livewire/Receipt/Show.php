@@ -86,7 +86,7 @@ final class Show extends Component
             'to' => $this->withAmounts($parties['to']),
             'businessDate' => $transaction->business_date->format('d/m/Y'),
             'registeredAt' => $transaction->created_at->format('d/m/Y \à\s H:i:s'),
-            'reversedIdentifier' => $transaction->reverses?->identifier(),
+            'reversedIdentifier' => is_null($pix) ? $transaction->reverses?->identifier() : null,
         ]);
     }
 }

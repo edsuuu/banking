@@ -15,7 +15,7 @@ $keysRule = [
 ];
 
 return [
-    'institution' => ['name' => 'Banking (banco de estudo)', 'ispb' => '99999999'],
+    'institution' => ['name' => 'FinPay (banco de estudo)', 'ispb' => '99999999'],
     'external_institution' => ['name' => 'Banco Vizinho (fictício)', 'ispb' => '99999998'],
 
     'limits' => [

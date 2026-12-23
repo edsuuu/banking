@@ -123,12 +123,12 @@ test('muda limites, recebe do banco de fora e remove uma chave', async ({ page }
     await enter(page, IARA);
     await page.goto('/pix/limites');
     const night = page.locator('form').filter({ hasText: 'À noite' });
-    await night.getByLabel('Novo limite, em reais').fill('');
-    await night.getByLabel('Novo limite, em reais').pressSequentially('900,00');
+    await night.getByLabel('Novo limite da noite, em reais').fill('');
+    await night.getByLabel('Novo limite da noite, em reais').pressSequentially('900,00');
     await night.getByRole('button', { name: 'Mudar limite' }).click();
     await expect(night.getByText('Seu novo limite já está valendo.')).toBeVisible();
-    await night.getByLabel('Novo limite, em reais').fill('');
-    await night.getByLabel('Novo limite, em reais').pressSequentially('2000,00');
+    await night.getByLabel('Novo limite da noite, em reais').fill('');
+    await night.getByLabel('Novo limite da noite, em reais').pressSequentially('2000,00');
     await night.getByRole('button', { name: 'Mudar limite' }).click();
     await expect(night.getByText(/Seu novo limite de R\$ 2\.000,00 vale a partir de/)).toBeVisible();
     await expect(night.getByText('de R$ 900,00')).toBeVisible();

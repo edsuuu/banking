@@ -52,7 +52,7 @@ return [
                 'checked_at' => '2026-12-23',
             ],
             'security.money_actions_per_minute' => [
-                'label' => 'Ações de transferência e saque por pessoa',
+                'label' => 'Transferências, Pix, buscas de chave e saques por pessoa',
                 'unit' => 'por minuto',
                 'source' => 'Definido pelo projeto',
                 'checked_at' => '2026-12-23',

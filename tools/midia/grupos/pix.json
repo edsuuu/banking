@@ -13,7 +13,7 @@
     { "nome": "chaves", "como": "teo@example.com", "passos": [["ir", "/pix/chaves"]] },
     { "nome": "chaves-vazio", "como": "vazia@example.com", "passos": [["ir", "/pix/chaves"]] },
     { "nome": "limites", "como": "teo@example.com", "passos": [["ir", "/pix/limites"]] },
-    { "nome": "limites-aumento", "como": "neta@example.com", "confirma": true, "passos": [["ir", "/pix/limites"], ["preencher", "Novo limite, em reais", "9.000,00"], ["clicar", "Mudar limite"], ["esperar", "vale a partir de"]] },
+    { "nome": "limites-aumento", "como": "neta@example.com", "confirma": true, "passos": [["ir", "/pix/limites"], ["preencher", "Novo limite de dia, em reais", "9.000,00"], ["clicar", "Mudar limite"], ["esperar", "vale a partir de"]] },
     { "nome": "devolver", "como": "teo@example.com", "confirma": true, "passos": [["ir", "/pix"], ["link", "Devolver"], ["esperar", "Pix original"]] },
     { "nome": "comprovante-pix", "como": "teo@example.com", "confirma": true, "passos": [["ir", "/pix"], ["link", "Maria Aparecida"], ["esperar", "Identificador fim a fim"]] },
     { "nome": "comprovante-devolucao", "como": "teo@example.com", "passos": [["ir", "/extrato"], ["link", "Devolução para Beatriz"], ["esperar", "Identificador da devolução"]] },

@@ -19,8 +19,8 @@
             </div>
         </div>
         <div class="mt-6 grid gap-6 md:grid-cols-2">
-            @include('livewire.pix.limit', ['row' => $dayRow, 'title' => "De dia, das {$nightEnd}h às {$nightStart}h", 'isNow' => ! $isNight])
-            @include('livewire.pix.limit', ['row' => $nightRow, 'title' => "À noite, das {$nightStart}h às {$nightEnd}h", 'isNow' => $isNight])
+            @include('livewire.pix.limit', ['row' => $dayRow, 'title' => "De dia, das {$nightEnd}h às {$nightStart}h", 'label' => 'Novo limite de dia, em reais', 'isNow' => ! $isNight])
+            @include('livewire.pix.limit', ['row' => $nightRow, 'title' => "À noite, das {$nightStart}h às {$nightEnd}h", 'label' => 'Novo limite da noite, em reais', 'isNow' => $isNight])
         </div>
         <p class="mt-4 text-sm text-ink-soft">A noite é um período só: o que sai antes da meia-noite conta até as {{ $nightEnd }}h. Transferência entre pessoas à noite segue o mesmo limite, com contagem à parte.</p>
     </section>
@@ -28,7 +28,7 @@
     <section aria-labelledby="business-title" class="mt-12">
         <h2 id="business-title" class="mb-4 text-lg font-bold">Pix para empresas</h2>
         <div class="grid gap-6 md:grid-cols-2">
-            @include('livewire.pix.limit', ['row' => $businessRow, 'title' => 'Por dia, a qualquer hora', 'isNow' => false])
+            @include('livewire.pix.limit', ['row' => $businessRow, 'title' => 'Por dia, a qualquer hora', 'label' => 'Novo limite para empresas, em reais', 'isNow' => false])
         </div>
     </section>
 </div>
