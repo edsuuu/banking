@@ -189,14 +189,16 @@ class AccountForm extends Component
             return;
         }
 
+        $businessId = $user->business->id;
+
         try {
-            DB::transaction(function () use ($user): void {
+            DB::transaction(function () use ($businessId): void {
                 BankAccount::query()
-                    ->where('business_id', $user->business->id)
+                    ->where('business_id', $businessId)
                     ->update(['is_active' => false]);
 
                 BankAccount::create([
-                    'business_id' => $user->business->id,
+                    'business_id' => $businessId,
                     'bank_code' => $this->selectedBankCode,
                     'bank_name' => $this->selectedBankName,
                     'agency' => $this->agency,
