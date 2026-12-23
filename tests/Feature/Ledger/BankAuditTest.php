@@ -4,21 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Domain\Ledger\AccountKind;
 use App\Domain\Ledger\Posting;
-use App\Models\Business;
 use App\Models\LedgerAccount;
 use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
-use App\Models\Wallet;
 use App\Services\Ledger\LedgerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\WithLedgerAccounts;
 use Tests\TestCase;
 
 final class BankAuditTest extends TestCase
 {
     use RefreshDatabase;
+    use WithLedgerAccounts;
 
     private LedgerAccount $customer;
 
@@ -28,14 +27,11 @@ final class BankAuditTest extends TestCase
     {
         parent::setUp();
 
-        $wallet = Wallet::query()->create(['business_id' => Business::query()->create()->id]);
-        $this->customer = LedgerAccount::query()->create(['code' => "customer:{$wallet->id}", 'kind' => AccountKind::Customer, 'wallet_id' => $wallet->id]);
+        $this->customer = LedgerAccount::query()->where('code', $this->openAccount(5000))->sole();
 
-        foreach (['deposito-1', 'deposito-2'] as $key) {
-            app(LedgerService::class)->post($key, 'deposit', (new Posting)
-                ->debit('settlement', 5000, 'Depósito')
-                ->credit($this->customer->code, 5000, 'Depósito'));
-        }
+        app(LedgerService::class)->post('deposito-2', 'deposit', (new Posting)
+            ->debit('settlement', 5000, 'Depósito')
+            ->credit($this->customer->code, 5000, 'Depósito'));
 
         $this->settlement = LedgerAccount::query()->where('code', 'settlement')->sole();
     }

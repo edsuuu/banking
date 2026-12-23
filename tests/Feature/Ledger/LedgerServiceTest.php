@@ -10,21 +10,21 @@ use App\Exceptions\Ledger\AccountNotOpenException;
 use App\Exceptions\Ledger\IdempotencyConflictException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Exceptions\Wallet\TransactionTypeNotFoundException;
-use App\Models\Business;
 use App\Models\LedgerAccount;
 use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
-use App\Models\Wallet;
 use App\Services\Ledger\LedgerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
+use Tests\Concerns\WithLedgerAccounts;
 use Tests\TestCase;
 
 final class LedgerServiceTest extends TestCase
 {
     use RefreshDatabase;
+    use WithLedgerAccounts;
 
     private LedgerService $ledger;
 
@@ -37,9 +37,8 @@ final class LedgerServiceTest extends TestCase
         parent::setUp();
 
         $this->ledger = app(LedgerService::class);
-        $this->ana = $this->openAccount();
+        $this->ana = $this->openAccount(10000);
         $this->bruno = $this->openAccount();
-        $this->deposit('deposito-1', $this->ana, 10000);
     }
 
     public function test_writes_both_sides_with_the_running_balance(): void
@@ -193,16 +192,6 @@ final class LedgerServiceTest extends TestCase
         $this->assertEquals($before, [LedgerTransaction::query()->count(), LedgerEntry::query()->count(), LedgerAccount::query()->sum('balance_cents'), $this->balance($this->ana)]);
     }
 
-    private function openAccount(): string
-    {
-        $wallet = Wallet::query()->create(['business_id' => Business::query()->create()->id]);
-        $code = "customer:{$wallet->id}";
-
-        LedgerAccount::query()->create(['code' => $code, 'kind' => AccountKind::Customer, 'wallet_id' => $wallet->id]);
-
-        return $code;
-    }
-
     /**
      * @param  array<string, mixed>  $metadata
      */
@@ -218,10 +207,5 @@ final class LedgerServiceTest extends TestCase
         return $this->ledger->post($key, 'transfer_out', (new Posting)
             ->debit($this->ana, $cents, 'Transferência enviada')
             ->credit($this->bruno, $cents, 'Transferência recebida'));
-    }
-
-    private function balance(string $accountCode): int
-    {
-        return LedgerAccount::query()->where('code', $accountCode)->sole()->balance_cents;
     }
 }
