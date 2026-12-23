@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 final readonly class PixLimitService
 {
-    public function __construct(private BusinessDate $businessDate, private PixDirectoryService $directory) {}
+    public function __construct(private BusinessDate $businessDate) {}
 
     /**
      * Chame dentro da transação que move o dinheiro, depois do lançamento: se o limite não deixa, tudo se desfaz.
@@ -37,7 +37,7 @@ final readonly class PixLimitService
      */
     public function consumeTransfer(Wallet $from, Wallet $to, int $cents): void
     {
-        if ($this->isNight() && ! $this->directory->partyOf($from)->isCompany && ! $this->directory->partyOf($to)->isCompany) {
+        if ($this->isNight() && ! $from->business->isCompany() && ! $to->business->isCompany()) {
             $this->spend($from, PixLimitPeriod::TransferNight, $cents);
         }
     }

@@ -154,7 +154,7 @@ final class Open extends Component
 
         return view('livewire.account.open', [
             'holderName' => $user->business?->holderName() ?? $user->name,
-            'holderDocument' => $user->business->tax_id ?? $user->document,
+            'holderDocument' => $user->document,
             'holderPhone' => $user->phone,
         ]);
     }

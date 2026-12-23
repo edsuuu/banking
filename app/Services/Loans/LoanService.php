@@ -147,7 +147,7 @@ final readonly class LoanService
 
     public function isForPerson(Wallet $wallet): bool
     {
-        return ! str_contains((string) ($wallet->business->tax_id ?? $wallet->business->users()->oldest('id')->value('document')), '/');
+        return ! $wallet->business->isCompany();
     }
 
     /**

@@ -24,22 +24,16 @@ final class PixDirectoryService
     public function partyOf(Wallet $wallet, ?int $registrationId = null): PixParty
     {
         $business = $wallet->business;
-        $document = $this->documentOf($wallet);
-        $name = str_contains($document, '/') ? $business->trading_name : null;
+        $name = $business->isCompany() ? $business->trading_name : null;
 
         return new PixParty(
             blank($name) ? $business->holderName() : $name,
-            $document,
+            $business->holderDocument(),
             config('pix.institution.name'),
             config('pix.institution.ispb'),
             $wallet->id,
             $registrationId,
         );
-    }
-
-    public function documentOf(Wallet $wallet): string
-    {
-        return (string) ($wallet->business->tax_id ?? $wallet->business->users()->oldest('id')->value('document'));
     }
 
     public function external(string $key): ?PixParty

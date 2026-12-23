@@ -71,6 +71,21 @@ class Business extends Model
 
     public function holderName(): string
     {
-        return $this->legal_name ?? $this->users()->oldest('id')->value('name') ?? 'Titular sem nome';
+        $legalName = $this->isCompany() ? $this->legal_name : null;
+
+        return $legalName ?? $this->users()->oldest('id')->value('name') ?? 'Titular sem nome';
+    }
+
+    /**
+     * O documento travado no cadastro. O tax_id não serve: qualquer pessoa o muda em Configurações.
+     */
+    public function holderDocument(): string
+    {
+        return (string) $this->users()->oldest('id')->value('document');
+    }
+
+    public function isCompany(): bool
+    {
+        return str_contains($this->holderDocument(), '/');
     }
 }

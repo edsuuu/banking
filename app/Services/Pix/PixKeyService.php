@@ -20,6 +20,8 @@ use InvalidArgumentException;
 
 final readonly class PixKeyService
 {
+    private const string TAKEN = 'Essa chave já está em outra conta. Cada chave fica em uma conta só.';
+
     public function __construct(private PixDirectoryService $directory) {}
 
     /**
@@ -34,6 +36,10 @@ final readonly class PixKeyService
         }
 
         $key = $this->keyOf($wallet, $type);
+
+        if (! is_null($this->directory->external($key->value))) {
+            throw new WalletException(self::TAKEN);
+        }
 
         try {
             return DB::transaction(function () use ($wallet, $key): PixKeyRegistration {
@@ -50,7 +56,7 @@ final readonly class PixKeyService
             Log::channel('banking')->warning('[WARN] chave Pix já cadastrada', ['wallet_id' => $wallet->id, 'type' => $type->value, 'message' => $exception->getMessage()]);
 
             return PixKeyRegistration::query()->where('wallet_id', $wallet->id)->where('key', $key->value)->first()
-                ?? throw new WalletException('Essa chave já está em outra conta. Cada chave fica em uma conta só.');
+                ?? throw new WalletException(self::TAKEN);
         }
     }
 
@@ -72,17 +78,12 @@ final readonly class PixKeyService
      */
     public function typesFor(Wallet $wallet): array
     {
-        return [$this->isCompany($wallet) ? PixKeyType::Cnpj : PixKeyType::Cpf, PixKeyType::Email, PixKeyType::Phone, PixKeyType::Random];
+        return [$wallet->business->isCompany() ? PixKeyType::Cnpj : PixKeyType::Cpf, PixKeyType::Email, PixKeyType::Phone, PixKeyType::Random];
     }
 
     public function maximumFor(Wallet $wallet): int
     {
-        return config($this->isCompany($wallet) ? 'pix.keys.company' : 'pix.keys.person');
-    }
-
-    private function isCompany(Wallet $wallet): bool
-    {
-        return $this->directory->partyOf($wallet)->isCompany;
+        return config($wallet->business->isCompany() ? 'pix.keys.company' : 'pix.keys.person');
     }
 
     /**
@@ -94,7 +95,7 @@ final readonly class PixKeyService
 
         try {
             return PixKey::fromStored(match ($type) {
-                PixKeyType::Cpf, PixKeyType::Cnpj => (string) preg_replace('/[^0-9A-Z]/', '', $this->directory->documentOf($wallet)),
+                PixKeyType::Cpf, PixKeyType::Cnpj => (string) preg_replace('/[^0-9A-Z]/', '', $wallet->business->holderDocument()),
                 PixKeyType::Email => mb_strtolower($holder->email),
                 PixKeyType::Phone => '+55'.preg_replace('/\D/', '', (string) $holder->phone),
                 PixKeyType::Random => (string) Str::uuid(),
