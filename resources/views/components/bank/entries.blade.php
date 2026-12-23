@@ -1,18 +1,34 @@
-@props(['entries'])
+@props(['entries', 'caption' => 'Lançamentos, do mais novo para o mais antigo'])
 
-<ul class="divide-y divide-slate-200">
-    @forelse($entries as $entry)
-        <li wire:key="entry-{{ $entry->id }}" class="flex items-baseline justify-between gap-4 py-3">
-            <div class="min-w-0">
-                <p class="text-sm font-semibold text-slate-800 break-words">{{ $entry->memo }}</p>
-                <p class="text-xs text-slate-500">{{ $entry->transaction->business_date->format('d/m/Y') }}</p>
-            </div>
-            <div class="shrink-0 text-right tabular-nums">
-                <p @class(['text-sm font-bold', 'text-green-700' => $entry->amount_cents > 0, 'text-red-700' => $entry->amount_cents < 0])>{{ $entry->formattedAmount() }}</p>
-                <p class="text-xs text-slate-500"><span class="sr-only">Saldo depois:</span> {{ $entry->formattedBalance() }}</p>
-            </div>
-        </li>
-    @empty
-        <li class="py-6 text-center text-sm text-slate-500">Nenhum lançamento ainda.</li>
-    @endforelse
-</ul>
+<table role="table" {{ $attributes->class('ledger') }}>
+    <caption class="sr-only">{{ $caption }}</caption>
+    <thead role="rowgroup">
+        <tr role="row">
+            <th role="columnheader" scope="col" class="ledger-day">Data</th>
+            <th role="columnheader" scope="col" class="ledger-memo">Histórico</th>
+            <th role="columnheader" scope="col" class="ledger-money">Débito</th>
+            <th role="columnheader" scope="col" class="ledger-money">Crédito</th>
+            <th role="columnheader" scope="col" class="ledger-money">Saldo</th>
+        </tr>
+    </thead>
+    @foreach(collect($entries)->groupBy(fn ($entry) => $entry->transaction->business_date->format('d/m/Y')) as $day => $lines)
+        <tbody role="rowgroup" wire:key="day-{{ $day }}">
+            @foreach($lines as $entry)
+                <tr role="row" wire:key="entry-{{ $entry->id }}" data-line>
+                    @if($loop->first)
+                        <th role="rowheader" scope="rowgroup" rowspan="{{ $lines->count() }}" class="ledger-day figure">{{ $day }}</th>
+                    @endif
+                    <td role="cell" class="ledger-memo"><a wire:navigate href="{{ route('receipt.show', $entry->ledger_transaction_id) }}">{{ $entry->memo }}</a></td>
+                    @if($entry->isCredit())
+                        <td role="cell" class="ledger-money"></td>
+                        <td role="cell" class="ledger-money ledger-credit">{{ $entry->signedAmount() }}</td>
+                    @else
+                        <td role="cell" class="ledger-money ledger-debit">{{ $entry->signedAmount() }}</td>
+                        <td role="cell" class="ledger-money"></td>
+                    @endif
+                    <td role="cell" class="ledger-money ledger-balance"><span class="ledger-tag">saldo </span>{{ $entry->balanceAfter() }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    @endforeach
+</table>

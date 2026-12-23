@@ -1,4 +1,9 @@
 import './bootstrap';
+import { LedgerMotion } from './bank/LedgerMotion';
+import { RequestFeedback } from './bank/RequestFeedback';
+
+document.addEventListener('alpine:init', () => LedgerMotion.register(window.Alpine));
+document.addEventListener('livewire:init', () => RequestFeedback.register(window.Livewire));
 
 window.maskPhoneNumber = function (value) {
     return value.replace(/[^0-9]/g, '').length > 10 ? '(99) 99999-9999' : '(99) 9999-9999';

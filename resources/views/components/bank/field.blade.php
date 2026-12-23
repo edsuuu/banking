@@ -1,13 +1,19 @@
-@props(['name', 'label', 'modifiers' => ''])
+@props(['name', 'label', 'modifiers' => '', 'hint' => null, 'money' => false, 'livewire' => true])
 
 <div {{ $attributes->only('class') }}>
-    <label for="{{ $name }}" class="block text-sm font-bold text-slate-700 mb-2">{{ $label }}</label>
+    <label for="{{ $name }}" class="mb-1.5 block text-sm font-semibold">{{ $label }}</label>
     <input
         id="{{ $name }}"
-        wire:model{{ $modifiers }}="{{ $name }}"
-        @error($name) aria-invalid="true" aria-describedby="{{ $name }}-error" @enderror
+        @if($livewire) wire:model{{ $modifiers }}="{{ $name }}" @else name="{{ $name }}" @endif
+        @if($money) x-data x-mask:dynamic="$money($input, ',', '.')" inputmode="decimal" autocomplete="off" placeholder="0,00" @endif
+        @error($name) aria-invalid="true" @enderror
+        @if($hint || $errors->has($name)) aria-describedby="{{ $name }}-note" @endif
         {{ $attributes->except('class')->merge(['type' => 'text']) }}
-        @class(['form-input-custom px-5', 'error' => $errors->has($name)])
+        @class(['field-input', 'field-money' => $money])
     />
-    @error($name) <p id="{{ $name }}-error" class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p> @enderror
+    @error($name)
+        <p id="{{ $name }}-note" class="mt-1.5 text-sm font-semibold text-debit">{{ $message }}</p>
+    @elseif($hint)
+        <p id="{{ $name }}-note" class="mt-1.5 text-sm text-ink-soft">{{ $hint }}</p>
+    @enderror
 </div>

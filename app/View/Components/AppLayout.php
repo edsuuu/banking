@@ -1,15 +1,52 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\View\Components;
 
-use Closure;
+use App\Models\User;
+use App\View\Navigation;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\Component;
 
-class AppLayout extends Component
+final class AppLayout extends Component
 {
-    public function render(): View|Closure|string
+    public function __construct(private readonly Navigation $navigation, public ?string $title = null) {}
+
+    /**
+     * @return list<string>
+     */
+    private function initials(User $user): array
     {
-        return view('layouts.app');
+        $words = preg_split('/\s+/', mb_trim($user->name)) ?: [];
+
+        return array_map(fn (string $word): string => mb_strtoupper(mb_substr($word, 0, 1)), array_slice($words, 0, 2));
+    }
+
+    /**
+     * @param  list<array{route: string, label: string, icon: string, description: string, url: string, isActive: bool}>  $links
+     */
+    private function hasActive(array $links): bool
+    {
+        return in_array(true, array_column($links, 'isActive'), true);
+    }
+
+    public function render(): View
+    {
+        $user = Auth::user() ?? abort(401);
+        $bankLinks = $this->navigation->bank();
+        $shopLinks = $this->navigation->shop();
+        $barLinks = $this->navigation->bar();
+
+        return view('layouts.app', [
+            'bankLinks' => $bankLinks,
+            'shopLinks' => $shopLinks,
+            'isInShop' => $this->hasActive($shopLinks),
+            'barLinks' => $barLinks,
+            'isInMenu' => ! $this->hasActive($barLinks) && ($this->hasActive([...$bankLinks, ...$shopLinks]) || request()->routeIs('settings.*')),
+            'userName' => $user->name,
+            'userInitials' => implode('', $this->initials($user)),
+        ]);
     }
 }

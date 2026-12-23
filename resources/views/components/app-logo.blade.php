@@ -1,8 +1,4 @@
-@props(['name'])
-
-<div {{ $attributes->merge(['class' => 'flex items-center gap-2']) }}>
-    <div class="w-10 h-10 bg-gradient-to-tr from-primary to-secondary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
-        <span class="material-symbols-outlined text-white">payments</span>
-    </div>
-    <span class="text-2xl font-extrabold tracking-tight">Fin<span class="text-primary">Pay</span></span>
-</div>
+<span {{ $attributes->class('inline-flex items-center gap-2 text-xl font-extrabold tracking-tight') }}>
+    <span class="grid size-9 place-items-center rounded-field bg-action text-white"><x-bank.icon name="account_balance" class="text-xl" /></span>
+    FinPay
+</span>

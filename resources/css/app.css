@@ -1,16 +1,41 @@
 @import 'tailwindcss';
-@import '../../vendor/livewire/flux/dist/flux.css';
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/plus-jakarta-sans/index.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-600.css';
+@import '@material-symbols/font-400/outlined.css';
+@import './bank.css';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../**/*.blade.php';
-@source '../**/*.js';
-
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
 
 @theme {
-    --font-heading: 'Plus Jakarta Sans', sans-serif;
-    --font-sans: 'Plus Jakarta Sans', sans-serif;
+    /* Folha de livro-caixa. Contraste medido sobre paper em docs/arquitetura.md, seção 11. */
+    --font-display: 'Fraunces Variable', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+    --font-heading: var(--font-sans);
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
+    --color-paper: #f6f1e7;
+    --color-paper-raised: #fcfaf5;
+    --color-rule: #cfc5b0;
+    --color-rule-strong: #8e8672;
+    --color-ink: #0b1f4b;
+    --color-ink-soft: #3a4a72;
+    --color-ink-mute: #5a6788;
+    --color-action: #1d4ed8;
+    --color-action-strong: #1a3fae;
+    --color-debit: #a3271f;
+    --color-ok: #1f6b45;
+    --color-warn: #7a4f00;
+    --color-sim: #f2c94c;
+
+    --radius-field: 6px;
+    --radius-sheet: 10px;
+
+    --ease-page: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+    /* Tokens das telas da loja. */
     --color-primary: #1d4ed8;
     --color-secondary: #3b82f6;
     --color-accent: #eff6ff;
@@ -19,23 +44,42 @@
     --color-card-light: #ffffff;
     --color-danger: #ef4444;
 
-    --radius-xl: 1.5rem;
-    --radius-2xl: 2rem;
-    --radius-3xl: 3rem;
-    --radius-4xl: 3.5rem;
-    --radius-5xl: 4.5rem;
+    --color-slate-300: #64748b;
+    --color-slate-400: #5a6788;
+
+    --radius-xl: 8px;
+    --radius-2xl: 10px;
+    --radius-3xl: 12px;
+    --radius-4xl: 14px;
+    --radius-5xl: 14px;
     --radius-pill: 100px;
 }
 
 @layer base {
     body {
-        background-color: var(--color-background-light);
-        color: #0f172a;
-        /* text-slate-900 */
-        transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-        transition-duration: 200ms;
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: var(--color-paper);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--focus-color, var(--color-action));
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
     }
 }
 
@@ -65,7 +109,7 @@
     }
 
     .rounded-card-custom {
-        border-radius: 3.5rem;
+        border-radius: 14px;
     }
 
     .form-input-custom {
@@ -112,7 +156,49 @@
     }
 
     .main-container-rounded {
-        border-radius: 4.5rem;
+        min-width: 0;
+        border-color: var(--color-rule);
+        border-radius: var(--radius-sheet);
+        box-shadow: none;
+    }
+
+    /* A loja foi desenhada só para tela larga: aqui ela cabe no celular sem mudar a marcação de cada tela. */
+    :has(> .main-container-rounded) {
+        padding-inline: 0;
+    }
+
+    .main-container-rounded > .custom-scrollbar > *,
+    .main-container-rounded .grid > * {
+        min-width: 0;
+    }
+
+    .main-container-rounded :has(> table) {
+        overflow-x: auto;
+    }
+
+    @media (width < 64rem) {
+        .main-container-rounded > header {
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            height: auto;
+            padding: 1rem;
+        }
+
+        .main-container-rounded > .custom-scrollbar {
+            padding: 1.5rem 1rem;
+        }
+
+        .main-container-rounded > .custom-scrollbar :is(.flex:not(.flex-col, .overflow-x-auto, label), header > div) {
+            flex-wrap: wrap;
+        }
+
+        .main-container-rounded :is(input, select, textarea) {
+            max-width: 100%;
+        }
+
+        .main-container-rounded [class~='md:grid-cols-3'] {
+            grid-template-columns: minmax(0, 1fr);
+        }
     }
 
     /* Custom Scrollbar */

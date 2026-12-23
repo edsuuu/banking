@@ -8,6 +8,10 @@ use Illuminate\Auth\Middleware\RequirePassword;
 
 Route::view('/', 'banking.welcome')->name('welcome');
 
+if (app()->isLocal()) {
+    Route::view('/design-system', 'banking.design-system')->name('design-system');
+}
+
 Route::middleware(['guest'])->group(function () {
     Route::view('/login', 'banking.auth.login')->name('login');
     Route::view('/register', 'banking.auth.register')->name('register');

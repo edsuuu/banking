@@ -1,15 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\View\Components;
 
-use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\Component;
 
-class GuestLayout extends Component
+final class GuestLayout extends Component
 {
-    public function render(): View|Closure|string
+    public function __construct(public ?string $title = null) {}
+
+    public function render(): View
     {
-        return view('layouts.guest');
+        return view('layouts.guest', ['isLoggedIn' => Auth::check()]);
     }
 }
