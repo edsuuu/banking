@@ -100,13 +100,4 @@ final class LedgerRaceTest extends RaceTestCase
         $this->assertSame(1, LedgerTransaction::query()->where('idempotency_key', 'mesma-chave')->count());
         $this->assertLedgerCloses();
     }
-
-    /**
-     * @param  list<array<string, mixed>>  $results
-     * @return array<string, int>
-     */
-    private function outcomes(array $results): array
-    {
-        return array_count_values(array_column($results, 'outcome'));
-    }
 }

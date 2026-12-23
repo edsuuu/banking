@@ -105,6 +105,15 @@ abstract class RaceTestCase extends TestCase
         }
     }
 
+    /**
+     * @param  list<array<string, mixed>>  $results
+     * @return array<string, int>
+     */
+    protected function outcomes(array $results): array
+    {
+        return array_count_values(array_column($results, 'outcome'));
+    }
+
     protected function assertLedgerCloses(): void
     {
         $this->artisan('bank:audit')->assertExitCode(0);
