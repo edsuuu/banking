@@ -10,7 +10,7 @@
                 <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Solicite seus fundos</p>
             </div>
         </div>
-        <button wire:click="$dispatch('closeModal')" class="w-10 h-10 flex items-center justify-center text-slate-300 hover:text-slate-500 hover:bg-slate-50 rounded-full transition-all cursor-pointer">
+        <button type="button" aria-label="Fechar" wire:click="close" class="w-10 h-10 flex items-center justify-center text-slate-300 hover:text-slate-500 hover:bg-slate-50 rounded-full transition-all cursor-pointer">
             <span class="material-symbols-outlined">close</span>
         </button>
     </div>
@@ -21,10 +21,7 @@
         <div class="bg-blue-600 rounded-4xl p-6 text-white relative overflow-hidden">
             <div class="relative z-10">
                 <p class="text-[10px] font-bold uppercase tracking-[0.2em] opacity-80 mb-1">Disponível para Saque</p>
-                <div class="flex items-baseline gap-1">
-                    <span class="text-lg font-bold opacity-70">R$</span>
-                    <span class="text-3xl font-black">{{ $this->formattedAvailableBalance }}</span>
-                </div>
+                <span class="text-3xl font-black">{{ $available }}</span>
             </div>
             <span class="material-symbols-outlined absolute -bottom-4 -right-4 text-6xl text-white/10 rotate-12">account_balance</span>
         </div>
@@ -53,15 +50,17 @@
 
             <!-- Valor do Saque -->
             <div>
-                <label class="block text-sm font-bold text-slate-700 mb-2">Valor do Saque</label>
+                <label for="withdrawal-amount" class="block text-sm font-bold text-slate-700 mb-2">Valor do Saque</label>
                 <div class="relative group">
                     <div class="absolute inset-y-0 left-6 flex items-center pointer-events-none">
                         <span class="text-lg font-bold text-slate-400 group-focus-within:text-primary transition-colors">R$</span>
                     </div>
                     <input
+                        id="withdrawal-amount"
                         wire:model="amount"
                         x-data
-                        x-on:input="$event.target.value = window.moneyMask($event.target.value, 12)"
+                        x-mask:dynamic="$money($input, ',', '.')"
+                        inputmode="decimal"
                         class="w-full pl-16 pr-6 py-5 bg-slate-50 border-2 border-slate-100 rounded-3xl text-xl font-bold text-slate-800 focus:border-primary focus:ring-0 transition-all"
                         type="text"
                         placeholder="0,00"
@@ -69,8 +68,8 @@
                 </div>
                 @error('amount') <span class="text-red-500 text-xs font-bold mt-1 block">{{ $message }}</span> @enderror
                 <div class="flex justify-between mt-3 px-2">
-                    <button type="button" class="text-[10px] font-extrabold text-primary uppercase hover:underline cursor-pointer">Mínimo R$ 50,00</button>
-                    <button type="button" wire:click="$set('amount', '{{ number_format((float) $this->availableBalance, 2, ',', '.') }}')" class="text-[10px] font-extrabold text-primary uppercase hover:underline cursor-pointer">Sacar tudo</button>
+                    <span class="text-[10px] font-extrabold text-slate-500 uppercase">Mínimo {{ $minimum }}</span>
+                    <button type="button" wire:click="withdrawEverything" class="text-[10px] font-extrabold text-primary uppercase hover:underline cursor-pointer">Sacar tudo</button>
                 </div>
             </div>
         </div>
@@ -79,6 +78,7 @@
         <div class="flex flex-col gap-3 pt-4">
             <button
                 wire:click="submit"
+                wire:loading.attr="disabled"
                 class="w-full py-5 bg-primary text-white rounded-pill font-extrabold text-sm shadow-xl shadow-blue-500/30 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
                 <span wire:loading.remove>Solicitar Saque</span>
@@ -87,7 +87,7 @@
                 <span wire:loading>Processando...</span>
             </button>
             <button
-                wire:click="$dispatch('closeModal')"
+                wire:click="close"
                 class="w-full py-4 text-slate-400 font-bold text-sm hover:text-slate-600 transition-all cursor-pointer"
             >
                 Cancelar
@@ -99,7 +99,11 @@
     <div class="px-10 py-6 bg-slate-50 border-t border-slate-100 flex items-center gap-3">
         <span class="material-symbols-outlined text-slate-400 text-lg">info</span>
         <p class="text-[10px] text-slate-500 font-medium leading-relaxed">
-            Ao solicitar, os fundos serão transferidos para sua conta cadastrada <b>Banco do Brasil final 6789</b>.
+            @if($bankAccount)
+                Ao solicitar, o valor fica retido e segue para <b>{{ $bankAccount->bank_name }}, {{ $bankAccount->formatted_account }}</b>.
+            @else
+                Cadastre uma conta bancária antes de solicitar o saque.
+            @endif
         </p>
     </div>
 </div>

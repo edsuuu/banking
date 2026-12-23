@@ -9,9 +9,6 @@
                 <div class="flex items-center gap-4">
                     <button class="w-11 h-11 flex items-center justify-center text-slate-400 hover:bg-slate-50 rounded-full transition-all relative">
                         <span class="material-symbols-outlined text-xl">notifications</span>
-                        @if($withdrawalHistory->where('status', 'pending')->count() > 0)
-                            <span class="absolute top-3.5 right-3.5 w-1.5 h-1.5 bg-blue-600 rounded-full border border-white"></span>
-                        @endif
                     </button>
                     <button class="flex items-center gap-2 px-4 py-2 bg-blue-50 text-primary rounded-full font-bold text-xs hover:bg-blue-100 transition-all">
                         <span class="material-symbols-outlined text-sm fill-icon">verified_user</span>
@@ -28,7 +25,7 @@
                         </div>
                         @if($activeBankAccount)
                             <button
-                                wire:click="$dispatch('openModal', { component: 'withdrawals.form' })"
+                                wire:click="openForm"
                                 class="bg-primary text-white px-8 py-4 rounded-pill font-bold text-sm shadow-lg shadow-blue-600/20 hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
                             >
                                 <span class="material-symbols-outlined text-lg">add</span>
@@ -36,7 +33,7 @@
                             </button>
                         @else
                             <button
-                                wire:click="$dispatch('openModal', { component: 'withdrawals.account-form' })"
+                                wire:click="openBankAccountForm"
                                 class="bg-amber-500 text-white px-8 py-4 rounded-pill font-bold text-sm shadow-lg shadow-amber-500/20 hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
                             >
                                 <span class="material-symbols-outlined text-lg">account_balance</span>
@@ -54,19 +51,16 @@
                                     </div>
                                     <p class="text-xs font-bold uppercase tracking-[0.15em] opacity-80">Disponível para Saque</p>
                                 </div>
-                                <div class="flex items-baseline gap-2">
-                                    <span class="text-2xl font-bold opacity-60">R$</span>
-                                    <h3 class="text-6xl font-black tracking-tight">{{ $this->formattedEffectiveBalance }}</h3>
-                                </div>
+                                <h3 class="text-6xl font-black tracking-tight">{{ $available }}</h3>
                             </div>
                             <div class="relative z-10 mt-10 flex gap-4">
                                 <div class="px-5 py-3 bg-white/10 rounded-3xl backdrop-blur-md">
-                                    <p class="text-[10px] uppercase font-bold opacity-60 mb-1">Pendente</p>
-                                    <p class="font-bold">R$ {{ $this->formattedPendingBalance }}</p>
+                                    <p class="text-[10px] uppercase font-bold opacity-60 mb-1">A liberar</p>
+                                    <p class="font-bold">{{ $pending }}</p>
                                 </div>
                                 <div class="px-5 py-3 bg-white/10 rounded-3xl backdrop-blur-md">
-                                    <p class="text-[10px] uppercase font-bold opacity-60 mb-1">Saques Pendentes</p>
-                                    <p class="font-bold">{{ $withdrawalHistory->where('status', 'pending')->count() }}</p>
+                                    <p class="text-[10px] uppercase font-bold opacity-60 mb-1">Retido</p>
+                                    <p class="font-bold">{{ $held }}</p>
                                 </div>
                             </div>
                             <span class="material-symbols-outlined absolute -bottom-10 -right-10 text-[18rem] text-white/5 rotate-12 pointer-events-none">account_balance_wallet</span>
@@ -84,7 +78,7 @@
                             @else
                                 <p class="text-sm text-amber-500 font-medium mb-4">Nenhuma conta cadastrada</p>
                             @endif
-                            <button wire:click="$dispatch('openModal', { component: 'withdrawals.account-form' })" class="text-primary font-bold text-xs hover:bg-blue-50 py-3 rounded-full border border-blue-100 transition-all cursor-pointer">
+                            <button wire:click="openBankAccountForm" class="text-primary font-bold text-xs hover:bg-blue-50 py-3 rounded-full border border-blue-100 transition-all cursor-pointer">
                                 {{ $activeBankAccount ? 'Alterar Conta' : 'Cadastrar Conta' }}
                             </button>
                         </div>
@@ -105,8 +99,10 @@
                                 </button>
                             </div>
                         </div>
+                        @error('withdrawal') <p role="alert" class="text-red-600 text-sm font-bold">{{ $message }}</p> @enderror
                         <div class="space-y-4">
-                            @forelse($withdrawalHistory as $withdrawal)
+                            @forelse($withdrawals as $withdrawal)
+                                <div wire:key="withdrawal-{{ $withdrawal->id }}">
                                 <div class="p-6 bg-slate-50 rounded-4xl flex items-center justify-between hover:bg-blue-50/50 transition-all border border-transparent hover:border-blue-100 group">
                                     <div class="flex items-center gap-5">
                                         <div @class([
@@ -137,7 +133,7 @@
                                         </div>
                                     </div>
                                     <div class="text-right">
-                                        <p class="font-black text-slate-800">R$ {{ $this->formatCurrency($withdrawal->amount) }}</p>
+                                        <p class="font-black text-slate-800">{{ $withdrawal->formattedAmount() }}</p>
                                         <div @class([
                                             'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase mt-1',
                                             'bg-green-100 text-green-600' => $withdrawal->status === 'completed',
@@ -156,12 +152,25 @@
                                         </div>
                                     </div>
                                 </div>
+                                @if($withdrawal->isPending())
+                                    <div class="flex flex-wrap items-center gap-3 px-6 py-3 text-xs font-bold">
+                                        <button type="button" wire:click="cancel({{ $withdrawal->id }})" wire:loading.attr="disabled" class="px-4 py-2 rounded-full border border-slate-200 text-slate-600 hover:border-red-300 hover:text-red-600 cursor-pointer">Cancelar saque</button>
+                                        @if($hasSimulator)
+                                            <span class="ml-auto text-amber-800">Simulador</span>
+                                            <button type="button" wire:click="settle({{ $withdrawal->id }})" wire:loading.attr="disabled" class="px-4 py-2 rounded-full bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer">Liquidar</button>
+                                            <button type="button" wire:click="reject({{ $withdrawal->id }})" wire:loading.attr="disabled" class="px-4 py-2 rounded-full bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer">Recusar</button>
+                                        @endif
+                                    </div>
+                                @elseif($withdrawal->failure_reason)
+                                    <p class="px-6 pt-2 text-xs text-slate-500">{{ $withdrawal->failure_reason }}</p>
+                                @endif
+                                </div>
                             @empty
                                 <div class="p-12 bg-slate-50 rounded-4xl text-center">
                                     <span class="material-symbols-outlined text-6xl text-slate-300 mb-4">account_balance_wallet</span>
                                     <p class="text-slate-400 font-medium">Nenhum saque realizado ainda.</p>
                                     <button
-                                        wire:click="$dispatch('openModal', { component: 'withdrawals.form' })"
+                                        wire:click="openForm"
                                         class="mt-4 text-primary font-bold text-sm hover:underline cursor-pointer"
                                     >
                                         Solicitar primeiro saque
@@ -170,52 +179,16 @@
                             @endforelse
                         </div>
 
-                        @if($withdrawalHistory->count() >= 10)
-                            <button class="w-full py-4 text-slate-400 font-bold text-sm hover:text-primary transition-colors flex items-center justify-center gap-2">
-                                Carregar mais registros
-                                <span class="material-symbols-outlined text-lg">expand_more</span>
-                            </button>
-                        @endif
+                        {{ $withdrawals->links() }}
                     </div>
 
                     <!-- Sidebar -->
                     <div class="w-full lg:w-80 flex flex-col gap-8">
                         <!-- Últimas Transações -->
-                        @if($recentTransactions->count() > 0)
-                            <div class="bg-slate-50 rounded-4xl p-6">
-                                <h5 class="font-bold text-slate-800 mb-4">Últimas Transações</h5>
-                                <div class="space-y-3">
-                                    @foreach($recentTransactions as $transaction)
-                                        <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
-                                            <div class="flex items-center gap-3">
-                                                <div @class([
-                                                    'w-8 h-8 rounded-lg flex items-center justify-center text-xs',
-                                                    'bg-green-100 text-green-600' => $transaction->transactionType?->direction === 'credit',
-                                                    'bg-red-100 text-red-600' => $transaction->transactionType?->direction !== 'credit',
-                                                ])>
-                                                    <span class="material-symbols-outlined text-sm">
-                                                        @if($transaction->transactionType?->direction === 'credit') arrow_downward
-                                                        @else arrow_upward @endif
-                                                    </span>
-                                                </div>
-                                                <div>
-                                                    <p class="text-xs font-medium text-slate-700">{{ $transaction->transactionType?->label ?? ucfirst($transaction->type) }}</p>
-                                                    <p class="text-[10px] text-slate-400">{{ $transaction->created_at->format('d/m H:i') }}</p>
-                                                </div>
-                                            </div>
-                                            <p @class([
-                                                'text-xs font-bold',
-                                                'text-green-600' => $transaction->transactionType?->direction === 'credit',
-                                                'text-red-600' => $transaction->transactionType?->direction !== 'credit',
-                                            ])>
-                                                @if($transaction->transactionType?->direction === 'credit') + @else - @endif
-                                                R$ {{ $this->formatCurrency($transaction->amount) }}
-                                            </p>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
+                        <div class="bg-slate-50 rounded-4xl p-6">
+                            <h5 class="font-bold text-slate-800 mb-4">Últimos lançamentos</h5>
+                            <x-bank.entries :entries="$entries" />
+                        </div>
 
                         <div class="bg-blue-50/50 rounded-5xl p-8 border border-blue-100 text-center shadow-sm">
                             <div class="w-16 h-16 bg-white rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-md shadow-blue-500/5">

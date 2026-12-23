@@ -34,6 +34,11 @@
             <span class="text-2xl font-extrabold tracking-tight text-primary">FinPay</span>
         </div>
 <nav class="flex-1 px-4 space-y-1 overflow-y-auto">
+            <a wire:navigate class="flex items-center gap-4 px-5 py-3.5 rounded-3xl transition-all {{ request()->routeIs('account.*') ? 'bg-primary text-white font-semibold shadow-blue-500/10 sidebar-item-active' : 'text-slate-500 hover:bg-white group' }}"
+               href="{{ route('account.index') }}">
+                <span class="material-symbols-outlined text-xl group-hover:text-primary transition-colors">account_balance</span>
+                <span class="text-sm font-semibold">Conta</span>
+            </a>
             <a wire:navigate class="flex items-center gap-4 px-5 py-3.5 rounded-3xl transition-all {{ request()->routeIs('dashboard') ? 'bg-primary text-white font-semibold shadow-blue-500/10 sidebar-item-active' : 'text-slate-500 hover:bg-white group' }}"
                href="{{ route('dashboard') }}">
                 <span class="material-symbols-outlined text-xl group-hover:text-primary transition-colors">grid_view</span>

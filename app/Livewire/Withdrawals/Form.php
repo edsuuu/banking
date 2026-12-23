@@ -1,126 +1,86 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Livewire\Withdrawals;
 
+use App\Domain\Money;
+use App\Livewire\Concerns\MovesMoney;
 use App\Models\WithdrawalMethod;
 use App\Services\Wallet\WalletService;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
-use Illuminate\View\View;
-use Exception;
 
-class Form extends Component
+final class Form extends Component
 {
+    use MovesMoney;
+
+    private const int MINIMUM_CENTS = 5000;
+
     public string $amount = '';
+
     public int $withdrawalMethodId = 0;
-    public string $availableBalance = '0.00';
-
-    protected WalletService $walletService;
-
-    protected function rules(): array
-    {
-        return [
-            'amount' => ['required', 'numeric', 'min:50'],
-            'withdrawalMethodId' => ['required', 'exists:withdrawal_methods,id'],
-        ];
-    }
-
-    protected function messages(): array
-    {
-        return [
-            'amount.required' => 'Informe o valor do saque.',
-            'amount.min' => 'O valor mínimo para saque é R$ 50,00.',
-            'withdrawalMethodId.required' => 'Selecione o método de recebimento.',
-        ];
-    }
-
-    public function boot(WalletService $walletService): void
-    {
-        $this->walletService = $walletService;
-    }
 
     public function mount(): void
     {
-        $user = Auth::user();
-
-        if ($user?->business) {
-            $wallet = $this->walletService->getWallet($user->business);
-            $this->availableBalance = $this->walletService->getEffectiveBalance($wallet);
-        }
-
-        $pix = WithdrawalMethod::query()->where('code', 'pix')->where('is_active', true)->first();
-        if ($pix) {
-            $this->withdrawalMethodId = $pix->id;
-        }
+        $this->withdrawalMethodId = (int) WithdrawalMethod::query()->where('code', 'pix')->where('is_active', true)->value('id');
     }
 
-    public function submit(): void
+    public function withdrawEverything(WalletService $walletService): void
     {
-        $this->amount = $this->parseCurrency($this->amount);
+        $this->amount = str_replace('.', ',', (new Money($walletService->getAvailableBalance($this->account())))->toDecimal());
+    }
 
-        $this->validate();
+    public function submit(WalletService $walletService): void
+    {
+        $wallet = $this->account();
+        $this->limitActions('amount');
+        $this->validate(
+            ['withdrawalMethodId' => [Rule::in(WithdrawalMethod::query()->where('is_active', true)->pluck('id'))]],
+            ['withdrawalMethodId.in' => 'Selecione o método de recebimento.'],
+        );
+        $cents = $this->cents('amount', self::MINIMUM_CENTS);
+        $bankAccount = $wallet->business->activeBankAccount;
 
-        $user = Auth::user();
-
-        if (! $user?->business) {
-            $this->addError('amount', 'Usuário não possui business associado.');
-
-            return;
-        }
-
-        if (! $user->business->activeBankAccount) {
+        if (is_null($bankAccount)) {
             $this->addError('amount', 'Cadastre uma conta bancária antes de solicitar saque.');
 
             return;
         }
 
-        $wallet = $this->walletService->getWallet($user->business);
-        $effectiveBalance = $this->walletService->getEffectiveBalance($wallet);
+        $confirmation = $this->confirmation();
 
-        if (bccomp($effectiveBalance, $this->amount, 2) < 0) {
-            $this->addError('amount', 'Saldo insuficiente para saque.');
-
+        if (is_null($confirmation)) {
             return;
         }
 
-        try {
-            $this->walletService->requestWithdrawal(
-                $wallet,
-                $this->amount,
-                $this->withdrawalMethodId,
-                []
-            );
+        $this->moveMoney('amount', fn () => $walletService->requestWithdrawal(
+            $wallet,
+            $cents,
+            $this->withdrawalMethodId,
+            $bankAccount,
+            $this->operationKey,
+            $confirmation,
+        ));
 
-            $this->dispatch('withdrawal-created');
-            $this->dispatch('closeModal');
-        } catch (Exception $e) {
-            Log::channel('daily')->error('Erro ao solicitar saque', [
-                'user_id' => $user->id,
-                'business_id' => $user->business->id,
-                'amount' => $this->amount,
-                'exception' => $e,
-            ]);
-            $this->addError('amount', 'Erro ao processar saque. Tente novamente.');
-        }
+        $this->dispatch('withdrawal-created');
+        $this->close();
     }
 
-    protected function parseCurrency(string $value): string
+    public function close(): void
     {
-        $cleaned = str_replace('.', '', $value);
-        $cleaned = str_replace(',', '.', $cleaned);
-
-        return $cleaned;
+        $this->dispatch('closeModal');
     }
 
-    public function getFormattedAvailableBalanceProperty(): string
+    public function render(WalletService $walletService): View
     {
-        return number_format((float) $this->availableBalance, 2, ',', '.');
-    }
+        $wallet = $this->account();
 
-    public function render(): View
-    {
         return view('livewire.withdrawals.form', [
+            'available' => (new Money($walletService->getAvailableBalance($wallet)))->format(),
+            'minimum' => (new Money(self::MINIMUM_CENTS))->format(),
+            'bankAccount' => $wallet->business->activeBankAccount,
             'withdrawalMethods' => WithdrawalMethod::query()->where('is_active', true)->get(),
         ]);
     }
