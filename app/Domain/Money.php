@@ -44,17 +44,36 @@ final readonly class Money
 
     public function format(): string
     {
-        [$integer, $fraction] = explode('.', $this->toDecimal());
-        $sign = $this->cents < 0 ? '-' : '';
-
-        return "{$sign}R$ ".preg_replace('/\B(?=(\d{3})+$)/', '.', ltrim($integer, '-')).",{$fraction}";
+        return self::label($this->cents);
     }
 
     public function toDecimal(): string
     {
-        $digits = str_pad((string) abs($this->cents), 3, '0', STR_PAD_LEFT);
-        $sign = $this->cents < 0 ? '-' : '';
+        return self::decimal($this->cents);
+    }
 
-        return $sign.substr($digits, 0, -2).'.'.substr($digits, -2);
+    /**
+     * Para mostrar uma soma de lançamentos, que pode passar do teto de um saldo.
+     */
+    public static function label(int $cents): string
+    {
+        return ($cents < 0 ? '-' : '').'R$ '.self::digits(abs($cents));
+    }
+
+    /**
+     * Sem o "R$", para coluna de tabela, arquivo e campo de digitação: "1.234,56".
+     */
+    public static function digits(int $cents): string
+    {
+        [$integer, $fraction] = explode('.', self::decimal($cents));
+
+        return preg_replace('/\B(?=(\d{3})+$)/', '.', $integer).",{$fraction}";
+    }
+
+    private static function decimal(int $cents): string
+    {
+        $digits = str_pad((string) abs($cents), 3, '0', STR_PAD_LEFT);
+
+        return ($cents < 0 ? '-' : '').substr($digits, 0, -2).'.'.substr($digits, -2);
     }
 }

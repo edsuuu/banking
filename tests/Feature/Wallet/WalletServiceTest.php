@@ -308,11 +308,6 @@ final class WalletServiceTest extends TestCase
         $this->assertSame([700, -10000, 50000], $this->amounts($entries->items()));
         $this->assertSame([40700, 40000, 50000], array_map(fn (LedgerEntry $entry): int => $entry->balance_after_cents, $entries->items()));
         $this->assertSame([10000], $this->amounts($this->walletService->getTransactionHistory($this->walletOf($this->bruno))->items()));
-        $this->assertSame([-10000], $this->amounts($this->walletService->getTransactionHistory($marina, ['direction' => 'debit'])->items()));
-        $this->assertSame([700, 50000], $this->amounts($this->walletService->getTransactionHistory($marina, ['direction' => 'credit'])->items()));
-        $this->assertSame([-10000], $this->amounts($this->walletService->getTransactionHistory($marina, ['type_code' => 'transfer'])->items()));
-        $this->assertSame([700], $this->amounts($this->walletService->getTransactionHistory($marina, ['start_date' => now()->toDateString()])->items()));
-        $this->assertSame([-10000, 50000], $this->amounts($this->walletService->getTransactionHistory($marina, ['end_date' => now()->subDay()->toDateString()])->items()));
     }
 
     /**

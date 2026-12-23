@@ -36,33 +36,15 @@ final class BalanceService implements BalanceServiceInterface
     }
 
     /**
-     * @param  array{direction?: string, type_code?: string, start_date?: string, end_date?: string}  $filters
      * @return LengthAwarePaginator<int, LedgerEntry>
      */
-    public function getTransactionHistory(Wallet $wallet, array $filters = [], int $perPage = 15): LengthAwarePaginator
+    public function getTransactionHistory(Wallet $wallet, int $perPage = 15): LengthAwarePaginator
     {
-        $query = LedgerEntry::query()
+        return LedgerEntry::query()
             ->with('transaction')
             ->whereHas('account', fn (Builder $account): Builder => $account->where('code', "customer:{$wallet->id}"))
-            ->orderByDesc('id');
-
-        if (isset($filters['direction'])) {
-            $query->where('amount_cents', $filters['direction'] === 'credit' ? '>' : '<', 0);
-        }
-
-        if (isset($filters['type_code'])) {
-            $query->whereHas('transaction', fn (Builder $transaction): Builder => $transaction->where('kind', $filters['type_code']));
-        }
-
-        if (isset($filters['start_date'])) {
-            $query->whereHas('transaction', fn (Builder $transaction): Builder => $transaction->where('business_date', '>=', $filters['start_date']));
-        }
-
-        if (isset($filters['end_date'])) {
-            $query->whereHas('transaction', fn (Builder $transaction): Builder => $transaction->where('business_date', '<=', $filters['end_date']));
-        }
-
-        return $query->paginate($perPage);
+            ->orderByDesc('id')
+            ->paginate($perPage);
     }
 
     /**

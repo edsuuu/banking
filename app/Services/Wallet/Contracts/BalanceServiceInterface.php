@@ -20,10 +20,9 @@ interface BalanceServiceInterface
     public function getTotalBalance(Wallet $wallet): int;
 
     /**
-     * @param  array{direction?: string, type_code?: string, start_date?: string, end_date?: string}  $filters
      * @return LengthAwarePaginator<int, LedgerEntry>
      */
-    public function getTransactionHistory(Wallet $wallet, array $filters = [], int $perPage = 15): LengthAwarePaginator;
+    public function getTransactionHistory(Wallet $wallet, int $perPage = 15): LengthAwarePaginator;
 
     /**
      * @return LengthAwarePaginator<int, WithdrawalRequest>

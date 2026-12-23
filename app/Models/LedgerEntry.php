@@ -41,14 +41,19 @@ final class LedgerEntry extends Model
         ];
     }
 
-    public function formattedAmount(): string
+    public function isCredit(): bool
     {
-        return ($this->amount_cents > 0 ? '+ ' : '- ').(new Money(abs($this->amount_cents)))->format();
+        return $this->amount_cents > 0;
     }
 
-    public function formattedBalance(): string
+    public function signedAmount(): string
     {
-        return (new Money($this->balance_after_cents))->format();
+        return ($this->isCredit() ? '+ ' : '− ').Money::digits(abs($this->amount_cents));
+    }
+
+    public function balanceAfter(): string
+    {
+        return Money::digits($this->balance_after_cents);
     }
 
     /**

@@ -118,12 +118,11 @@ final readonly class WalletService
     }
 
     /**
-     * @param  array{direction?: string, type_code?: string, start_date?: string, end_date?: string}  $filters
      * @return LengthAwarePaginator<int, LedgerEntry>
      */
-    public function getTransactionHistory(Wallet $wallet, array $filters = [], int $perPage = 15): LengthAwarePaginator
+    public function getTransactionHistory(Wallet $wallet, int $perPage = 15): LengthAwarePaginator
     {
-        return $this->balanceService->getTransactionHistory($wallet, $filters, $perPage);
+        return $this->balanceService->getTransactionHistory($wallet, $perPage);
     }
 
     /**

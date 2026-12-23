@@ -39,6 +39,29 @@ enum AccountKind: string
         return $kind;
     }
 
+    /**
+     * Como a natureza aparece para quem lê um comprovante.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Customer => 'Conta',
+            self::Held => 'Valor retido',
+            self::Pending => 'Valor a liberar',
+            self::Settlement => 'Fora do banco (simulação)',
+            self::LoansReceivable => 'Empréstimos a receber',
+            self::InterestIncome => 'Juros',
+            self::LateFeeIncome => 'Multa e mora',
+            self::AdminFeeIncome => 'Taxa de administração',
+            self::IofPayable => 'IOF a recolher',
+            self::AgreementsReceivable => 'Acordos a receber',
+            self::DiscountsGranted => 'Descontos de acordo',
+            self::ConsortiumFund => 'Fundo comum do consórcio',
+            self::ConsortiumReserve => 'Fundo de reserva do consórcio',
+            self::ConsortiumReceivable => 'Adiantamento ao consórcio',
+        };
+    }
+
     public function belongsToCustomer(): bool
     {
         return in_array($this, [self::Customer, self::Held, self::Pending], true);
