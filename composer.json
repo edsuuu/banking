@@ -3,32 +3,35 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
     "require": {
-        "php": "^8.2",
+        "php": "^8.4",
         "ext-bcmath": "*",
         "jenssegers/agent": "^2.6",
-        "laravel/fortify": "^1.33",
-        "laravel/framework": "^12.0",
+        "laravel/fortify": "1.45.0",
+        "laravel/framework": "13.49.0",
         "laravel/socialite": "^5.24",
-        "laravel/tinker": "^2.10.1",
-        "laravellegends/pt-br-validator": "^12.2",
+        "laravel/tinker": "^3.0",
+        "laravellegends/pt-br-validator": "13.0.0",
         "league/flysystem-aws-s3-v3": "^3.31",
-        "livewire/flux": "^2.11",
-        "livewire/livewire": "^3.0",
-        "lucascudo/laravel-pt-br-localization": "^3.0",
+        "livewire/flux": "2.22.0",
+        "livewire/livewire": "4.4.13",
         "opcodesio/log-viewer": "^3.21",
-        "wire-elements/modal": "^3.0"
+        "wire-elements/modal": "4.0.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "3.16.0",
         "laravel/pail": "^1.2.2",
-        "laravel/pint": "^1.24",
+        "laravel/pint": "1.33.0",
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "phpunit/phpunit": "^11.5.3"
+        "phpunit/phpunit": "12.5.50"
     },
     "autoload": {
         "psr-4": {
@@ -90,6 +93,9 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "platform": {
+            "php": "8.4.0"
         }
     },
     "minimum-stability": "stable",
