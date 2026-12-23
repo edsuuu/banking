@@ -30,6 +30,7 @@ Ficam no banco, sem uso pelo código novo, à espera do dono:
 5. Trocar a `APP_KEY` de qualquer ambiente que tenha usado a que estava no `.env.example`.
 6. Avisar se algum ambiente tem saldo real na carteira antiga: a v1 não importa.
 7. Testar o login e a confirmação pelo Google com credenciais reais.
+8. Decidir se trocar senha e 2FA em Configurações passa a pedir confirmação de 15 minutos, como o dinheiro. Hoje vale o prazo de 3 h (`docs/decisoes/T2.md`, limites conhecidos).
 
 ## Revisão do plano (23/12/2026)
 
@@ -63,4 +64,7 @@ O pedido manda aproveitar o que funciona. Estas mudanças em código que já exi
 | `app/Services/AddressService.php` | Tempo limite de 3 s na ViaCEP | T2 |
 | `routes/web.php` | Limite de tentativas em `/user/confirm-sudo-2fa` | T2 |
 | `app/Providers/FortifyServiceProvider.php` | Limite de tentativas na confirmação de senha | T2 |
+| `config/fortify.php`, `app/Actions/Fortify/UpdateUser*` | Rotas de trocar e-mail e senha do pacote, sem uso na tela, desligadas: davam a volta na confirmação de identidade | T2 |
+| `app/Services/Wallet/**`, `app/Livewire/Withdrawals/{Index,Form}.php`, `app/Console/Commands/WalletTestCommand.php` | Reescritos sobre o livro-caixa | T2 |
+| `Login`, `Register`, `AuthController`, `bootstrap/app.php` | Quem entra cai em `/conta` | T2 |
 | `resources/views/banking/welcome.blade.php`, `resources/views/layouts/**` | Sem fonte, script ou imagem de outro servidor | T3 |
