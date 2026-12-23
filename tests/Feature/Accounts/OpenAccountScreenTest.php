@@ -108,7 +108,9 @@ final class OpenAccountScreenTest extends TestCase
             ->assertSet('street', 'Rua digitada à mão')
             ->assertSee('Digite o endereço');
 
-        $this->assertSame(['brasilapi.com.br' => 3, 'viacep.com.br' => 3], $timeouts);
+        $this->assertSame(['brasilapi.com.br', 'viacep.com.br'], array_keys($timeouts));
+        $this->assertGreaterThan(0, min($timeouts));
+        $this->assertLessThanOrEqual(3, array_sum($timeouts));
     }
 
     public function test_a_double_click_opens_one_account(): void

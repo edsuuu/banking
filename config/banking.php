@@ -18,5 +18,5 @@ return [
         'money_actions_per_minute' => 20,
     ],
 
-    'zip_code_timeout_seconds' => 3,
+    'zip_code_timeout_seconds' => 1.5,
 ];

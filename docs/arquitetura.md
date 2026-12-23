@@ -21,7 +21,7 @@ Conferido na branch `feat/core-banking` (mesmo commit da `main`), em 23/12/2026.
 | Layout | Sem menu no celular (o cabeçalho móvel está comentado); fontes, ícones e uma máscara vêm de CDN; a tela inicial e a de visitante carregam imagem de servidor de terceiro | Refeito na T3, mantendo nome, azul e Plus Jakarta Sans; as imagens passam a ser do projeto |
 | `.env.example` | Traz `APP_KEY` preenchida e senha `root` | Esvaziados na T1 |
 | Seed | E-mails em domínio que pode ser de terceiro, CPF zerado | Trocados por dados inventados em `@example.com` |
-| Busca de CEP (`AddressService`: BrasilAPI, depois ViaCEP) | Funciona com internet; espera até 10 s na primeira e sem limite na segunda | Fica como ajuda opcional na abertura, com limite de 3 s em cada serviço (T2) |
+| Busca de CEP (`AddressService`: BrasilAPI, depois ViaCEP) | Funciona com internet; espera até 10 s na primeira e sem limite na segunda | Fica como ajuda opcional na abertura, com limite de 3 s somando os dois serviços (T2) |
 | Lista de bancos no cadastro da conta bancária do saque (`BrasilAPIService::getBanks`) | Funciona com internet: busca na BrasilAPI a cada 24 horas | Passa a vir de `config/banks.php`, uma lista curta e versionada, sem rede (T1, D26) |
 | Testes | Só os dois de exemplo | Suíte nova |
 | CI, licença, `docs/`, `site/` | Não existem | T8 |
@@ -172,7 +172,7 @@ As colunas decimais antigas que não aceitam nulo (`wallet_holds.amount`, `withd
 
 ## 6. Fluxos
 
-**Abrir conta.** Registro (existe; o e-mail passa a ser validado só pelo formato, `email:rfc`, porque `email:dns` recusa `@example.com` e depende de internet) → tela de abertura confere nome, documento, celular e endereço → aceite → `UPDATE wallets SET opened_at, branch, number WHERE id = ? AND opened_at IS NULL` e, na mesma transação, nascem as contas `customer`, `held` e `pending` da carteira. O número é o id da carteira com zeros à esquerda mais dígito de módulo 11: único sem disputa. A busca de CEP do `AddressService` é ajuda opcional, com 3 segundos de limite em cada serviço: se falhar, a tela avisa, os campos de endereço continuam editáveis e a conta abre.
+**Abrir conta.** Registro (existe; o e-mail passa a ser validado só pelo formato, `email:rfc`, porque `email:dns` recusa `@example.com` e depende de internet) → tela de abertura confere nome, documento, celular e endereço → aceite → `UPDATE wallets SET opened_at, branch, number WHERE id = ? AND opened_at IS NULL` e, na mesma transação, nascem as contas `customer`, `held` e `pending` da carteira. O número é o id da carteira com zeros à esquerda mais dígito de módulo 11: único sem disputa. A busca de CEP do `AddressService` é ajuda opcional, com 3 segundos de limite somando os dois serviços: se falhar, a tela avisa, os campos de endereço continuam editáveis e a conta abre.
 
 **Transferir.** Tela pede agência, número e valor → mostra o titular → a ação confere a confirmação recente (seção 9) → `Transfer`: um lançamento com duas pernas, `customer:origem` e `customer:destino`.
 
@@ -281,7 +281,7 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 | Ordem de abatimento de pagamento parcial | Dívida mais antiga primeiro; encargos e juros antes do principal | Código Civil, arts. 354 e 355 | Não |
 | Janela de confirmação para saída de dinheiro | 15 minutos | Definido pelo projeto | Não se aplica |
 | Tentativas de confirmação por senha e 2FA | 5 por minuto por usuário | Definido pelo projeto | Não se aplica |
-| Tempo limite da busca de CEP | 3 segundos por serviço | Definido pelo projeto | Não se aplica |
+| Tempo limite da busca de CEP | 3 segundos somando os dois serviços | Definido pelo projeto | Não se aplica |
 | Taxa do empréstimo, taxa de administração, fundo de reserva, desconto e tolerância do acordo, limite pré-aprovado | Valores de exemplo do produto | Definidos pelo projeto, ditos como exemplo | Não se aplica |
 
 ## 9. Segurança
@@ -315,7 +315,7 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 | Tela de saída aberta com a confirmação vencida | A ação não lança nada e leva para a tela de confirmação; depois de confirmar, a pessoa volta e repete |
 | Ação de simulador chamada com o simulador desligado | 404; nada é lançado |
 | Limite de tentativas de confirmação estourado | 429 no código 2FA e senha recusada até a janela passar; a confirmação não é gravada |
-| Busca de CEP fora do ar ou lenta | Desiste em 3 s por serviço; a pessoa digita o endereço e abre a conta |
+| Busca de CEP fora do ar ou lenta | Desiste em 3 s, somando os dois serviços; a pessoa digita o endereço e abre a conta |
 | Débito automático sem saldo | A parcela fica em atraso; nada é debitado em parte |
 | Saldos divergentes | `bank:audit` sai diferente de 0 e aponta a conta; o CI roda o comando depois de cada suíte |
 | Dado antigo da carteira | Não é importado na v1 (D21): a conta começa em zero e as linhas antigas ficam em `wallet_transactions`, sem leitura. Está nos limites conhecidos do README |

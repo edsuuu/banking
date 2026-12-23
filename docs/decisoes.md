@@ -60,8 +60,8 @@ O pedido manda aproveitar o que funciona. Estas mudanças em código que já exi
 | Arquivo | Mudança | Tarefa |
 |---|---|---|
 | `app/Livewire/Auth/Register.php` | `email:dns,rfc` vira `email:rfc` | T1 |
-| `app/Services/Integration/BrasilAPIService.php` | Lista de bancos local; tempo limite de 3 s na busca de CEP | T1, T2 |
-| `app/Services/AddressService.php` | Tempo limite de 3 s na ViaCEP | T2 |
+| `app/Services/Integration/BrasilAPIService.php` | Lista de bancos local; tempo limite na busca de CEP | T1, T2 |
+| `app/Services/AddressService.php` | Tempo limite na ViaCEP; a busca inteira cabe em 3 s | T2 |
 | `routes/web.php` | Limite de tentativas em `/user/confirm-sudo-2fa` | T2 |
 | `app/Providers/FortifyServiceProvider.php` | Limite de tentativas na confirmação de senha | T2 |
 | `config/fortify.php`, `app/Actions/Fortify/UpdateUser*` | Rotas de trocar e-mail e senha do pacote, sem uso na tela, desligadas: davam a volta na confirmação de identidade | T2 |
