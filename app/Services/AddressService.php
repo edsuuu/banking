@@ -69,7 +69,7 @@ class AddressService
     protected function lookupViaCep(string $zipCode): array|false
     {
         try {
-            $response = Http::get("https://viacep.com.br/ws/{$zipCode}/json/");
+            $response = Http::timeout(config('banking.zip_code_timeout_seconds'))->get("https://viacep.com.br/ws/{$zipCode}/json/");
 
             if ($response->successful() && !isset($response->json()['erro'])) {
                 $data = $response->json();

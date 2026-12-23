@@ -11,7 +11,6 @@ use Illuminate\Support\Str;
 class BrasilAPIService
 {
     private const BASE_URL = 'https://brasilapi.com.br/api';
-    private const TIMEOUT = 10;
 
     private const CEP_CACHE_TTL = 604800;  // 7 dias
 
@@ -30,7 +29,7 @@ class BrasilAPIService
 
         return Cache::remember($cacheKey, self::CEP_CACHE_TTL, function () use ($cep) {
             try {
-                $response = Http::timeout(self::TIMEOUT)
+                $response = Http::timeout(config('banking.zip_code_timeout_seconds'))
                     ->get(self::BASE_URL . "/cep/v1/{$cep}");
 
                 if ($response->successful()) {
