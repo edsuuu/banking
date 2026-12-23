@@ -42,6 +42,7 @@ test('vê o que deve, compara as propostas, lê os termos e aceita pelo teclado'
     await expect(split.getByText('R$ 200,00')).toBeVisible();
 
     await page.getByRole('button', { name: 'Ver termos do parcelado' }).click();
+    await page.waitForURL('**/dividas/acordos/*');
     await expect(page.getByText('Este acordo não substitui o contrato original')).toBeVisible();
     await expect(page.getByText('Sai do seu saldo agora')).toContainText('R$ 200,00');
     await expect(page.getByRole('row')).toHaveCount(5);
