@@ -152,7 +152,7 @@ Toda decisão que depende de estado é um `UPDATE` condicional seguido da confer
 ### Chave de idempotência
 
 - Na tela: o componente gera um UUID no `mount()`, em propriedade travada, e troca depois do sucesso. Clique duplo e reenvio levam a mesma chave. O serviço prefixa com a conta.
-- No sistema: chave determinística, como `loan:{id}:disbursement`, `late-fee:{installment}`, `assembly:{group}:{number}:draw`.
+- No sistema: chave determinística, como `loan-installment:{id}:payment`, `agreement:{id}:break`, `assembly:{group}:{number}:draw`.
 
 ## 5. Dados novos
 
@@ -185,7 +185,7 @@ As colunas decimais antigas que não aceitam nulo (`wallet_holds.amount`, `withd
 
 **Devolução.** Com confirmação recente, e na ordem da seção 4: `post` do caminho inverso, com `reverses_id` apontando o original; se vier repetido, devolve o registro e para; só então o `UPDATE` condicional de `refunded_cents`. Se o `UPDATE` não afetar linha, porque passaria do valor recebido, a transação inteira é desfeita.
 
-**Empréstimo.** Simular é função pura. Contratar, com confirmação recente: `loans_receivable` → `customer` pelo principal e `customer` → `iof_payable` pelo IOF. Cada parcela guarda amortização, juros, multa e mora, e quanto de cada um já foi pago (`paid_amortization_cents`, `paid_interest_cents`, `paid_charges_cents`); o estado é `open`, `overdue`, `paid` ou `renegotiated`. Pagar quita o que falta dos três: `customer` → `loans_receivable` (amortização), `interest_income` (juros) e `late_fee_income` (multa e mora). Atraso: a rotina do dia marca a parcela, lança a multa uma vez e soma a mora do dia, calculada sobre a amortização e os juros ainda não pagos. Os encargos só entram no livro-caixa quando são pagos ou quando um acordo é aceito.
+**Empréstimo.** Simular é função pura. Contratar, com confirmação recente: `loans_receivable` → `customer` pelo principal e `customer` → `iof_payable` pelo IOF. Cada parcela guarda amortização, juros, multa e mora, e quanto de cada um já foi pago (`paid_amortization_cents`, `paid_interest_cents`, `paid_charges_cents`); o estado é `open`, `overdue`, `paid` ou `renegotiated`. Pagar quita o que falta dos três: `customer` → `loans_receivable` (amortização), `interest_income` (juros) e `late_fee_income` (multa e mora). O contrato é só para pessoa física na v1, e guarda as taxas de multa e mora com que nasceu. Atraso: do vencimento até o primeiro dia útil, a rotina do dia tenta debitar; passado esse dia sem pagamento, marca a parcela `overdue`, grava a multa e a data de onde a mora corre, que é o vencimento original. A mora não é somada dia a dia: é sempre o total, `arredonda(base × dias × taxa ÷ 30)`, sobre a amortização e os juros ainda não pagos, calculado na leitura. Quando a base diminui, a mora até ali fica guardada em `late_interest_cents` e a contagem recomeça da data em `late_since`. Os encargos só entram no livro-caixa quando são pagos ou quando um acordo é aceito.
 
 **Consórcio.** As regras fecham a conta do grupo: o que entra no fundo comum ao longo do prazo é exatamente uma carta por cota que pagou tudo.
 
@@ -270,10 +270,10 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 
 | Parâmetro | Valor de partida | Fonte | Conferido neste planejamento |
 |---|---|---|---|
-| IOF de crédito, diário | 0,0082% (82 ppm), teto de 365 dias, PF e PJ | Decreto 6.306/2007, art. 7º, na redação do Decreto 12.499/2025 (ver ADC 96) | Sim, no texto compilado do Planalto, por busca. Fontes antigas ainda citam 0,0041% |
-| IOF de crédito, adicional | 0,38% | Mesmo decreto | Sim, idem |
-| Multa por atraso | 2% | CDC, art. 52, §1º | Não |
-| Juros de mora | 1% ao mês, por dia | Código Civil, art. 406, e CTN, art. 161, §1º; ver Lei 14.905/2024 | Não |
+| IOF de crédito, diário | 0,0082% (82 ppm) sobre a amortização de cada parcela, teto de 365 dias, PF | Decreto 6.306/2007, art. 7º, I, b, 2, na redação do Decreto 8.392/2015, e § 1º | Sim, na T5, no texto compilado do Planalto |
+| IOF de crédito, adicional | 0,38%, uma vez, sobre o principal | Mesmo decreto, art. 7º, § 15 | Sim, na T5 |
+| Multa por atraso | 2% da parcela, uma vez | CDC, art. 52, §1º | Sim, na T5 |
+| Juros de mora | 1% ao mês, por dia | Taxa combinada no contrato, até 1% ao mês (STJ, Súmula 379); Resolução CMN 4.882/2020, art. 2º, III | Sim, na T5 |
 | Limite noturno do Pix | R$ 1.000,00, das 20h às 6h | Resolução BCB 142/2021 e alterações | Sim, por busca |
 | Prazo para aumento de limite | 24 horas; redução imediata | Resolução BCB 142/2021 | Sim, por busca |
 | Chaves por conta | 5 para PF, 20 para PJ | Regulamento do Pix (Resolução BCB 1/2020) | Não |
@@ -318,7 +318,7 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 | Ação de simulador chamada com o simulador desligado | 404; nada é lançado |
 | Limite de tentativas de confirmação estourado | 429 no código 2FA e senha recusada até a janela passar; a confirmação não é gravada |
 | Busca de CEP fora do ar ou lenta | Desiste em 3 s, somando os dois serviços; a pessoa digita o endereço e abre a conta |
-| Débito automático sem saldo | A parcela fica em atraso; nada é debitado em parte |
+| Débito automático sem saldo | Nada é debitado em parte. Tenta de novo até o primeiro dia útil; depois dele a parcela atrasa, e quem escolhe quando pagar é a pessoa |
 | Saldos divergentes | `bank:audit` sai diferente de 0 e aponta a conta; o CI roda o comando depois de cada suíte |
 | Dado antigo da carteira | Não é importado na v1 (D21): a conta começa em zero e as linhas antigas ficam em `wallet_transactions`, sem leitura. Está nos limites conhecidos do README |
 
