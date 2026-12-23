@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Setup;
 
 use App\Domain\Accounts\AccountNumber;
+use App\Models\ConsortiumAssembly;
+use App\Models\ConsortiumGroup;
+use App\Models\ConsortiumQuota;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Services\Wallet\WalletService;
@@ -15,18 +18,28 @@ final class SeedTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_seed_opens_three_accounts_and_the_ledger_closes(): void
+    public function test_the_seed_opens_the_accounts_and_the_ledger_closes(): void
     {
         $this->seed();
 
         $numbers = Wallet::query()->whereNotNull('opened_at')->pluck('number');
-        $this->assertCount(3, $numbers->unique());
+        $this->assertCount(3 + ConsortiumQuota::query()->whereNotNull('wallet_id')->count(), $numbers->unique());
         $numbers->each(fn (string $number) => $this->assertSame($number, AccountNumber::fromInput($number)->format()));
 
         $joao = User::query()->where('email', 'joao@example.com')->sole()->openWallet();
         $this->assertNotNull($joao);
         $this->assertSame(512050, app(WalletService::class)->getAvailableBalance($joao));
         $this->artisan('bank:audit')->assertExitCode(0);
+    }
+
+    public function test_the_seed_has_a_running_consortium_and_one_being_formed(): void
+    {
+        $this->seed();
+
+        $this->assertSame([5, 0], ConsortiumGroup::query()->orderBy('id')->pluck('held_assemblies')->all());
+        $this->assertSame(5, ConsortiumQuota::query()->whereNull('wallet_id')->where('consortium_group_id', 1)->count());
+        $this->assertSame(1, ConsortiumAssembly::query()->where('number', 5)->sole()->overdue_count);
+        $this->artisan('bank:run-day')->assertExitCode(0);
     }
 
     public function test_every_seeded_email_belongs_to_example_com(): void
