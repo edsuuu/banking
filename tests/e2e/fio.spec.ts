@@ -34,7 +34,7 @@ test('registra, abre a conta com o CEP fora do ar, deposita, transfere e os dois
     await expect(page.getByText('Depósito de R$ 1.234,56 creditado.')).toBeVisible();
     await expect(page.getByTestId('available')).toHaveText('R$ 1.234,56');
 
-    await page.getByRole('link', { name: 'Transferir' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Transferir' }).click();
     await Navegador.confirmIdentity(page);
     await page.waitForURL('**/transferir');
     await page.getByLabel('Conta com dígito').fill(joaoNumber);
@@ -46,16 +46,16 @@ test('registra, abre a conta com o CEP fora do ar, deposita, transfere e os dois
     await expect(page.getByRole('heading', { name: 'Transferência feita' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Ver no extrato' }).click();
-    const sent = page.getByRole('listitem').filter({ hasText: 'Transferência para João Silva' });
+    const sent = page.getByRole('row').filter({ hasText: 'Transferência para João Silva' });
     await expect(sent).toHaveCount(1);
-    await expect(sent).toContainText('- R$ 234,56');
-    await expect(sent).toContainText('R$ 1.000,00');
+    await expect(sent).toContainText('− 234,56');
+    await expect(sent).toContainText('1.000,00');
 
     await joao.goto('/extrato');
-    const received = joao.getByRole('listitem').filter({ hasText: 'Transferência de Clara Mota' });
+    const received = joao.getByRole('row').filter({ hasText: 'Transferência de Clara Mota' });
     await expect(received).toHaveCount(1);
-    await expect(received).toContainText('+ R$ 234,56');
-    await expect(received).toContainText('R$ 5.355,06');
+    await expect(received).toContainText('+ 234,56');
+    await expect(received).toContainText('5.355,06');
     await joaoContext.close();
 });
 
@@ -77,11 +77,11 @@ test('o saque pede a senha, retém o valor, volta quando cancelado e sai quando 
         await modal.getByLabel('Valor do Saque').pressSequentially('100,00');
         await modal.getByRole('button', { name: 'Solicitar Saque' }).click();
         await expect(modal).toBeHidden();
-        await expect(page.getByRole('heading', { name: 'R$ 1.279,50' })).toBeVisible();
+        await expect(page.getByTestId('available')).toHaveText('R$ 1.279,50');
 
         await page.getByRole('button', { name: outcome }).click();
         await expect(page.getByRole('button', { name: outcome })).toBeHidden();
-        await expect(page.getByRole('heading', { name: outcome === 'Liquidar' ? 'R$ 1.279,50' : 'R$ 1.379,50' })).toBeVisible();
+        await expect(page.getByTestId('available')).toHaveText(outcome === 'Liquidar' ? 'R$ 1.279,50' : 'R$ 1.379,50');
     }
 
     await page.goto('/extrato');

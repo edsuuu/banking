@@ -10,16 +10,14 @@ interface Person {
 export class Navegador {
     static readonly PASSWORD = 'password';
 
-    private static readonly BODIES: Record<string, { contentType: string; body: string }> = {
-        stylesheet: { contentType: 'text/css', body: '' },
-        script: { contentType: 'text/javascript', body: '' },
-        image: { contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' },
-    };
-
     static async prepare(context: BrowserContext, problems: string[]): Promise<void> {
         await context.route(
             (url) => url.hostname !== '127.0.0.1',
-            (route) => route.fulfill(this.BODIES[route.request().resourceType()] ?? { status: 204 }),
+            (route) => {
+                problems.push(`pedido para outro servidor: ${route.request().url()}`);
+
+                return route.abort();
+            },
         );
         context.on('console', (message) => {
             if (['error', 'warning'].includes(message.type())) {
@@ -49,12 +47,12 @@ export class Navegador {
 
     static async register(page: Page, person: Person): Promise<void> {
         await page.goto('/register');
-        await page.getByPlaceholder('Ex: João Silva').fill(person.name);
-        await page.getByPlaceholder('seu@email.com.br').fill(person.email);
-        await page.getByPlaceholder('000.000.000-00').pressSequentially(person.document);
-        await page.getByPlaceholder('(00) 00000-0000').pressSequentially(person.phone);
-        await page.getByPlaceholder('Mínimo 8 caracteres').fill(this.PASSWORD);
-        await page.getByPlaceholder('Confirme sua senha').fill(this.PASSWORD);
+        await page.getByLabel('Nome completo').fill(person.name);
+        await page.getByLabel('E-mail').fill(person.email);
+        await page.getByLabel('CPF ou CNPJ').pressSequentially(person.document);
+        await page.getByLabel('Celular').pressSequentially(person.phone);
+        await page.getByLabel('Senha de Acesso').fill(this.PASSWORD);
+        await page.getByLabel('Repita a senha').fill(this.PASSWORD);
         await page.locator('#terms').check();
         await page.getByRole('button', { name: 'Criar Minha Conta' }).click();
         await page.waitForURL('**/conta/abrir');

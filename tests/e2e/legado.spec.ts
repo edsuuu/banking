@@ -15,7 +15,7 @@ test('as telas de quem entrou abrem sem erro no console', async ({ page }) => {
     await page.waitForURL('**/conta');
     await Navegador.openSecurity(page);
 
-    for (const path of ['/conta', '/extrato', '/transferir', '/dashboard', '/webhooks', '/integrations', '/settings', '/withdrawals', '/links', '/invoices', '/customers', '/coupons', '/produtos', '/produtos/novo']) {
+    for (const path of ['/conta', '/extrato', '/transferir', '/parametros', '/dashboard', '/webhooks', '/integrations', '/settings', '/withdrawals', '/links', '/invoices', '/customers', '/coupons', '/produtos', '/produtos/novo']) {
         const response = await page.goto(path, { waitUntil: 'load' });
         expect(response?.status(), path).toBe(200);
         expect(new URL(page.url()).pathname).toBe(path);
@@ -25,6 +25,7 @@ test('as telas de quem entrou abrem sem erro no console', async ({ page }) => {
 test('cria um webhook', async ({ page }) => {
     await Navegador.login(page, JOAO);
     await page.waitForURL('**/conta');
+    await page.locator('summary', { hasText: 'Loja' }).click();
     await page.locator('nav a[href$="/webhooks"]').click();
     await page.getByRole('button', { name: 'Novo Webhook' }).click();
 
