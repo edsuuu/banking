@@ -114,26 +114,4 @@ class BankAccount extends Model
             'random' => 'Chave Aleatória',
         ];
     }
-
-    /**
-     * Lista de bancos
-     */
-    public static function banks(): array
-    {
-        return [
-            '001' => 'Banco do Brasil',
-            '033' => 'Santander',
-            '104' => 'Caixa Econômica',
-            '237' => 'Bradesco',
-            '341' => 'Itaú Unibanco',
-            '260' => 'Nubank',
-            '077' => 'Banco Inter',
-            '212' => 'Banco Original',
-            '336' => 'C6 Bank',
-            '380' => 'PicPay',
-            '290' => 'PagBank',
-            '756' => 'Sicoob',
-            '748' => 'Sicredi',
-        ];
-    }
 }

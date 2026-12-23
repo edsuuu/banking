@@ -207,7 +207,8 @@ class AccountForm extends Component
                 'is_active' => true,
             ]);
 
-            $this->addError('selectedBankCode', 'Erro ao salvar conta. Tente novamente.');
+            $this->dispatch('account-updated');
+            $this->dispatch('closeModal');
         } catch (Exception $e) {
             Log::channel('daily')->error('Erro ao salvar conta bancária', [
                 'user_id' => $user->id,
