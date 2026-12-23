@@ -60,6 +60,7 @@ app/Domain/            PHP puro, sem framework, sem banco, sem relógio
   Money                centavos inteiros; lê "1.234,56", escreve "R$ 1.234,56"
   Ledger/Posting       pernas de um lançamento; recusa soma diferente de zero
   Accounts/AccountNumber   número e dígito verificador
+  Accounts/HolderFormat    forma única de gravar documento e celular do titular
   Pix/{PixKey,BrCode,EndToEndId}
   Loans/{AmortizationSchedule,IofCalculator,LateCharges,EffectiveCost}
   Consortium/{QuotaPlan,AssemblyDraw,BidRanking}
@@ -252,7 +253,7 @@ Na quebra, X = R$ 300,00 abate R$ 110,00 de encargos e R$ 190,00 de juros. Volta
 | D14 | Sem CSP estrita na v1 | `csp_safe` do Livewire 4 | As telas existentes usam expressões Alpine na marcação; mexer nelas é reescrever a loja. Fica em limites conhecidos |
 | D15 | Fuso `America/Sao_Paulo` | UTC | O limite noturno do Pix depende da hora local |
 | D16 | Confirmação recente, conta aberta e simulador conferidos no servidor, dentro da ação; o serviço de saída exige um `RecentConfirmation` como parâmetro | Só `password.confirm` na rota; ou `Livewire::addPersistentMiddleware` | O Livewire 4.4.13 só reaplica no POST uma lista fixa de middlewares (`PersistentMiddleware`), e `RequirePassword` não está nela: a revisão mediu GET 302 e POST 200 na mesma tela. O middleware persistente valeria para a tela inteira e não para a ação, responderia com redirecionamento a um pedido do Livewire e não cobre o simulador, que não tem rota. Parâmetro obrigatório não dá para esquecer |
-| D17 | Janela de 15 minutos para saída de dinheiro, em `config/banking.php`; `auth.password_timeout` (3 horas) continua valendo para Configurações | Baixar o prazo geral | "Há pouco" precisa de número, e o que já funciona não muda |
+| D17 | Janela de 15 minutos para saída de dinheiro e para trocar senha ou 2FA, em `config/banking.php`; abrir Configurações continua com 3 horas (T2.12) | Baixar o prazo geral | "Há pouco" precisa de número, e o que já funciona não muda |
 | D18 | O consórcio contempla enquanto o fundo cobrir e encerra na última assembleia, com regra para atraso, falta e sobra | Um sorteio e um lance por mês | Com 48 cotas em 24 meses, um sorteio e um lance por mês deixam de 12 a 24 cotas sem carta e dinheiro parado no fundo |
 | D19 | Lance em parcelas inteiras | Lance em valor livre, repartido em proporção | O lance inteiro no fundo comum deixava taxa e reserva faltando: R$ 4.576,27 num lance de R$ 30.000,00 com 18% de taxas. Em parcelas inteiras a repartição é a das próprias parcelas e não há centavo a decidir |
 | D20 | A renegociação lança o acordo no aceite (a receber do acordo, receita e desconto) e desfaz na quebra o que não foi pago | Só mexer no livro-caixa quando o dinheiro entra | O desconto precisa de outra perna para existir no livro-caixa, e o critério 37 pede que ele seja desfeito por lançamento. As pernas e um exemplo que zera estão na seção 6 |
@@ -291,6 +292,7 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
   - `confirmation()`. Lê `auth.password_confirmed_at` da sessão e devolve um `RecentConfirmation` se a confirmação tem até 15 minutos (`banking.security.confirmation_minutes`, hora real). Os serviços de saída (transferência, Pix enviado, devolução de Pix, pedido de saque e contratação de empréstimo) exigem esse objeto como parâmetro, então não há como chamá-los sem conferir. Vencida: nada é lançado, a ação guarda a URL e leva para a tela de confirmação que já existe, com senha, código 2FA ou conta Google. A rota da tela usa `password.confirm` com o mesmo prazo, só para pedir a confirmação antes do formulário.
   - `account()`. Devolve a carteira aberta do usuário autenticado, nunca a de uma propriedade pública. Por baixo, as contas `customer`, `held` e `pending` só nascem em `OpenAccount`: sem elas o `LedgerService` recusa com `AccountNotOpen`. `EnsureAccountIsOpen` na rota só leva a pessoa para a abertura.
   - `simulator()`. `abort_unless(config('banking.simulator'), 404)`, na primeira linha de toda ação de simulador.
+- Trocar senha ou 2FA dá um jeito novo de confirmar a identidade, então confere a mesma `confirmation()` (trait `ConfirmsIdentity`, que `MovesMoney` usa). O `GlobalModal`, presente em toda tela logada, só monta os modais de uma lista fixa.
 - Confirmação com limite: 5 tentativas por minuto por usuário, somadas, em `POST /user/confirm-sudo-2fa` (middleware `throttle`) e na confirmação de senha (o mesmo limitador, `identity`, ligado em `config/fortify.php`). Sem isso, quem pega uma sessão aberta testa códigos de 6 dígitos até liberar a transferência.
 - Quem entrou pelo Google e não tem senha confirma pela conta Google ou por 2FA: o `googleCallback` já grava a confirmação quando a conta Google é a do usuário logado, e isso continua valendo.
 - Propriedade pública do Livewire é fronteira: valor passa pelo `Money`, com mínimo e máximo; chave e ids ficam em propriedade travada.

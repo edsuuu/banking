@@ -4,7 +4,7 @@ As decisões de arquitetura, com alternativa e motivo, estão em `docs/arquitetu
 
 ## Colunas e tabelas existentes
 
-Nenhuma coluna existente é alterada ou apagada nesta rodada. As migrations novas só acrescentam.
+Nenhuma coluna existente é alterada ou apagada nesta rodada. As migrations novas só acrescentam, com uma exceção: a `2026_12_23_000003` regrava CPF, CNPJ e celular com a mesma máscara e cria índice único em `users.document` e `users.phone`. Se achar cadastro repetido, para sem alterar nada e diz os ids.
 
 Ficam no banco, sem uso pelo código novo, à espera do dono:
 
@@ -30,7 +30,7 @@ Ficam no banco, sem uso pelo código novo, à espera do dono:
 5. Trocar a `APP_KEY` de qualquer ambiente que tenha usado a que estava no `.env.example`.
 6. Avisar se algum ambiente tem saldo real na carteira antiga: a v1 não importa.
 7. Testar o login e a confirmação pelo Google com credenciais reais.
-8. Decidir se trocar senha e 2FA em Configurações passa a pedir confirmação de 15 minutos, como o dinheiro. Hoje vale o prazo de 3 h (`docs/decisoes/T2.md`, limites conhecidos).
+8. Conferir uma decisão tomada sem você: trocar senha ou 2FA agora pede confirmação de 15 minutos, como o dinheiro. Com as 3 h de antes, quem pegasse a sessão aberta contornava o critério 17. Abrir Configurações continua com 3 h (`docs/decisoes/T2.md`, T2.12).
 9. Decidir se o cadastro passa a confirmar o e-mail por mensagem. Sem isso, quem se cadastra antes com o e-mail de outra pessoa sabe a senha da conta em que ela cai ao entrar pelo Google.
 
 ## Revisão do plano (23/12/2026)
@@ -68,4 +68,6 @@ O pedido manda aproveitar o que funciona. Estas mudanças em código que já exi
 | `config/fortify.php`, `app/Actions/Fortify/UpdateUser*` | Rotas de trocar e-mail e senha do pacote, sem uso na tela, desligadas: davam a volta na confirmação de identidade | T2 |
 | `app/Services/Wallet/**`, `app/Livewire/Withdrawals/{Index,Form}.php`, `app/Console/Commands/WalletTestCommand.php` | Reescritos sobre o livro-caixa | T2 |
 | `Login`, `Register`, `AuthController`, `bootstrap/app.php` | Quem entra cai em `/conta` | T2 |
+| `GlobalModal`, `Settings/Security/{Password,TwoFactor}`, `config/auth.php` | Lista fixa de modais; trocar senha ou 2FA confere a confirmação de 15 minutos dentro da ação | T2 |
+| `Register`, `Settings/{Profile,Business}` | Documento e celular com uma forma só de gravar | T2 |
 | `resources/views/banking/welcome.blade.php`, `resources/views/layouts/**` | Sem fonte, script ou imagem de outro servidor | T3 |
