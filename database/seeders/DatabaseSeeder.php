@@ -40,5 +40,9 @@ class DatabaseSeeder extends Seeder
             'document' => '12.345.678/0001-95',
             'phone' => '(11) 99999-9999',
         ]);
+
+        foreach (glob(__DIR__.'/Bank/*.php') as $file) {
+            $this->call('Database\\Seeders\\Bank\\'.basename($file, '.php'));
+        }
     }
 }
