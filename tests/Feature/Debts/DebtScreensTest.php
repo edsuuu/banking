@@ -109,8 +109,8 @@ final class DebtScreensTest extends TestCase
             ->assertDontSee('Voltar sem aceitar');
 
         $this->get(route('receipt.show', $this->posted("agreement:{$agreement->id}:down-payment")->id))->assertOk()->assertSee('Entrada de acordo');
-        Livewire::test(Index::class)->assertSee(['ACO-000001', 'próxima em 01/05/2027', 'Nenhuma parcela em atraso']);
-        Livewire::test(LoanShow::class, ['loan' => $this->loan->id])->assertSee(['ACO-000001', 'Em acordo'])->assertDontSee('Pagar parcela');
+        Livewire::test(Index::class)->assertSee([$agreement->identifier(), 'próxima em 01/05/2027', 'Nenhuma parcela em atraso']);
+        Livewire::test(LoanShow::class, ['loan' => $this->loan->id])->assertSee([$agreement->identifier(), 'Em acordo'])->assertDontSee('Pagar parcela');
     }
 
     public function test_without_balance_the_screen_explains_and_nothing_is_accepted(): void
