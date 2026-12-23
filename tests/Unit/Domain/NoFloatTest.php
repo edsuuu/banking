@@ -16,7 +16,7 @@ final class NoFloatTest extends TestCase
     private const array MONEY_FOLDERS = [
         'app/Domain', 'app/Services/Ledger', 'app/Services/Wallet', 'app/Services/Accounts', 'app/Services/Bank', 'app/Services/Loans',
         'app/Livewire/Account', 'app/Livewire/Concerns', 'app/Livewire/Loans', 'app/Livewire/Simulator', 'app/Livewire/Statement', 'app/Livewire/Transfer', 'app/Livewire/Withdrawals',
-        'app/Livewire/Pix', 'app/Services/Pix', 'app/Livewire/Debts', 'app/Services/Debts',
+        'app/Livewire/Pix', 'app/Services/Pix', 'app/Livewire/Debts', 'app/Services/Debts', 'app/Livewire/Consortium', 'app/Services/Consortium',
     ];
 
     public function test_money_code_never_touches_floating_point(): void
