@@ -29,7 +29,7 @@ final readonly class PixKey
             preg_match('/^\d{11}$/D', $value) === 1 => PixKeyType::Cpf,
             preg_match('/^[A-Z0-9]{12}\d{2}$/D', $value) === 1 => PixKeyType::Cnpj,
             preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/D', $value) === 1 => PixKeyType::Random,
-            mb_strlen($value) <= self::MAX_LENGTH && preg_match('/^[^\s@A-Z]+@[^\s@A-Z]+\.[^\s@A-Z]+$/Du', $value) === 1 => PixKeyType::Email,
+            strlen($value) <= self::MAX_LENGTH && preg_match('/^[!-?\[-~]+@[a-z0-9.-]+\.[a-z0-9-]+$/D', $value) === 1 => PixKeyType::Email,
             default => throw new InvalidArgumentException('Isso não parece uma chave Pix. Use CPF, CNPJ, e-mail, celular com DDD ou chave aleatória.'),
         };
 

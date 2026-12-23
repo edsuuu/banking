@@ -58,6 +58,7 @@ final class PixKeyTest extends TestCase
             'CPF com dígito errado' => ['529.982.247-26'],
             'CNPJ com dígito errado' => ['12.345.678/0001-96'],
             'e-mail longo demais' => [str_repeat('a', 66).'@example.com'],
+            'e-mail com acento' => ['joão@example.com'],
             'e-mail sem domínio' => ['marina@'],
             'quebra de linha no meio' => ["marina@example.com\nana@example.com"],
         ];
