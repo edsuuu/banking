@@ -72,3 +72,5 @@ O pedido manda aproveitar o que funciona. Estas mudanças em código que já exi
 | `Register`, `Settings/{Profile,Business}` | Documento e celular com uma forma só de gravar | T2 |
 | `resources/views/banking/welcome.blade.php`, `resources/views/layouts/**` | Sem fonte, script ou imagem de outro servidor | T3 |
 | Telas da loja | Cabem no celular, só por CSS; as seis que são desenho sem dado avisam isso no topo; e-mails de exemplo em `@example.com` | T3 |
+| `app/Services/Wallet/Operations/TransferService.php` | Transferência entre pessoas, das 20h às 6h, segue o limite noturno | T4 |
+| `app/Livewire/Receipt/Show.php`, `app/Services/Wallet/Queries/ReceiptService.php` | No Pix, o comprovante mostra documento e instituição no lugar de agência e conta | T4 |
