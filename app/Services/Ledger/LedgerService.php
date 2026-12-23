@@ -1,0 +1,187 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Ledger;
+
+use App\Domain\Ledger\AccountKind;
+use App\Domain\Ledger\Posting;
+use App\Domain\Money;
+use App\Exceptions\Ledger\AccountNotOpenException;
+use App\Exceptions\Ledger\IdempotencyConflictException;
+use App\Exceptions\Wallet\InsufficientBalanceException;
+use App\Exceptions\Wallet\TransactionTypeNotFoundException;
+use App\Models\LedgerAccount;
+use App\Models\LedgerEntry;
+use App\Models\LedgerTransaction;
+use App\Models\TransactionType;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
+use JsonException;
+
+final class LedgerService
+{
+    private const int MAX_KEY_LENGTH = 191;
+
+    private const int DEADLOCK_ATTEMPTS = 3;
+
+    /**
+     * Único lugar que escreve no livro-caixa. Com chave repetida devolve o lançamento original,
+     * com wasRecentlyCreated em false. Em $metadata entram só dados do pedido: eles fazem parte
+     * da comparação da chave, então identificador gerado na hora faria o reenvio ser recusado.
+     *
+     * @param  array<string, mixed>  $metadata
+     *
+     * @throws AccountNotOpenException
+     * @throws IdempotencyConflictException
+     * @throws InsufficientBalanceException
+     * @throws InvalidArgumentException
+     * @throws JsonException
+     * @throws TransactionTypeNotFoundException
+     */
+    public function post(string $key, string $kind, Posting $posting, array $metadata = [], ?int $reversesId = null): LedgerTransaction
+    {
+        $key = mb_trim($key);
+
+        if ($key === '' || mb_strlen($key) > self::MAX_KEY_LENGTH) {
+            throw new InvalidArgumentException('A operação precisa de uma chave de idempotência de até 191 caracteres.');
+        }
+
+        $posting->assertBalanced();
+
+        if (is_null(TransactionType::findByCode($kind))) {
+            throw new TransactionTypeNotFoundException($kind);
+        }
+
+        $fingerprint = $this->fingerprint($kind, $posting, $metadata, $reversesId);
+
+        try {
+            return DB::transaction(function () use ($key, $kind, $posting, $metadata, $reversesId, $fingerprint): LedgerTransaction {
+                $transaction = LedgerTransaction::query()->create([
+                    'idempotency_key' => $key,
+                    'kind' => $kind,
+                    'fingerprint' => $fingerprint,
+                    'business_date' => now()->toDateString(),
+                    'reverses_id' => $reversesId,
+                    'metadata' => $metadata,
+                ]);
+
+                $this->writeEntries($transaction, $posting);
+
+                return $transaction;
+            }, self::DEADLOCK_ATTEMPTS);
+        } catch (UniqueConstraintViolationException $exception) {
+            return $this->original($key, $fingerprint, $exception);
+        }
+    }
+
+    // Saldos antes das partidas e sempre em ordem de id: a chave estrangeira da partida trava a conta
+    // no MySQL, e em outra ordem dois lançamentos cruzados se travam.
+    private function writeEntries(LedgerTransaction $transaction, Posting $posting): void
+    {
+        $legs = $posting->legs();
+        $entries = [];
+
+        foreach ($this->accountIds(array_keys($legs)) as $code => $accountId) {
+            $entries[] = [
+                'ledger_transaction_id' => $transaction->id,
+                'ledger_account_id' => $accountId,
+                'amount_cents' => $legs[$code]['amount_cents'],
+                'balance_after_cents' => $this->moveBalance($accountId, $legs[$code]['amount_cents']),
+                'memo' => $legs[$code]['memo'],
+            ];
+        }
+
+        LedgerEntry::query()->insert($entries);
+    }
+
+    /**
+     * @param  list<string>  $codes
+     * @return array<string, int>
+     *
+     * @throws AccountNotOpenException
+     */
+    private function accountIds(array $codes): array
+    {
+        sort($codes);
+        $accountIds = [];
+
+        foreach ($codes as $code) {
+            $kind = AccountKind::fromCode($code);
+
+            $account = $kind->belongsToCustomer()
+                ? LedgerAccount::query()->where('code', $code)->first()
+                : LedgerAccount::query()->firstOrCreate(['code' => $code], ['kind' => $kind, 'allow_negative' => $kind->allowsNegative()]);
+
+            if (is_null($account)) {
+                throw new AccountNotOpenException($code);
+            }
+
+            $accountIds[$code] = $account->id;
+        }
+
+        asort($accountIds);
+
+        return $accountIds;
+    }
+
+    // A decisão mora no WHERE: ler o saldo, decidir no PHP e gravar perde dinheiro quando dois processos leem juntos.
+    private function moveBalance(int $accountId, int $cents): int
+    {
+        $affected = LedgerAccount::query()
+            ->whereKey($accountId)
+            ->where(fn (Builder $query): Builder => $query
+                ->where('allow_negative', 1)
+                ->orWhereRaw('balance_cents + ? >= 0', [$cents]))
+            ->increment('balance_cents', $cents);
+
+        $balance = (int) LedgerAccount::query()->whereKey($accountId)->value('balance_cents');
+
+        if ($affected !== 1) {
+            throw new InsufficientBalanceException((new Money(abs($cents)))->toDecimal(), (new Money($balance))->toDecimal());
+        }
+
+        return $balance;
+    }
+
+    /**
+     * @throws IdempotencyConflictException
+     */
+    private function original(string $key, string $fingerprint, UniqueConstraintViolationException $exception): LedgerTransaction
+    {
+        $transaction = LedgerTransaction::query()->where('idempotency_key', $key)->first();
+
+        if (is_null($transaction)) {
+            throw $exception;
+        }
+
+        $context = ['idempotency_key' => $key, 'ledger_transaction_id' => $transaction->id];
+
+        if (! hash_equals($transaction->fingerprint, $fingerprint)) {
+            Log::channel('banking')->warning('[WARN] chave de idempotência reusada com outros dados', $context);
+
+            throw new IdempotencyConflictException($key);
+        }
+
+        Log::channel('banking')->info('[INFO] lançamento repetido devolvido sem mover dinheiro', $context);
+
+        return $transaction;
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     *
+     * @throws JsonException
+     */
+    private function fingerprint(string $kind, Posting $posting, array $metadata, ?int $reversesId): string
+    {
+        $amounts = array_map(fn (array $leg): int => $leg['amount_cents'], $posting->legs());
+        ksort($amounts);
+        ksort($metadata);
+
+        return hash('sha256', json_encode([$kind, $amounts, $metadata, $reversesId], JSON_THROW_ON_ERROR));
+    }
+}
