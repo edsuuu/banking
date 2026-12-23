@@ -35,8 +35,18 @@
             </div>
             @if($isLate)
                 <p class="mt-3 max-w-3xl text-sm text-ink-soft">Você escolhe qual parcela paga primeiro. Este banco cobra só multa e mora no atraso; o IOF complementar, que um banco de verdade cobraria, aqui é só avisado.</p>
+                <a wire:navigate href="{{ route('debts.propose', $loan->id) }}" class="button button-secondary mt-3 max-sm:w-full">Ver acordo para o que está em atraso</a>
             @endif
         </section>
+    @endif
+
+    @if($loan->agreements->isNotEmpty())
+        <x-bank.notice class="mb-6">
+            Este contrato tem parcela renegociada:
+            @foreach($loan->agreements as $agreement)
+                <a wire:navigate href="{{ route('debts.show', $agreement->id) }}" class="font-bold text-action underline underline-offset-3">{{ $agreement->identifier() }}</a> ({{ mb_strtolower($agreement->status->label()) }}){{ $loop->last ? '.' : ',' }}
+            @endforeach
+        </x-bank.notice>
     @endif
 
     <section class="sheet px-4 py-4" aria-labelledby="summary-title">

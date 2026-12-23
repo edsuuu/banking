@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Debts\AgreementStatus;
 use App\Domain\Loans\AmortizationSystem;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $created_at
  * @property Wallet $wallet
  * @property Collection<int, LoanInstallment> $installments
+ * @property Collection<int, DebtAgreement> $agreements
  */
 final class Loan extends Model
 {
@@ -80,6 +82,16 @@ final class Loan extends Model
     public function installments(): HasMany
     {
         return $this->hasMany(LoanInstallment::class)->orderBy('number');
+    }
+
+    /**
+     * Os que foram aceitos. Proposta ainda não muda nada no contrato.
+     *
+     * @return HasMany<DebtAgreement, $this>
+     */
+    public function agreements(): HasMany
+    {
+        return $this->hasMany(DebtAgreement::class)->where('status', '!=', AgreementStatus::Proposed)->orderBy('id');
     }
 
     public function identifier(): string

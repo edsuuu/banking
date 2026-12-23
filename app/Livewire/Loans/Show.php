@@ -47,7 +47,7 @@ final class Show extends Component
 
     private function loan(): Loan
     {
-        return Loan::query()->where('wallet_id', $this->account()->id)->with('installments.loan')->findOrFail($this->loanId);
+        return Loan::query()->where('wallet_id', $this->account()->id)->with(['installments.loan', 'agreements'])->findOrFail($this->loanId);
     }
 
     /**
