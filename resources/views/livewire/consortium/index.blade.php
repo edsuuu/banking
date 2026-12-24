@@ -7,11 +7,11 @@
             <ul class="sheet divide-y divide-rule">
                 @foreach($quotas as $quota)
                     <li wire:key="quota-{{ $quota['id'] }}">
-                        <a wire:navigate href="{{ $quota['url'] }}" class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-4 hover:bg-action/5">
+                        <a wire:navigate href="{{ $quota['url'] }}" class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-1 px-4 py-4 hover:bg-action/5">
                             <span class="font-semibold">{{ $quota['name'] }}</span>
-                            <span class="figure font-semibold">{{ $quota['credit'] }}</span>
-                            <span class="w-full text-sm text-ink-soft sm:w-auto sm:grow">{{ $quota['progress'] }} parcelas pagas @if($quota['nextAssembly']) · assembleia em {{ $quota['nextAssembly'] }} @else · grupo encerrado @endif</span>
-                            <x-bank.badge :tone="$quota['tone']">{{ $quota['status'] }}</x-bank.badge>
+                            <span class="figure text-right font-semibold">{{ $quota['credit'] }}</span>
+                            <span class="text-sm text-ink-soft">{{ $quota['progress'] }} parcelas pagas @if($quota['nextAssembly']) · assembleia em {{ $quota['nextAssembly'] }} @else · grupo encerrado @endif</span>
+                            <x-bank.badge :tone="$quota['tone']" class="justify-self-end">{{ $quota['status'] }}</x-bank.badge>
                         </a>
                     </li>
                 @endforeach

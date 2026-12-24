@@ -6,6 +6,7 @@ namespace Tests\Feature\Setup;
 
 use App\Domain\Accounts\AccountNumber;
 use App\Models\ConsortiumAssembly;
+use App\Models\ConsortiumBid;
 use App\Models\ConsortiumGroup;
 use App\Models\ConsortiumQuota;
 use App\Models\User;
@@ -39,6 +40,7 @@ final class SeedTest extends TestCase
         $this->assertSame([5, 0], ConsortiumGroup::query()->orderBy('id')->pluck('held_assemblies')->all());
         $this->assertSame(5, ConsortiumQuota::query()->whereNull('wallet_id')->whereRelation('group', 'held_assemblies', 5)->count());
         $this->assertSame(1, ConsortiumAssembly::query()->where('number', 5)->sole()->overdue_count);
+        $this->assertSame([2 => 2, 3 => 2, 5 => 2], ConsortiumBid::query()->orderBy('assembly_number')->pluck('assembly_number')->countBy()->all());
         $this->artisan('bank:run-day')->assertExitCode(0);
     }
 

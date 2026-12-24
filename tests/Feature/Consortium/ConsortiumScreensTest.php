@@ -139,7 +139,7 @@ final class ConsortiumScreensTest extends TestCase
     public function test_a_bid_out_of_range_explains_the_field(string $installments): void
     {
         $this->quotaScreen($this->join($this->group, $this->wallet))
-            ->set('installments', $installments)->call('bid')->assertHasErrors('installments')->assertSee('de 1 a 5');
+            ->set('installments', $installments)->call('bid')->assertHasErrors('installments')->assertSee(['de 1 a 5', 'Escolha de 1 a 5 parcelas'])->assertDontSee('Paga a');
 
         $this->assertSame(0, ConsortiumBid::query()->count());
     }
@@ -223,7 +223,7 @@ final class ConsortiumScreensTest extends TestCase
         }
 
         $this->actingAs(User::query()->where('business_id', Wallet::query()->findOrFail($late->wallet_id)->business_id)->sole());
-        $this->quotaScreen($late)->assertSee(['Restituição', 'R$ 400,00', 'taxa e a reserva não voltam', 'o excluído concorre']);
+        $this->quotaScreen($late)->assertSee(['Restituição', 'R$ 400,00', 'taxa e a reserva não voltam', 'o excluído concorre', 'Deixou de pagar', 'Não paga'])->assertDontSee(['Falta pagar', 'Atrasada']);
         $this->get("/consorcio/grupos/{$this->group->id}")->assertSee(['Encerrado', '120 dias']);
         $this->get(route('consortium.assembly', [$this->group->id, 6]))->assertSee(['R$ 400,00', 'na proporção do que cada um pagou']);
     }

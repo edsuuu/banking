@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Database\Seeders\Concerns\LivesConsortiumGroups;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 final class ConsortiumSeeder extends Seeder
 {
@@ -37,7 +38,7 @@ final class ConsortiumSeeder extends Seeder
     {
         return function () use ($group, $bids): void {
             foreach ($group->quotas()->whereNotNull('wallet_id')->whereNull('contemplated_assembly')->limit(2)->get() as $index => $quota) {
-                $bids->place($quota, 3 + $index, 'exemplo');
+                $bids->place($quota, 3 + $index, (string) Str::uuid());
             }
         };
     }

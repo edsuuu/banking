@@ -131,7 +131,12 @@ final class QuotaShow extends Component
     private function offer(ConsortiumQuota $quota, BidService $bids): array
     {
         $maximum = $this->maximumBid($quota);
-        $count = min($maximum, max(1, (int) $this->installments));
+        $count = filter_var($this->installments, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => $maximum]]);
+
+        if ($count === false) {
+            return ['maximum' => $maximum, 'amount' => null];
+        }
+
         $offered = $bids->offered($quota, $quota->group->nextAssembly(), $count);
         $cents = $offered->sum(fn (ConsortiumInstallment $installment): int => $installment->totalCents());
 
@@ -181,6 +186,7 @@ final class QuotaShow extends Component
             },
             'status' => match (true) {
                 $installment->isPaid() => 'Paga',
+                $quota->isExcluded() => 'Não paga',
                 $installment->isOverdueOn($today) => 'Atrasada',
                 default => 'A vencer',
             },

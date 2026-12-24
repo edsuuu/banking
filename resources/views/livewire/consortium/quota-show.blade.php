@@ -41,7 +41,7 @@
                 <div><dt>Próxima assembleia</dt><dd class="figure">{{ $nextAssembly ?? 'Nenhuma' }}</dd></div>
                 <div><dt>Parcelas pagas</dt><dd class="figure">{{ $paidCount }} de {{ $installmentCount }}</dd></div>
                 <div><dt>Crédito já pago</dt><dd class="figure">{{ $paidShare }}</dd></div>
-                <div class="statement-total"><dt>Falta pagar</dt><dd class="figure">{{ $owed }}</dd></div>
+                <div class="statement-total"><dt>{{ $refund ? 'Deixou de pagar' : 'Falta pagar' }}</dt><dd class="figure">{{ $owed }}</dd></div>
             </dl>
         </section>
 
@@ -89,8 +89,12 @@
                         <x-bank.field name="installments" label="Quantas parcelas" modifiers=".live.debounce.300ms" type="number" min="1" :max="$offer['maximum']" step="1" inputmode="numeric" class="field-figure" hint="De 1 a {{ $offer['maximum'] }}" />
                         <div wire:loading.class="opacity-50" wire:target="installments" aria-live="polite">
                             <p class="text-sm text-ink-soft">Valor do lance</p>
-                            <p class="figure text-3xl font-semibold">{{ $offer['amount'] }}</p>
-                            <p class="mt-1 text-sm">Paga {{ $offer['which'] }} parcela, <span class="figure">{{ $offer['share'] }}</span> do crédito</p>
+                            @if($offer['amount'])
+                                <p class="figure text-3xl font-semibold">{{ $offer['amount'] }}</p>
+                                <p class="mt-1 text-sm">Paga {{ $offer['which'] }} parcela, <span class="figure">{{ $offer['share'] }}</span> do crédito</p>
+                            @else
+                                <p class="mt-1">Escolha de 1 a {{ $offer['maximum'] }} parcelas para ver o valor.</p>
+                            @endif
                         </div>
                         <p class="text-sm text-ink-soft md:col-span-2">O lance sai do saldo da conta. Não há lance embutido nesta simulação. Deixe no saldo também a parcela do mês: sem ela paga, a cota não concorre e o lance volta.</p>
                         <x-bank.button type="submit" class="md:col-span-2 md:justify-self-start" target="bid" loading="Retendo...">Dar lance</x-bank.button>

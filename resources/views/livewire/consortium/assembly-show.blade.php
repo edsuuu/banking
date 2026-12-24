@@ -115,11 +115,11 @@
         <dl class="mt-2 grid gap-x-8 text-sm sm:grid-cols-2">
             <div class="flex items-baseline justify-between gap-4 border-t border-rule py-2"><dt class="text-ink-soft">Cotas em dia</dt><dd class="figure font-semibold">{{ $assembly->current_count }}</dd></div>
             <div class="flex items-baseline justify-between gap-4 border-t border-rule py-2"><dt class="text-ink-soft">Cotas em atraso</dt><dd class="figure font-semibold">{{ $assembly->overdue_count }}</dd></div>
-            <div class="flex items-baseline justify-between gap-4 border-t border-rule py-2"><dt class="text-ink-soft">Já contempladas antes</dt><dd class="figure font-semibold">{{ $assembly->contemplated_count }}</dd></div>
             <div class="flex items-baseline justify-between gap-4 border-t border-rule py-2"><dt class="text-ink-soft">Fundo comum antes</dt><dd class="figure whitespace-nowrap font-semibold">{{ $fundBefore }}</dd></div>
             <div class="flex items-baseline justify-between gap-4 border-t border-rule py-2"><dt class="text-ink-soft">Fundo comum depois</dt><dd class="figure whitespace-nowrap font-semibold">{{ $fundAfter }}</dd></div>
             <div class="flex items-baseline justify-between gap-4 border-t border-rule py-2"><dt class="text-ink-soft">Reserva antes</dt><dd class="figure whitespace-nowrap font-semibold">{{ $reserveBefore }}</dd></div>
             <div class="flex items-baseline justify-between gap-4 border-t border-rule py-2"><dt class="text-ink-soft">Reserva depois</dt><dd class="figure whitespace-nowrap font-semibold">{{ $reserveAfter }}</dd></div>
+            <div class="flex items-baseline justify-between gap-4 border-t border-rule py-2"><dt class="text-ink-soft">Já contempladas antes</dt><dd class="figure font-semibold">{{ $assembly->contemplated_count }}</dd></div>
         </dl>
     </section>
 </div>

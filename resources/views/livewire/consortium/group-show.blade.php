@@ -52,12 +52,12 @@
         <section class="mt-10" aria-labelledby="board-title">
             <h2 id="board-title" class="text-lg font-bold">Cotas</h2>
             <p class="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft">
-                <span class="flex items-center gap-1.5"><span aria-hidden="true" class="size-3 bg-ink"></span>{{ $counts['contemplated'] ?? 0 }} contempladas</span>
+                <span class="flex items-center gap-1.5"><span aria-hidden="true" class="size-3 bg-ink"></span>{{ $counts['contemplated'] ?? 0 }} {{ ($counts['contemplated'] ?? 0) === 1 ? 'contemplada' : 'contempladas' }}</span>
                 @if($counts['excluded'] ?? 0)
                     <span class="flex items-center gap-1.5"><span aria-hidden="true" class="size-3 border border-debit"></span>{{ $counts['excluded'] }} {{ $counts['excluded'] === 1 ? 'excluída' : 'excluídas' }}</span>
                 @endif
                 <span class="flex items-center gap-1.5"><span aria-hidden="true" class="size-3 border border-ink bg-paper-raised"></span>{{ $counts['waiting'] ?? 0 }} à espera</span>
-                <span class="flex items-center gap-1.5"><span aria-hidden="true" class="size-3 border border-dashed border-rule-strong"></span>{{ $counts['free'] ?? 0 }} livres</span>
+                <span class="flex items-center gap-1.5"><span aria-hidden="true" class="size-3 border border-dashed border-rule-strong"></span>{{ $counts['free'] ?? 0 }} {{ ($counts['free'] ?? 0) === 1 ? 'livre' : 'livres' }}</span>
             </p>
             <ol class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1.5">
                 @foreach($board as $quota)
