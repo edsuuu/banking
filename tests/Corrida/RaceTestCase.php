@@ -139,11 +139,14 @@ abstract class RaceTestCase extends TestCase
      */
     private function readResult(Process $worker): array
     {
-        if ($worker->wait() !== 0) {
-            $this->fail("O processo da corrida falhou:\n{$worker->getOutput()}{$worker->getErrorOutput()}");
+        $exitCode = $worker->wait();
+        $result = explode("pronto\n", $worker->getOutput(), 2)[1];
+
+        if ($exitCode !== 0 || ! json_validate($result)) {
+            $this->fail("O processo da corrida falhou, com saída {$exitCode}:\n{$worker->getOutput()}{$worker->getErrorOutput()}");
         }
 
-        return json_decode(explode("pronto\n", $worker->getOutput(), 2)[1], true, flags: JSON_THROW_ON_ERROR);
+        return json_decode($result, true, flags: JSON_THROW_ON_ERROR);
     }
 
     private function databaseFile(): string

@@ -6,6 +6,8 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Sleep;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
@@ -81,6 +83,14 @@ final class ConfirmIdentityTest extends TestCase
         $this->actingAs($this->holder('Bruno Dias', '111.222.333-96'))
             ->post('/user/confirm-password', ['password' => 'password'])
             ->assertSessionHas(self::CONFIRMED_AT);
+    }
+
+    public function test_who_does_not_get_a_turn_to_count_the_attempt_is_refused_like_the_sixth(): void
+    {
+        Sleep::fake(syncWithCarbon: true);
+        Cache::lock("identity:{$this->user->id}:lock", 60)->get();
+
+        $this->post('/user/confirm-password', ['password' => 'password'])->assertTooManyRequests()->assertSessionMissing(self::CONFIRMED_AT);
     }
 
     public function test_the_google_account_of_the_user_confirms(): void

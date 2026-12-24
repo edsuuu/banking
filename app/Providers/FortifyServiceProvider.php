@@ -5,8 +5,10 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -60,9 +62,20 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Conta antes de comparar e dentro de uma trava. Limit::perMinute compara antes de contar, e o hit()
         // sozinho regrava o contador com 1 quando dois pedidos o criam juntos: nos dois casos passa tentativa a mais.
+        // Quem não consegue a vez em 5 segundos é recusado sem tentar.
         RateLimiter::for('identity', function (Request $request) {
             $key = "identity:{$request->user()?->id}";
-            $attempts = Cache::lock("{$key}:lock", 10)->block(5, fn (): int => RateLimiter::hit($key));
+
+            try {
+                $attempts = Cache::lock("{$key}:lock", 10)->block(5, fn (): int => RateLimiter::hit($key));
+            } catch (LockTimeoutException $exception) {
+                Log::channel('banking')->warning('[WARN] confirmação de identidade recusada por excesso de pedidos juntos', [
+                    'user_id' => $request->user()?->id,
+                    'exception' => $exception,
+                ]);
+                abort(429);
+            }
+
             abort_if($attempts > config('banking.security.confirmation_attempts_per_minute'), 429);
 
             return Limit::none();
