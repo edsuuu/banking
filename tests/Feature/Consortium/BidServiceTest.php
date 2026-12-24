@@ -119,6 +119,7 @@ final class BidServiceTest extends TestCase
         $bid = $this->bid($this->quota, 1);
         $this->untilNextAssembly($this->group);
         $this->assertSame(BidStatus::Won, $bid->refresh()->status);
+        $this->assertRefused('já foi decidido', fn () => $this->bids->cancel($bid));
 
         app(LedgerService::class)->post('outra-retencao', 'hold', (new Posting)
             ->debit("customer:{$this->quota->wallet_id}", $bid->amount_cents, 'Saque')

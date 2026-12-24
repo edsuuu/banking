@@ -74,12 +74,24 @@ final readonly class BidService
     }
 
     /**
+     * Cancelar de novo não muda nada. Lance decidido se recusa antes do livro-caixa, onde o erro seria falta de saldo.
+     *
      * @throws WalletException
      */
     public function cancel(ConsortiumBid $bid): void
     {
         DB::transaction(function () use ($bid): void {
             ConsortiumGroup::locked($bid->quota->consortium_group_id);
+            $bid = ConsortiumBid::query()->with('quota.group')->findOrFail($bid->id);
+
+            if ($bid->status === BidStatus::Cancelled) {
+                return;
+            }
+
+            if ($bid->status !== BidStatus::Held) {
+                throw new ConsortiumException('Este lance já foi decidido na assembleia.');
+            }
+
             $this->release($bid, BidStatus::Cancelled);
         }, LedgerService::DEADLOCK_ATTEMPTS);
     }
