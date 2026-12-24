@@ -7,20 +7,11 @@
  * antes, "elemento": só esse pedaço, em dobro, até "altura", e "destino": onde gravar; "larguras": só essas, "dobra": true só a primeira dobra, "passos": [[ação, ...]] }. Ações: ir, preencher, escolher, clicar, link, tecla, esperar.
  */
 import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { Passos } from './Passos.mjs';
 import { Produto } from './Produto.mjs';
 
 class Prints {
     static SIZES = [[375, 812], [768, 1024], [1440, 900]];
-
-    static STEPS = {
-        ir: (page, path) => page.goto(path),
-        preencher: (page, label, value) => page.getByLabel(label, { exact: true }).fill(value),
-        escolher: (page, label) => page.getByLabel(label, { exact: true }).check({ force: true }),
-        clicar: (page, name) => page.getByRole('button', { name, exact: true }).first().click(),
-        link: (page, name) => page.getByRole('main').getByRole('link', { name }).first().click(),
-        tecla: (page, key) => page.keyboard.press(key),
-        esperar: (page, text) => page.getByText(text).first().waitFor(),
-    };
 
     sessions = new Map();
 
@@ -43,10 +34,7 @@ class Prints {
         const storageState = await this.session(screen);
         const page = await this.produto.page({ viewport: { width, height }, deviceScaleFactor: screen.elemento ? 2 : 1, reducedMotion: 'reduce', storageState });
 
-        for (const [action, ...values] of screen.passos) {
-            await Prints.STEPS[action](page, ...values);
-        }
-
+        await Passos.run(page, screen.passos);
         await page.waitForLoadState('networkidle');
         await page.evaluate(() => document.fonts.ready);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

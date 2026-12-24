@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { Passos } from '../../tools/midia/Passos.mjs';
 import { Contraste } from './apoio/contraste';
 import { expect, Navegador, test } from './apoio/navegador';
 
@@ -84,6 +85,22 @@ test('parcela vencida do acordo diz até quando dá para pagar, e sem saldo expl
     await expect(page.getByText('Sem acréscimo até')).toBeVisible();
     await page.getByRole('button', { name: 'Pagar parcela 2' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Saldo insuficiente' })).toBeVisible();
+});
+
+test('o roteiro de prints espera o Livewire antes de clicar, mesmo com o script atrasado', async ({ page }) => {
+    await enter(page, WITH_AGREEMENT);
+    await page.route(/\/livewire[^?]*\.js/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+    });
+    await Passos.run(page, [
+        ['ir', '/dividas'],
+        ['link', 'Ver acordo do'],
+        ['clicar', 'Ver termos à vista'],
+        ['esperar', 'O que você está aceitando'],
+        ['clicar', 'Aceitar acordo'],
+        ['esperar', 'Saldo insuficiente'],
+    ]);
 });
 
 test('o acordo quebrado mostra data, motivo e o que já foi pago em cada parcela', async ({ page }) => {
