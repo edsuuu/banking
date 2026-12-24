@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Consortium;
 
 use App\Domain\Consortium\BidStatus;
+use App\Domain\Money;
 use App\Livewire\Consortium\GroupShow;
 use App\Livewire\Consortium\HoldAssembly;
 use App\Livewire\Consortium\QuotaShow;
@@ -88,6 +89,22 @@ final class ConsortiumScreensTest extends TestCase
         $screen->call('join')->assertHasNoErrors();
     }
 
+    public function test_who_arrives_on_the_due_date_joins_after_the_assembly_and_has_the_installment_debited(): void
+    {
+        $this->passDays(22);
+        $screen = Livewire::test(GroupShow::class, ['group' => (string) $this->group->id])->assertSee('depois da assembleia de 15/01/2027')->assertDontSee('Entrando...');
+        $screen->call('join')->assertHasErrors('join');
+        $this->assertSame(0, ConsortiumQuota::query()->whereNotNull('wallet_id')->count());
+
+        $this->passDays(1);
+        Livewire::test(GroupShow::class, ['group' => (string) $this->group->id])->call('join')->assertHasNoErrors();
+        $quota = ConsortiumQuota::query()->where('wallet_id', $this->wallet->id)->sole();
+        $this->untilNextAssembly($this->group);
+
+        $this->assertSame('2027-02-15', $this->installment($quota, 2)->paid_on?->toDateString());
+        $this->assertSame([$quota->number], $this->group->assemblies()->where('number', 2)->sole()->draw_order);
+    }
+
     public function test_the_quota_pays_the_installment_and_shows_where_it_goes(): void
     {
         $quota = $this->join($this->group, $this->wallet);
@@ -169,6 +186,18 @@ final class ConsortiumScreensTest extends TestCase
 
         $screen->call('hold')->assertRedirect(route('consortium.assembly', [$this->group->id, 1]));
         $this->assertSame(1, $this->group->refresh()->held_assemblies);
+    }
+
+    public function test_the_button_says_what_to_do_when_the_assembly_fails(): void
+    {
+        $group = $this->openGroup(1, 1, name: 'Preso');
+        $quota = $this->join($group);
+        $this->passDays(22);
+        $this->setBalance($quota, Money::MAX_CENTS);
+
+        Livewire::test(HoldAssembly::class, ['group' => $group->id])
+            ->call('hold')->assertHasErrors('hold')->assertNoRedirect()->assertSee('avance um dia');
+        $this->assertSame(0, $group->refresh()->held_assemblies);
     }
 
     public function test_without_the_simulator_the_action_does_not_exist(): void

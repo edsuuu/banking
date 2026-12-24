@@ -121,8 +121,10 @@ final class ConsortiumServiceTest extends TestCase
     public function test_nobody_joins_between_the_due_date_and_the_assembly_or_after_the_end(): void
     {
         $group = $this->openGroup(months: 1);
-        app(BusinessDate::class)->advance(23);
-        $this->assertRefused('A assembleia deste mês é hoje', fn () => $this->join($group));
+        app(BusinessDate::class)->advance(22);
+        $this->assertRefused('a próxima assembleia é a última', fn () => $this->join($group));
+        app(BusinessDate::class)->advance(1);
+        $this->assertRefused('a próxima assembleia é a última', fn () => $this->join($group));
 
         $this->artisan('bank:run-day')->assertExitCode(0);
         $this->assertRefused('já encerrou', fn () => $this->consortium->join($this->newWallet(), $group, 0));

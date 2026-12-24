@@ -44,7 +44,7 @@ final class HoldAssembly extends Component
         }
 
         if ($this->group()->held_assemblies < $this->number) {
-            $this->addError('hold', 'A rotina do dia parou no meio. Tente de novo: ela retoma de onde parou.');
+            $this->addError('hold', 'A assembleia não foi feita, e nada ficou pela metade. No Simulador, avance um dia: o banco tenta de novo.');
 
             return;
         }

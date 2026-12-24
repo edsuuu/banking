@@ -7,6 +7,7 @@ namespace Tests\Feature\Consortium;
 use App\Domain\Consortium\AssemblyDraw;
 use App\Domain\Consortium\BidStatus;
 use App\Domain\Consortium\ContemplationForm;
+use App\Domain\Money;
 use App\Models\ConsortiumAssembly;
 use App\Models\ConsortiumGroup;
 use App\Models\ConsortiumQuota;
@@ -14,6 +15,9 @@ use App\Models\LedgerTransaction;
 use App\Services\Consortium\AssemblyService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 final class AssemblyServiceTest extends TestCase
@@ -172,6 +176,35 @@ final class AssemblyServiceTest extends TestCase
 
         $this->assertSame([true, [], 0], [$group->isClosed(), $this->assembly($group, 1)->draw_order, LedgerTransaction::query()->count()]);
         $this->assertNull(app(AssemblyService::class)->hold($group));
+    }
+
+    public function test_a_group_whose_assembly_fails_does_not_stop_the_others_and_tries_again_the_next_day(): void
+    {
+        [$stuck, $other] = [$this->openGroup(1, 1, name: 'Preso'), $this->openGroup(1, 1, name: 'Outro')];
+        [$rich] = [$this->join($stuck), $this->join($other)];
+        $this->passDays(22);
+        $this->setBalance($rich, Money::MAX_CENTS);
+        config(['logging.channels.banking' => config('logging.channels.null')]);
+        Log::forgetChannel('banking');
+        $errors = [];
+        Event::listen(function (MessageLogged $log) use (&$errors): void {
+            if ($log->level === 'error') {
+                $errors[] = $log->context['consortium_group_id'] ?? null;
+            }
+        });
+        $this->passDays(1);
+
+        $this->assertSame([$stuck->id], $errors);
+        $this->assertSame([0, 1], [$stuck->refresh()->held_assemblies, $other->refresh()->held_assemblies]);
+        $this->assertSame([false, true, 120000], [$stuck->isClosed(), $other->isClosed(), $stuck->fundCents()]);
+        $this->assertDatabaseHas('bank_settings', ['last_run_date' => '2027-01-15']);
+        $this->artisan('bank:audit')->assertExitCode(0);
+
+        $this->setBalance($rich, 0);
+        $this->passDays(1);
+
+        $this->assertSame([true, 0, 123600], [$stuck->refresh()->isClosed(), $stuck->fundCents(), $this->balanceOf("customer:{$rich->wallet_id}")]);
+        $this->artisan('bank:audit')->assertExitCode(0);
     }
 
     private function assembly(ConsortiumGroup $group, int $number): ConsortiumAssembly

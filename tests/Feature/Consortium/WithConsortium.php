@@ -79,6 +79,12 @@ trait WithConsortium
         $group->refresh();
     }
 
+    protected function passDays(int $days): void
+    {
+        app(BusinessDate::class)->advance($days);
+        $this->artisan('bank:run-day')->assertExitCode(0);
+    }
+
     protected function installment(ConsortiumQuota $quota, int $number): ConsortiumInstallment
     {
         return ConsortiumInstallment::query()->where('consortium_quota_id', $quota->id)->where('number', $number)->sole();

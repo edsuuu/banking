@@ -147,14 +147,19 @@ final readonly class ConsortiumService
     }
 
     /**
-     * Por que esta conta não entra no grupo agora. Nulo quando pode entrar.
+     * Por que esta conta não entra no grupo agora. Nulo quando pode entrar. No dia do vencimento já não pode: o débito
+     * automático desse dia pode ter rodado, e a cota nasceria em atraso, fora do sorteio.
      */
     public function refusal(Wallet $wallet, ConsortiumGroup $group): ?string
     {
+        $number = $group->nextAssembly();
+        $isPastEntry = $group->dueDate($number)->lessThanOrEqualTo($this->businessDate->today());
+
         return match (true) {
             $group->isClosed() => 'Este grupo já encerrou.',
             $group->quotas()->where('wallet_id', $wallet->id)->count() >= config('consortium.quotas_per_account') => 'Você já tem uma cota neste grupo.',
-            $group->dueDate($group->nextAssembly())->lessThan($this->businessDate->today()) => 'A assembleia deste mês é hoje. Entre no grupo depois dela.',
+            $isPastEntry && $number === $group->months => 'As entradas neste grupo fecharam: a próxima assembleia é a última.',
+            $isPastEntry => "As entradas deste mês fecharam no vencimento da parcela. Entre no grupo depois da assembleia de {$group->assemblyDate($number)->format('d/m/Y')}.",
             $group->quotas()->whereNull('wallet_id')->doesntExist() => 'Não há mais cota livre neste grupo.',
             default => null,
         };

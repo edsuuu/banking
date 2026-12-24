@@ -18,12 +18,13 @@ final readonly class ConsortiumDailyRoutine
 
     /**
      * No vencimento, debita a parcela uma vez. No dia seguinte, faz a assembleia. Parcela atrasada espera a pessoa
-     * pagar, porque é ela que escolhe o que quitar primeiro.
+     * pagar, porque é ela que escolhe o que quitar primeiro. A assembleia recusada fica para a rotina do dia seguinte e
+     * não segura os outros grupos.
      */
     public function handle(BusinessDayStarted $event): void
     {
         foreach (ConsortiumGroup::query()->whereNull('closed_on')->lazyById() as $group) {
-            $this->assemblies->hold($group);
+            $this->hold($group);
         }
 
         $due = ConsortiumInstallment::query()->with('quota')
@@ -33,6 +34,21 @@ final readonly class ConsortiumDailyRoutine
 
         foreach ($due as $installment) {
             $this->debit($installment);
+        }
+    }
+
+    private function hold(ConsortiumGroup $group): void
+    {
+        try {
+            $this->assemblies->hold($group);
+        } catch (WalletException $exception) {
+            Log::channel('banking')->error('[ERRO] assembleia de consórcio não feita', [
+                'consortium_group_id' => $group->id,
+                'exception' => $exception,
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
         }
     }
 
