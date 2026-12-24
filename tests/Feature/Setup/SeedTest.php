@@ -37,7 +37,7 @@ final class SeedTest extends TestCase
         $this->seed();
 
         $this->assertSame([5, 0], ConsortiumGroup::query()->orderBy('id')->pluck('held_assemblies')->all());
-        $this->assertSame(5, ConsortiumQuota::query()->whereNull('wallet_id')->where('consortium_group_id', 1)->count());
+        $this->assertSame(5, ConsortiumQuota::query()->whereNull('wallet_id')->whereRelation('group', 'held_assemblies', 5)->count());
         $this->assertSame(1, ConsortiumAssembly::query()->where('number', 5)->sole()->overdue_count);
         $this->artisan('bank:run-day')->assertExitCode(0);
     }

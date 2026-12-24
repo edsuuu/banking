@@ -36,7 +36,8 @@ test('entra no grupo, paga a parcela, dá lance e cancela, só pelo teclado', as
     await expect(page.getByText('A cota 1 é sua.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Pagar parcela 1' }).press('Enter');
-    await expect(page.getByText('Parcela 1 paga.')).toBeFocused();
+    await expect(page.locator('[data-step-title]')).toContainText('Parcela 1 paga.');
+    await expect(page.locator('[data-step-title]')).toBeFocused();
     await expect(page.getByText('1 de 36')).toBeVisible();
     await expect(page.getByRole('button', { name: /Pagar parcela/ })).toHaveCount(0);
 
