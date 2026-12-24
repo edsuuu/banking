@@ -71,6 +71,7 @@ class Prints {
         if (!screen.dobra) {
             const { width } = page.viewportSize();
             await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
+            await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         }
 
         const box = screen.elemento && (await page.locator(screen.elemento).boundingBox());
