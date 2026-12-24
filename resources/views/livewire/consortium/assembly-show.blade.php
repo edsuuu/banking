@@ -14,7 +14,7 @@
                 @if(count($assembly->draw_order) === 0)
                     Ninguém concorria: não havia cota em dia à espera da carta.
                 @else
-                    Ninguém. O fundo comum tinha {{ $fundBefore }} e a carta custa {{ $credit }}. O dinheiro fica para a próxima.
+                    Ninguém. O fundo comum tinha <span class="figure whitespace-nowrap">{{ $fundBefore }}</span> e a carta custa <span class="figure whitespace-nowrap">{{ $credit }}</span>. O dinheiro fica para a próxima.
                 @endif
             </x-bank.notice>
         @else
