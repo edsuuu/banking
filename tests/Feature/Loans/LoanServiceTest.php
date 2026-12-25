@@ -6,6 +6,7 @@ namespace Tests\Feature\Loans;
 
 use App\Domain\Loans\AmortizationSystem;
 use App\Domain\Loans\InstallmentStatus;
+use App\Exceptions\Ledger\IdempotencyConflictException;
 use App\Exceptions\Loans\LoanException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\LedgerTransaction;
@@ -192,6 +193,46 @@ final class LoanServiceTest extends TestCase
     /**
      * @return array{InstallmentStatus, int, int, int, string|null}
      */
+    /**
+     * O IOF e os vencimentos mudam com o dia. O pedido é o mesmo: quem repete depois da virada recebe o contrato feito.
+     */
+    public function test_the_same_request_repeated_after_the_day_turns_returns_the_loan_already_made(): void
+    {
+        $first = $this->borrow($this->marina, key: 'mesma-chave');
+        // Dez dias depois o IOF deste pedido já é outro.
+        $this->advance(10);
+
+        $second = $this->borrow($this->marina, key: 'mesma-chave');
+
+        $this->assertTrue($first->is($second));
+        $this->assertSame([1, 979157], [Loan::query()->count(), $this->cents($this->marina)]);
+    }
+
+    #[DataProvider('otherRequests')]
+    public function test_the_same_key_with_another_request_is_refused(int $cents, int $installments, AmortizationSystem $system): void
+    {
+        $this->borrow($this->marina, key: 'mesma-chave');
+
+        try {
+            $this->borrow($this->marina, $cents, $installments, $system, 'mesma-chave');
+            $this->fail('A chave reusada com outros dados deveria ser recusada.');
+        } catch (IdempotencyConflictException) {
+            $this->assertSame([1, 979157], [Loan::query()->count(), $this->cents($this->marina)]);
+        }
+    }
+
+    /**
+     * @return array<string, array{int, int, AmortizationSystem}>
+     */
+    public static function otherRequests(): array
+    {
+        return [
+            'outro valor' => [900000, 12, AmortizationSystem::Price],
+            'outro número de parcelas' => [1000000, 11, AmortizationSystem::Price],
+            'outra tabela' => [1000000, 12, AmortizationSystem::Sac],
+        ];
+    }
+
     private function paid(LoanInstallment $installment): array
     {
         $installment->refresh();

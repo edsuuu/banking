@@ -1,0 +1,142 @@
+import { execFileSync } from 'node:child_process';
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, Navegador, test } from './apoio/navegador';
+
+const WIDTHS = [375, 1440];
+
+type Route = { uri: string; middleware: string[] };
+
+// Endereços com conta aberta já conferidos. A última prova compara com as rotas do Laravel: tela nova sem conferência reprova.
+const seen = new Set<string>();
+
+async function audit(page: Page, label: string, ignored: string[] = []): Promise<void> {
+    for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 812 });
+        await page.waitForLoadState('networkidle');
+        // A entrada da página anima a opacidade: medir no meio daria contraste falso.
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished)));
+        // "region" não é regra da WCAG e acusa o nome de quem entrou, no rodapé do menu lateral (docs/decisoes/T7.md).
+        const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).disableRules(['region', ...ignored]).analyze();
+
+        expect(
+            violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).slice(0, 3).join(' | ')}`),
+            `${label} em ${width} px`,
+        ).toEqual([]);
+    }
+}
+
+async function visit(page: Page, path: string): Promise<void> {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(200);
+    expect(page.url(), path).toContain(path);
+    seen.add(new URL(page.url()).pathname.replace(/\d+/g, '{id}'));
+    await audit(page, path);
+}
+
+/** Segue o primeiro link da tela que aponta para um endereço com identificador. */
+async function follow(page: Page, from: string, selector: string): Promise<void> {
+    await page.goto(from);
+    const href = await page.getByRole('main').locator(selector).first().getAttribute('href');
+    await visit(page, new URL(href!).pathname);
+}
+
+async function enter(page: Page, email: string): Promise<void> {
+    await page.context().clearCookies();
+    await Navegador.login(page, email);
+    await page.waitForURL('**/conta');
+}
+
+async function confirm(page: Page, path: string): Promise<void> {
+    await page.goto(path);
+    await Navegador.confirmIdentity(page);
+    await page.waitForURL(`**${path}`);
+}
+
+test('telas de visitante e da abertura de conta', async ({ page }) => {
+    for (const path of ['/', '/login', '/register', '/design-system']) {
+        await visit(page, path);
+    }
+
+    await Navegador.login(page, 'nova@example.com');
+    await page.waitForURL('**/conta/abrir');
+    await audit(page, '/conta/abrir');
+});
+
+test('conta, extrato, comprovante, transferência, saques e parâmetros, com a confirmação e os modais', async ({ page }) => {
+    await enter(page, 'cheia@example.com');
+
+    for (const path of ['/conta', '/extrato', '/parametros']) {
+        await visit(page, path);
+    }
+
+    await follow(page, '/extrato', 'a[href*="/comprovante/"]');
+
+    await page.goto('/transferir');
+    await page.waitForURL('**/user/confirm-password');
+    await audit(page, 'confirmação de identidade');
+    await confirm(page, '/transferir');
+    await visit(page, '/transferir');
+    await page.getByLabel('Conta com dígito').fill('5-1');
+    await page.getByLabel('Valor em reais').pressSequentially('10,00');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByRole('heading', { name: 'Confira antes de enviar' })).toBeVisible();
+    await audit(page, 'conferência da transferência');
+
+    await visit(page, '/withdrawals');
+    await page.getByRole('button', { name: 'Cadastrar Conta' }).first().click();
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Salvar Conta' })).toBeVisible();
+    // O cabeçalho da folha do modal conta como segundo "banner". Regra de boa prática, em componente congelado.
+    await audit(page, 'modal da conta bancária', ['landmark-no-duplicate-banner', 'landmark-unique']);
+});
+
+test('Pix, chaves, cobrança, limites e devolução', async ({ page }) => {
+    await enter(page, 'teo@example.com');
+    await confirm(page, '/pix');
+
+    for (const path of ['/pix', '/pix/receber', '/pix/chaves', '/pix/limites']) {
+        await visit(page, path);
+    }
+
+    await follow(page, '/pix', 'a[href*="/pix/devolver/"]');
+});
+
+test('empréstimos, dívidas e acordos', async ({ page }) => {
+    await enter(page, 'atraso@example.com');
+    await visit(page, '/emprestimos');
+    await follow(page, '/emprestimos', 'a[href*="/emprestimos/"]:not([href*="contratar"])');
+    await confirm(page, '/pix');
+    await visit(page, '/emprestimos/contratar?sistema=price&valor=1000000&parcelas=12');
+
+    await enter(page, 'renegocia@example.com');
+    await visit(page, '/dividas');
+    await follow(page, '/dividas', 'a[href*="/proposta"]');
+
+    for (const email of ['acordo@example.com', 'quebrado@example.com']) {
+        await enter(page, email);
+        await follow(page, '/dividas', 'a[href*="/dividas/acordos/"]');
+    }
+});
+
+test('consórcio: grupos, cota e ata da assembleia', async ({ page }) => {
+    await enter(page, 'consorcio@example.com');
+    await visit(page, '/consorcio');
+    await follow(page, '/consorcio', 'a[href*="/consorcio/grupos/"]');
+    await follow(page, '/consorcio', 'a[href*="/consorcio/cotas/"]');
+
+    await enter(page, 'encerrada@example.com');
+    await page.goto('/consorcio');
+    await follow(page, '/consorcio', 'a[href*="/consorcio/cotas/"]');
+    const group = await page.getByRole('main').locator('a[href*="/consorcio/grupos/"]').first().getAttribute('href');
+    await follow(page, new URL(group!).pathname, 'a[href*="/assembleias/"]');
+});
+
+test('nenhuma tela com conta aberta ficou sem conferência', () => {
+    const routes = JSON.parse(execFileSync('php', ['artisan', 'route:list', '--json'], { encoding: 'utf8' })) as Route[];
+    const expected = routes
+        .filter((route) => route.middleware.some((middleware) => middleware.endsWith('EnsureAccountIsOpen')))
+        .map((route) => `/${route.uri.replace(/\{\w+\}/g, '{id}')}`);
+
+    expect(expected.length).toBeGreaterThan(20);
+    expect(expected.filter((path) => !seen.has(path))).toEqual([]);
+});

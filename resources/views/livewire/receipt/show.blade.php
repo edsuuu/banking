@@ -10,12 +10,12 @@
             @foreach($to as $party)
                 <x-bank.party label="Para" :name="$party['name']" :detail="$party['detail']" :amount="$party['amount']" />
             @endforeach
-            <div class="grid grid-cols-2 gap-4 border-t border-rule pt-3">
-                <div><dt class="text-sm text-ink-soft">Data contábil</dt><dd class="figure font-semibold">{{ $businessDate }}</dd></div>
-                <div><dt class="text-sm text-ink-soft">Registrado em</dt><dd class="figure font-semibold">{{ $registeredAt }}</dd></div>
-            </div>
+        </dl>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-rule pt-3">
+            <div><dt class="text-sm text-ink-soft">Data contábil</dt><dd class="figure font-semibold">{{ $businessDate }}</dd></div>
+            <div><dt class="text-sm text-ink-soft">Registrado em</dt><dd class="figure font-semibold">{{ $registeredAt }}</dd></div>
             @if($reversedIdentifier)
-                <div class="mt-3 border-t border-rule pt-3"><dt class="text-sm text-ink-soft">Desfaz o lançamento</dt><dd class="figure font-semibold">{{ $reversedIdentifier }}</dd></div>
+                <div class="col-span-2 border-t border-rule pt-3"><dt class="text-sm text-ink-soft">Desfaz o lançamento</dt><dd class="figure font-semibold">{{ $reversedIdentifier }}</dd></div>
             @endif
         </dl>
         @includeIf("banking.receipts.{$transaction->kind}")

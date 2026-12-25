@@ -138,14 +138,16 @@ class AccountForm extends Component
             return;
         }
 
-        BankAccount::query()
-            ->where('business_id', $user->business->id)
-            ->update(['is_active' => false]);
+        // Antes de desativar as próprias: o id de outra pessoa responde 404 sem mudar nada.
+        $selected = BankAccount::query()->where('business_id', $user->business->id)->findOrFail($accountId);
 
-        BankAccount::query()
-            ->where('id', $accountId)
-            ->where('business_id', $user->business->id)
-            ->update(['is_active' => true]);
+        DB::transaction(function () use ($user, $selected): void {
+            BankAccount::query()
+                ->where('business_id', $user->business->id)
+                ->update(['is_active' => false]);
+
+            BankAccount::query()->whereKey($selected->id)->update(['is_active' => true]);
+        });
 
         $this->dispatch('account-updated');
         $this->dispatch('closeModal');
@@ -160,9 +162,9 @@ class AccountForm extends Component
         }
 
         BankAccount::query()
-            ->where('id', $accountId)
             ->where('business_id', $user->business->id)
             ->where('is_active', false)
+            ->findOrFail($accountId)
             ->delete();
 
         $this->loadData();

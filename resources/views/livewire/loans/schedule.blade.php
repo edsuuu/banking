@@ -20,7 +20,7 @@
                         @isset($row['status'])
                             <x-bank.badge :tone="$row['tone']">{{ $row['status'] }}</x-bank.badge>
                             @if($row['receiptUrl'])
-                                <a wire:navigate href="{{ $row['receiptUrl'] }}" class="font-semibold text-action underline underline-offset-3" aria-label="Comprovante da parcela {{ $row['number'] }}">em {{ $row['paidOn'] }}</a>
+                                <a wire:navigate href="{{ $row['receiptUrl'] }}" class="font-semibold text-action underline underline-offset-3" aria-label="em {{ $row['paidOn'] }}, comprovante da parcela {{ $row['number'] }}">em {{ $row['paidOn'] }}</a>
                             @elseif($row['paidOn'])
                                 <span class="text-ink-soft">em {{ $row['paidOn'] }}</span>
                             @endif

@@ -10,6 +10,7 @@ use App\Domain\Loans\InstallmentStatus;
 use App\Domain\Loans\LateCharges;
 use App\Domain\Loans\LoanQuote;
 use App\Domain\Money;
+use App\Exceptions\Ledger\IdempotencyConflictException;
 use App\Exceptions\Loans\LoanException;
 use App\Exceptions\Wallet\WalletException;
 use App\Models\LedgerTransaction;
@@ -51,8 +52,17 @@ final readonly class LoanService
 
         $quote = $this->simulator->simulate($system, $principalCents, $installments);
 
-        return DB::transaction(function () use ($wallet, $quote, $key): Loan {
-            $transaction = $this->ledger->post("loan-contract:{$wallet->id}:{$key}", 'loan_disbursement', (new Posting)
+        $ledgerKey = "loan-contract:{$wallet->id}:{$key}";
+
+        return DB::transaction(function () use ($wallet, $quote, $ledgerKey): Loan {
+            // O IOF muda com o dia: o pedido repetido é reconhecido pelo que a pessoa escolheu, não pelos valores.
+            $sent = $this->alreadyContracted($ledgerKey, $quote);
+
+            if (! is_null($sent)) {
+                return $sent;
+            }
+
+            $transaction = $this->ledger->post($ledgerKey, 'loan_disbursement', (new Posting)
                 ->debit('loans_receivable', $quote->principalCents, 'Empréstimo contratado')
                 ->credit("customer:{$wallet->id}", $quote->netCents(), 'Empréstimo contratado, já sem o IOF')
                 ->credit('iof_payable', $quote->iofCents(), 'IOF do empréstimo'), [
@@ -148,6 +158,26 @@ final readonly class LoanService
     public function isForPerson(Wallet $wallet): bool
     {
         return ! $wallet->business->isCompany();
+    }
+
+    /**
+     * @throws IdempotencyConflictException
+     */
+    private function alreadyContracted(string $ledgerKey, LoanQuote $quote): ?Loan
+    {
+        $loan = Loan::query()->withCount('installments')
+            ->whereIn('ledger_transaction_id', LedgerTransaction::query()->where('idempotency_key', $ledgerKey)->select('id'))
+            ->first();
+
+        if (is_null($loan)) {
+            return null;
+        }
+
+        if ([$loan->system, $loan->principal_cents, (int) $loan->getAttribute('installments_count')] !== [$quote->system, $quote->principalCents, count($quote->installments)]) {
+            throw new IdempotencyConflictException($ledgerKey);
+        }
+
+        return $loan;
     }
 
     /**

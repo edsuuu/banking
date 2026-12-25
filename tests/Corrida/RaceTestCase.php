@@ -10,6 +10,7 @@ use Symfony\Component\Process\InputStream;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\WithLedgerAccounts;
 use Tests\TestCase;
+use Throwable;
 
 /**
  * Corrida com processos de verdade. Em SQLite cada teste usa um arquivo em pasta temporária própria;
@@ -29,9 +30,23 @@ abstract class RaceTestCase extends TestCase
 
         if (DB::getDriverName() === 'sqlite') {
             $this->folder = trim((new Process(['mktemp', '-d', '/tmp/banking-XXXXXX']))->mustRun()->getOutput());
-            touch($this->databaseFile());
             config(['database.connections.sqlite.database' => $this->databaseFile()]);
-            DB::purge();
+        }
+
+        $this->freshDatabase();
+    }
+
+    /**
+     * Banco zerado. No SQLite o arquivo sai junto com o diário: o migrate:fresh sozinho só esvazia o arquivo, e o
+     * diário velho aplicado por cima corrompe o banco.
+     */
+    protected function freshDatabase(): void
+    {
+        DB::purge();
+
+        if (! is_null($this->folder)) {
+            $this->deleteDatabaseFiles();
+            touch($this->databaseFile());
         }
 
         $this->artisan('migrate:fresh')->run();
@@ -42,10 +57,7 @@ abstract class RaceTestCase extends TestCase
         DB::purge();
 
         if (! is_null($this->folder)) {
-            foreach (['', '-wal', '-shm'] as $suffix) {
-                @unlink($this->databaseFile().$suffix);
-            }
-
+            $this->deleteDatabaseFiles();
             rmdir($this->folder);
         }
 
@@ -62,6 +74,28 @@ abstract class RaceTestCase extends TestCase
      * @throws JsonException
      */
     protected function race(string $scenario, int $processes, array $arguments): array
+    {
+        $workers = $this->start($scenario, $processes, $arguments);
+
+        try {
+            return array_map($this->readResult(...), $workers);
+        } finally {
+            foreach ($workers as $worker) {
+                $worker->stop(0);
+            }
+        }
+    }
+
+    /**
+     * Como race(), mas devolve os processos ainda rodando: quem chama encerra cada um.
+     *
+     * @param  class-string<Scenario>  $scenario
+     * @param  array<string, mixed>  $arguments
+     * @return list<Process>
+     *
+     * @throws JsonException
+     */
+    protected function start(string $scenario, int $processes, array $arguments): array
     {
         $gate = [];
         $workers = [];
@@ -96,13 +130,15 @@ abstract class RaceTestCase extends TestCase
                     $worker->isRunning();
                 }
             }
-
-            return array_map($this->readResult(...), $workers);
-        } finally {
+        } catch (Throwable $exception) {
             foreach ($workers as $worker) {
                 $worker->stop(0);
             }
+
+            throw $exception;
         }
+
+        return $workers;
     }
 
     /**
@@ -137,7 +173,7 @@ abstract class RaceTestCase extends TestCase
      *
      * @throws JsonException
      */
-    private function readResult(Process $worker): array
+    protected function readResult(Process $worker): array
     {
         $exitCode = $worker->wait();
         $result = explode("pronto\n", $worker->getOutput(), 2)[1];
@@ -147,6 +183,13 @@ abstract class RaceTestCase extends TestCase
         }
 
         return json_decode($result, true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    private function deleteDatabaseFiles(): void
+    {
+        foreach (['', '-wal', '-shm'] as $suffix) {
+            @unlink($this->databaseFile().$suffix);
+        }
     }
 
     private function databaseFile(): string

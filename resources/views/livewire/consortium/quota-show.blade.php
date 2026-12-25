@@ -145,7 +145,7 @@
                                         @if($row['byBid'])
                                             <span class="text-ink-soft">quitada pelo lance em {{ $row['paidOn'] }}</span>
                                         @elseif($row['receiptUrl'])
-                                            <a wire:navigate href="{{ $row['receiptUrl'] }}" class="font-semibold text-action underline underline-offset-3" aria-label="Comprovante da parcela {{ $row['number'] }}">em {{ $row['paidOn'] }}</a>
+                                            <a wire:navigate href="{{ $row['receiptUrl'] }}" class="font-semibold text-action underline underline-offset-3" aria-label="em {{ $row['paidOn'] }}, comprovante da parcela {{ $row['number'] }}">em {{ $row['paidOn'] }}</a>
                                         @endif
                                     </span>
                                 </td>
