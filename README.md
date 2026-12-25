@@ -37,7 +37,7 @@ php artisan serve
 
 1. Abra `http://127.0.0.1:4500` e crie um cadastro. Um CPF de exemplo que passa na conferência é `529.982.247-25`.
 2. Abra a conta e faça um depósito pelo simulador, na própria tela da conta.
-3. Mande um Pix para `rafael@vizinho.example.com`, que é o banco de fora, também simulado.
+3. Mande um Pix para `rafael@vizinho.example.com`, que é o banco de fora, também simulado. Antes de tirar dinheiro ele pede sua senha de novo.
 4. Contrate um empréstimo, gaste o dinheiro e avance os dias no simulador para ver a parcela atrasar.
 
 Com o `db:seed` você também entra como `joao@example.com`, `ana@example.com` ou `bruno@example.com`, com a senha `password`.
