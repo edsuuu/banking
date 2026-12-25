@@ -1,5 +1,5 @@
 #!/bin/sh
-# Servidor do teste de navegador em 127.0.0.1:4502, com banco novo a cada execução.
+# Servidor do teste de navegador em 127.0.0.1:4502, com banco novo a cada execução, e a página de site/ em 127.0.0.1:4505.
 set -eu
 cd "$(dirname "$0")/../.."
 
@@ -7,9 +7,11 @@ cd "$(dirname "$0")/../.."
 
 folder=$(mktemp -d /tmp/banking-XXXXXX)
 server=
+site=
 
 cleanup() {
     [ -z "$server" ] || kill "$server" 2>/dev/null || true
+    [ -z "$site" ] || kill "$site" 2>/dev/null || true
     rm -r "$folder"
 }
 trap cleanup EXIT
@@ -33,6 +35,8 @@ for file in database/seeders/Demo/*.php; do
     php artisan db:seed --force --quiet --class="Database\\Seeders\\Demo\\$(basename "$file" .php)"
 done
 
+php -q -S 127.0.0.1:4505 -t site &
+site=$!
 (cd public && exec php -q -S 127.0.0.1:4502 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) &
 server=$!
 wait "$server"
