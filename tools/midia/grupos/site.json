@@ -1,0 +1,4 @@
+[
+    { "nome": "dobra", "dobra": true, "passos": [["ir", "http://127.0.0.1:4505/"]] },
+    { "nome": "pagina", "passos": [["ir", "http://127.0.0.1:4505/"]] }
+]

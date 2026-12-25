@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FinPay, um banco para estudar por dentro</title>
+    <meta name="description" content="Conta, extrato, transferência, Pix, empréstimo, acordo de dívida e consórcio em Laravel e Livewire, com livro-caixa de partida dobrada. Sistema de estudo.">
+    <meta name="theme-color" content="#f6f1e7">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="estilo.css">
+    <script src="folha.js" defer></script>
+</head>
+<body>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+    <header class="topo">
+        <div class="largura">
+            <a class="marca" href="#conteudo"><img src="favicon.svg" alt="" width="32" height="32">FinPay</a>
+            <nav aria-label="Principal">
+                <a href="#video">Vídeo</a>
+                <a href="#rodar">Rodar</a>
+                <a href="https://github.com/edsuuu/banking">Código</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+        <div class="largura dobra">
+            <div>
+                <h1>Um banco para estudar por dentro</h1>
+                <p>Conta, Pix, empréstimo, acordo de dívida e consórcio, em Laravel e Livewire. Cada centavo fica num livro-caixa de partida dobrada.</p>
+                <p>Este extrato saiu do sistema rodando. Abra um lançamento e veja de onde o dinheiro veio e para onde foi.</p>
+                <div class="acoes">
+                    <a class="botao cheio" href="#rodar">Rodar no seu computador</a>
+                    <a class="botao" href="https://github.com/edsuuu/banking">Ver o código</a>
+                </div>
+                <p class="estudo">Sistema de estudo: não liga ao Pix real nem ao Banco Central. Pessoas e valores são inventados.</p>
+            </div>
+
+            <section class="folha" aria-labelledby="titulo-extrato">
+                <header>
+                    <div>
+                        <h2 id="titulo-extrato">Extrato de Lia Monteiro</h2>
+                        <p>01/09/2026 a 24/11/2026</p>
+                    </div>
+                    <button class="botao" type="button" hidden>Repetir</button>
+                </header>
+                <div class="colunas" aria-hidden="true"><span>Data</span><span>Histórico</span><span>Débito</span><span>Crédito</span><span>Saldo</span></div>
+                <ol>
+<!-- lancamentos -->
+            <li>
+                <details name="lancamento" data-saldo="320000">
+                    <summary><time datetime="2026-09-01">01/09/2026</time><span class="historico">Salário</span><span class="valor entra"><span class="oculto">Crédito: </span>+ 3.200,00</span><span class="saldo"><span class="oculto">Saldo: </span>3.200,00</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="entra">+ 3.200,00</dd></div><div><dt>Fora do banco (simulação)</dt><dd class="sai">− 3.200,00</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+            <li>
+                <details name="lancamento" data-saldo="311360">
+                    <summary><time datetime="2026-09-03">03/09/2026</time><span class="historico">Pix enviado para Padaria Boa Massa</span><span class="valor sai"><span class="oculto">Débito: </span>− 86,40</span><span class="saldo"><span class="oculto">Saldo: </span>3.113,60</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="sai">− 86,40</dd></div><div><dt>Fora do banco (simulação)</dt><dd class="entra">+ 86,40</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+            <li>
+                <details name="lancamento" data-saldo="605114">
+                    <summary><time datetime="2026-09-05">05/09/2026</time><span class="historico">Empréstimo contratado, já sem o IOF</span><span class="valor entra"><span class="oculto">Crédito: </span>+ 2.937,54</span><span class="saldo"><span class="oculto">Saldo: </span>6.051,14</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="entra">+ 2.937,54</dd></div><div><dt>IOF a recolher</dt><dd class="entra">+ 62,46</dd></div><div><dt>Empréstimos a receber</dt><dd class="sai">− 3.000,00</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+            <li>
+                <details name="lancamento" data-saldo="15114">
+                    <summary><time datetime="2026-09-05">05/09/2026</time><span class="historico">Transferência para Aluguel Aurora</span><span class="valor sai"><span class="oculto">Débito: </span>− 5.900,00</span><span class="saldo"><span class="oculto">Saldo: </span>151,14</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="sai">− 5.900,00</dd></div><div><dt>Conta de Aluguel Aurora</dt><dd class="entra">+ 5.900,00</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+            <li>
+                <details name="lancamento" data-saldo="195114">
+                    <summary><time datetime="2026-10-19">19/10/2026</time><span class="historico">Projeto de tradução</span><span class="valor entra"><span class="oculto">Crédito: </span>+ 1.800,00</span><span class="saldo"><span class="oculto">Saldo: </span>1.951,14</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="entra">+ 1.800,00</dd></div><div><dt>Fora do banco (simulação)</dt><dd class="sai">− 1.800,00</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+            <li>
+                <details name="lancamento" data-saldo="164416" open>
+                    <summary><time datetime="2026-10-19">19/10/2026</time><span class="historico">Parcela 1 do empréstimo EMP-000001</span><span class="valor sai"><span class="oculto">Débito: </span>− 306,98</span><span class="saldo"><span class="oculto">Saldo: </span>1.644,16</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="sai">− 306,98</dd></div><div><dt>Empréstimos a receber</dt><dd class="entra">+ 212,59</dd></div><div><dt>Juros</dt><dd class="entra">+ 87,00</dd></div><div><dt>Multa e mora</dt><dd class="entra">+ 7,39</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+            <li>
+                <details name="lancamento" data-saldo="10416">
+                    <summary><time datetime="2026-10-19">19/10/2026</time><span class="historico">Pix enviado para Rafael Moura</span><span class="valor sai"><span class="oculto">Débito: </span>− 1.540,00</span><span class="saldo"><span class="oculto">Saldo: </span>104,16</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="sai">− 1.540,00</dd></div><div><dt>Fora do banco (simulação)</dt><dd class="entra">+ 1.540,00</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+            <li>
+                <details name="lancamento" data-saldo="960416">
+                    <summary><time datetime="2026-11-16">16/11/2026</time><span class="historico">Venda do carro</span><span class="valor entra"><span class="oculto">Crédito: </span>+ 9.500,00</span><span class="saldo"><span class="oculto">Saldo: </span>9.604,16</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="entra">+ 9.500,00</dd></div><div><dt>Fora do banco (simulação)</dt><dd class="sai">− 9.500,00</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+            <li>
+                <details name="lancamento" data-saldo="930315">
+                    <summary><time datetime="2026-11-16">16/11/2026</time><span class="historico">Acordo ACO-000001, à vista</span><span class="valor sai"><span class="oculto">Débito: </span>− 301,01</span><span class="saldo"><span class="oculto">Saldo: </span>9.303,15</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="sai">− 301,01</dd></div><div><dt>Acordos a receber</dt><dd class="entra">+ 301,01</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+            <li>
+                <details name="lancamento" data-saldo="812315">
+                    <summary><time datetime="2026-11-16">16/11/2026</time><span class="historico">Parcela 1 da cota 24, Reforma</span><span class="valor sai"><span class="oculto">Débito: </span>− 1.180,00</span><span class="saldo"><span class="oculto">Saldo: </span>8.123,15</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="sai">− 1.180,00</dd></div><div><dt>Taxa de administração</dt><dd class="entra">+ 150,00</dd></div><div><dt>Fundo comum do consórcio</dt><dd class="entra">+ 1.000,00</dd></div><div><dt>Fundo de reserva do consórcio</dt><dd class="entra">+ 30,00</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+            <li>
+                <details name="lancamento" data-saldo="104315">
+                    <summary><time datetime="2026-11-16">16/11/2026</time><span class="historico">Lance da cota 24, Reforma</span><span class="valor sai"><span class="oculto">Débito: </span>− 7.080,00</span><span class="saldo"><span class="oculto">Saldo: </span>1.043,15</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="sai">− 7.080,00</dd></div><div><dt>Valor retido de Lia Monteiro</dt><dd class="entra">+ 7.080,00</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+            <li>
+                <details name="lancamento" data-saldo="1304315">
+                    <summary><time datetime="2026-11-24">24/11/2026</time><span class="historico">Carta de crédito da cota 24, Reforma</span><span class="valor entra"><span class="oculto">Crédito: </span>+ 12.000,00</span><span class="saldo"><span class="oculto">Saldo: </span>13.043,15</span></summary>
+                    <dl class="partidas"><div><dt>Conta de Lia Monteiro</dt><dd class="entra">+ 12.000,00</dd></div><div><dt>Fundo comum do consórcio</dt><dd class="sai">− 12.000,00</dd></div><div class="soma"><dt>Soma das partidas</dt><dd>0,00</dd></div></dl>
+                </details>
+            </li>
+<!-- /lancamentos -->
+                </ol>
+                <dl class="fechamento"><dt>Saldo final</dt><dd id="saldo">R$ 13.043,15</dd></dl>
+            </section>
+        </div>
+
+        <section class="capa" id="video" aria-labelledby="titulo-video">
+            <div class="largura">
+                <div>
+                    <h2 id="titulo-video">Do primeiro depósito à carta de crédito</h2>
+                    <p>Em um minuto e meio: Bia abre a conta, manda um Pix, pega um empréstimo e atrasa a parcela. Depois faz um acordo, entra num consórcio e dá o lance que vence a assembleia.</p>
+                    <p>Os dias passam pelo simulador, que faz o papel do mundo de fora. O vídeo não tem som.</p>
+                </div>
+                <video controls preload="metadata" playsinline poster="assets/jornada.jpg" width="1440" height="900" aria-label="Gravação do sistema: da abertura da conta à assembleia do consórcio">
+                    <source src="assets/jornada.mp4" type="video/mp4">
+                    <a href="assets/jornada.mp4">Baixar o vídeo</a>
+                </video>
+            </div>
+        </section>
+
+        <div class="largura livro">
+            <section aria-labelledby="titulo-pix">
+                <div class="margem"><div>
+                    <h2 id="titulo-pix">Pix</h2>
+                    <p>Chaves, copia e cola com QR, limite de dia e de noite, e devolução ligada ao Pix original.</p>
+                    <p>O banco de fora também é simulado.</p>
+                </div></div>
+                <div class="corpo par">
+                    <figure>
+                        <img src="assets/pix-qr.png" width="704" height="1208" loading="lazy" alt="Cobrança de R$&nbsp;42,50 com QR code e o código copia e cola embaixo.">
+                        <figcaption>O código segue o manual do BR Code, com CRC conferido na leitura.</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="assets/pix-comprovante.png" width="1152" height="1970" loading="lazy" alt="Comprovante de devolução de Pix de R$&nbsp;30,00, com o identificador da devolução e o do Pix original de R$&nbsp;180,00.">
+                        <figcaption>Devolução parcial, com o caminho de volta para o Pix que a gerou.</figcaption>
+                    </figure>
+                </div>
+            </section>
+
+            <section aria-labelledby="titulo-emprestimo">
+                <div class="margem"><div>
+                    <h2 id="titulo-emprestimo">Empréstimo</h2>
+                    <p>Price e SAC lado a lado, com IOF e custo efetivo total antes de contratar.</p>
+                    <p>A parcela sai do saldo no vencimento. Sem saldo, ela atrasa e ganha multa e juros por dia.</p>
+                </div></div>
+                <div class="corpo">
+                    <figure>
+                        <picture>
+                            <source media="(width >= 48rem)" srcset="assets/emprestimo.png" width="2192" height="1228">
+                            <img src="assets/emprestimo-celular.png" width="686" height="1236" loading="lazy" alt="Simulação de R$&nbsp;10.000,00 em 12 parcelas. Na Price, a primeira parcela é de R$&nbsp;998,63 e os juros somam R$&nbsp;1.983,61. Na SAC, a primeira é de R$&nbsp;1.123,33 e os juros somam R$&nbsp;1.885,00.">
+                        </picture>
+                    </figure>
+                </div>
+            </section>
+
+            <section aria-labelledby="titulo-acordo">
+                <div class="margem"><div>
+                    <h2 id="titulo-acordo">Acordo de dívida</h2>
+                    <p>À vista, com desconto maior, ou entrada mais parcelas. O desconto sai só da multa e da mora.</p>
+                    <p>Se o acordo quebra, o desconto é desfeito e o que foi pago abate a dívida original.</p>
+                </div></div>
+                <div class="corpo">
+                    <figure>
+                        <picture>
+                            <source media="(width >= 48rem)" srcset="assets/acordo.png" width="2192" height="1120">
+                            <img src="assets/acordo-celular.png" width="686" height="2222" loading="lazy" alt="Duas propostas para a mesma dívida: à vista por R$&nbsp;1.207,43, ou entrada de R$&nbsp;122,10 mais seis parcelas, somando R$&nbsp;1.259,48.">
+                        </picture>
+                    </figure>
+                </div>
+            </section>
+
+            <section aria-labelledby="titulo-consorcio">
+                <div class="margem"><div>
+                    <h2 id="titulo-consorcio">Consórcio</h2>
+                    <p>Grupo, cota, lance e assembleia todo mês, por sorteio e por lance, até o encerramento e o rateio da reserva.</p>
+                    <p>A ata publica a semente. Com ela, qualquer pessoa refaz o sorteio no terminal.</p>
+                </div></div>
+                <div class="corpo">
+                    <figure>
+                        <picture>
+                            <source media="(width >= 48rem)" srcset="assets/sorteio.png" width="2192" height="710">
+                            <img src="assets/sorteio-celular.png" width="686" height="1306" loading="lazy" alt="Ordem sorteada das cotas na assembleia 5, com as contempladas em azul cheio, a semente do sorteio e o comando para refazer a conta.">
+                        </picture>
+                    </figure>
+                </div>
+            </section>
+
+            <section aria-labelledby="titulo-corrida">
+                <div class="margem"><div>
+                    <h2 id="titulo-corrida">Todo mundo ao mesmo tempo</h2>
+                    <p>Os testes abrem processos de verdade e soltam todos juntos no mesmo saldo.</p>
+                </div></div>
+                <div class="corpo">
+                    <table class="contagem">
+                        <thead><tr><th scope="col">Disputa</th><th scope="col">Passam</th></tr></thead>
+                        <tbody>
+                            <tr><td>40 processos atrás dos últimos R$&nbsp;100,00</td><td>1</td></tr>
+                            <tr><td>40 Pix de R$&nbsp;100,00 com limite de R$&nbsp;500,00</td><td>5</td></tr>
+                            <tr><td>40 envios da mesma operação, com a mesma chave</td><td>1</td></tr>
+                            <tr><td>20 pagamentos da mesma parcela</td><td>1</td></tr>
+                        </tbody>
+                    </table>
+                    <p class="nota">No fim, <code>php artisan bank:audit</code> confere que a soma de todas as contas é zero e que nenhum cliente ficou negativo.</p>
+                </div>
+            </section>
+
+            <section id="rodar" aria-labelledby="titulo-rodar">
+                <div class="margem"><div>
+                    <h2 id="titulo-rodar">Rodar no seu computador</h2>
+                    <p>Precisa de PHP 8.4, Composer 2 e Node 24. O banco de dados é um arquivo SQLite.</p>
+                </div></div>
+                <div class="corpo">
+                    <ol class="passos">
+                        <li>Baixe e instale.
+<pre tabindex="0" aria-label="Comandos para instalar"><code>git clone https://github.com/edsuuu/banking.git
+cd banking
+composer setup</code></pre></li>
+                        <li>Ponha as pessoas de exemplo, se quiser, e suba.
+<pre tabindex="0" aria-label="Comandos para subir"><code>php artisan db:seed
+php artisan serve</code></pre></li>
+                        <li>Abra <code>http://127.0.0.1:4500</code>, crie sua conta e faça um depósito pelo simulador.</li>
+                    </ol>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="largura rodape">
+        <strong>Sistema de estudo: não liga ao Pix real nem ao Banco Central.</strong>
+        <ul>
+            <li><a href="https://github.com/edsuuu/banking#limites-conhecidos">Limites conhecidos</a></li>
+            <li><a href="https://github.com/edsuuu/banking/blob/main/CONTRIBUTING.md">Contribuir</a></li>
+            <li><a href="assets/extrato.json">O extrato em JSON</a></li>
+            <li><a href="https://github.com/edsuuu/banking/blob/main/LICENSE">Licença MIT</a></li>
+        </ul>
+    </footer>
+</body>
+</html>
