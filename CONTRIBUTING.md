@@ -27,6 +27,8 @@ npm run build && npm run e2e
 sh tools/conferir-publicacao.sh
 ```
 
+O `conferir-publicacao.sh` procura segredo, caminho da máquina e e-mail de verdade nos arquivos, nas linhas acrescentadas e no texto das mensagens de commit. O seu nome e e-mail de autor no Git não reprovam, mas ficam públicos: se não quiser isso, use o endereço `noreply` da sua conta no GitHub.
+
 `vendor/bin/pint` corrige o formato. Se mexeu em trava, migration ou consulta, rode também `composer corrida:pg`. Mudança de comportamento leva teste. Mudança de tela leva print em 375, 768 e 1440 px, só com pessoas inventadas.
 
 Commits curtos, um assunto cada: `tipo: descrição` (`feat`, `fix`, `docs`, `test`, `style`).

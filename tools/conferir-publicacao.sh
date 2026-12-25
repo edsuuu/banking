@@ -1,7 +1,13 @@
 #!/bin/sh
 # Confere se o repositório pode ir a público: arquivos que não podem faltar, YAML, links e nenhum vazamento
 # em arquivo ou em commit que ainda não está na main. Não altera nada.
+# Com --dono confere também o nome do dono e o e-mail de autor dos commits: é o que o dono roda antes do push.
+# Sem ele o autor fica de fora, porque quem contribui assina o commit com o próprio nome e e-mail.
 set -eu
+case ${1:-} in
+    '' | --dono) mode=${1:-} ;;
+    *) echo 'uso: sh tools/conferir-publicacao.sh [--dono]' >&2; exit 2 ;;
+esac
 cd "$(dirname "$0")/.."
 
 # Em arquivo e não em variável: depois de um pipe, o sh roda a função em outro processo e a contagem se perde.
@@ -45,11 +51,13 @@ secret_pattern='-----BEGIN [A-Z ]*PRIV''ATE KEY|AK''IA[0-9A-Z]{16}|gh[opsu]_[A-Z
 # APP_KEY com valor: base64 em qualquer sintaxe, NOME=valor, ou "NOME": "valor".
 key_pattern="APP_K""EY.{0,20}base64:[A-Za-z0-9+/]|APP_K""EY=[\"']?[A-Za-z0-9+/]{2,}([^A-Za-z0-9+/:]|\$)|APP_K""EY[\"']?[[:space:]]*(:|=>)[[:space:]]*[\"']?[A-Za-z0-9+/]{16}"
 mail_pattern='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
-mail_allowed='^seu@email\.com\.br$|@([a-z0-9-]+\.)*example\.(com|org|net)(\.br)?$|@users\.noreply\.github\.com$'
+mail_allowed='^seu@email\.com\.br$|@([a-z0-9-]+\.)*example\.(com|org|net)(\.br)?$|@users\.noreply\.github\.com$|^noreply@github\.com$'
 
-# O nome do dono vem do próprio Mac, para não ficar escrito aqui. Fora dele esta conferência não roda.
+# O nome do dono vem do próprio Mac, para não ficar escrito aqui.
 owner_pattern=
-if full_name=$(id -F 2>/dev/null) && [ -n "$full_name" ]; then
+if [ -z "$mode" ]; then
+    echo 'aviso: sem --dono, o nome do dono e o autor dos commits não são conferidos'
+elif full_name=$(id -F 2>/dev/null) && [ -n "$full_name" ]; then
     owner_pattern="$(id -un)|$full_name|$(echo "$full_name" | cut -d' ' -f1)"
 else
     echo 'aviso: fora do Mac do dono, o nome dele não é conferido'
@@ -108,7 +116,11 @@ else
     base=origin/main
 fi
 if [ -n "$(git rev-list "$base..HEAD" 2>/dev/null || true)" ]; then
-    git log "$base..HEAD" --format='%an %ae %cn %ce%n%B' | scan 'autor ou mensagem de commit'
+    if [ -n "$mode" ]; then
+        git log "$base..HEAD" --format='%an %ae %cn %ce' | scan 'autor de commit'
+    fi
+    # Coautor e assinatura também são identidade de quem contribui.
+    git log "$base..HEAD" --format=%B | LC_ALL=C grep -aivE '^(co-authored-by|signed-off-by): ' | scan 'mensagem de commit'
     added="$folder/added"
     git log "$base..HEAD" -p --format= -- . ':!*.lock' ':!*package-lock.json' ':!*-OFL.txt' | grep -a '^+' > "$added" || true
     scan 'linha acrescentada por um commit' < "$added"

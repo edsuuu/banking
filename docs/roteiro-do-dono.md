@@ -4,7 +4,7 @@ O que só você pode fazer, na ordem. Nada daqui foi executado.
 
 ## 1. Antes do push
 
-1. Rode `sh tools/conferir-publicacao.sh`. Ele confere os arquivos e os commits que ainda não estão na `main`.
+1. Rode `sh tools/conferir-publicacao.sh --dono`. Ele confere os arquivos e os commits que ainda não estão na `main`. O `--dono` inclui o seu nome e o e-mail de autor dos commits, que o CI não confere.
 2. Veja se incomoda o e-mail nos commits que já estão na `main`: `git log main --format='%ae' | sort | uniq -c`. Há um endereço pessoal em commits antigos. Tirar exige reescrever o histórico, e isso não foi feito.
 3. A `APP_KEY` que estava no `.env.example` continua no histórico. Rode `php artisan key:generate` em qualquer ambiente que a tenha usado.
 
