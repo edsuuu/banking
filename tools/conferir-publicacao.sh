@@ -4,10 +4,12 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-failures=0
+# Em arquivo e não em variável: depois de um pipe, o sh roda a função em outro processo e a contagem se perde.
+folder=$(mktemp -d /tmp/banking-XXXXXX)
+trap 'rm -r "$folder"' EXIT
+trap 'exit 130' INT TERM
 fail() {
-    echo "REPROVADO: $1" >&2
-    failures=$((failures + 1))
+    echo "REPROVADO: $1" | tee -a "$folder/failures" >&2
 }
 
 for file in README.md README.en.md LICENSE NOTICE CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md \
@@ -107,8 +109,7 @@ else
 fi
 if [ -n "$(git rev-list "$base..HEAD" 2>/dev/null || true)" ]; then
     git log "$base..HEAD" --format='%an %ae %cn %ce%n%B' | scan 'autor ou mensagem de commit'
-    added=$(mktemp)
-    trap 'rm -f "$added"' EXIT
+    added="$folder/added"
     git log "$base..HEAD" -p --format= -- . ':!*.lock' ':!*package-lock.json' ':!*-OFL.txt' | grep -a '^+' > "$added" || true
     scan 'linha acrescentada por um commit' < "$added"
     if [ -n "$owner_pattern" ]; then
@@ -117,5 +118,5 @@ if [ -n "$(git rev-list "$base..HEAD" 2>/dev/null || true)" ]; then
     fi
 fi
 
-[ "$failures" -eq 0 ] || exit 1
+[ ! -s "$folder/failures" ] || exit 1
 echo "Aprovado: $(files | wc -l | tr -d ' ') arquivos e $(git rev-list --count "$base..HEAD" 2>/dev/null || echo 0) commits conferidos."
