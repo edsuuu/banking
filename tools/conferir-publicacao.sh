@@ -68,8 +68,11 @@ files() {
     git ls-files --cached --others --exclude-standard
 }
 
-# Um grep só separa os arquivos suspeitos; cada um deles passa pela conferência completa.
-suspects=$(files | tr '\n' '\0' | LC_ALL=C xargs -0 grep -alE "$path_pattern|$secret_pattern|$key_pattern|$mail_pattern" 2>/dev/null || true)
+# Uma passada só separa os suspeitos, e cada um deles passa pela conferência completa. Em imagem e vídeo procura só o caminho.
+suspects=$(
+    files | tr '\n' '\0' | LC_ALL=C xargs -0 grep -IlE "$path_pattern|$secret_pattern|$key_pattern|$mail_pattern" 2>/dev/null || true
+    files | grep -E '\.(png|jpg|mp4|woff2|ico)$' | tr '\n' '\0' | LC_ALL=C xargs -0 grep -alE "$path_pattern" 2>/dev/null || true
+)
 IFS='
 '
 for file in $suspects; do
