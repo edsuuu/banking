@@ -1,0 +1,28 @@
+name: Erro
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: Não cole dados de pessoas reais. Falha de segurança não vai em issue, veja o SECURITY.md.
+    - type: textarea
+      attributes:
+          label: O que você fez
+          description: Passos para repetir
+      validations:
+          required: true
+    - type: textarea
+      attributes:
+          label: O que aconteceu e o que você esperava
+      validations:
+          required: true
+    - type: input
+      attributes:
+          label: Onde
+          description: Sistema operacional, versão do PHP, banco de dados e navegador
+      validations:
+          required: true
+    - type: textarea
+      attributes:
+          label: Log e prints
+          description: Se tem a ver com dinheiro, cole a saída de php artisan bank:audit

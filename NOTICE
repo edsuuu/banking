@@ -1,0 +1,35 @@
+Componentes de terceiros que vão junto com este projeto ou que ele usa. Cada um mantém a sua licença.
+As versões exatas estão em composer.lock, package-lock.json e tools/pg/package-lock.json.
+
+Arquivos de terceiros guardados no repositório
+
+- Fonte Fraunces, (c) The Fraunces Project Authors, SIL Open Font License 1.1.
+  Cópia em site/fonts/fraunces.woff2; licença em site/fonts/fraunces-OFL.txt.
+- Fonte Plus Jakarta Sans, (c) The Plus Jakarta Sans Project Authors, SIL Open Font License 1.1.
+  Cópia em site/fonts/plus-jakarta-sans.woff2; licença em site/fonts/plus-jakarta-sans-OFL.txt.
+- Fonte IBM Plex Mono, (c) IBM Corp., com o nome reservado "Plex", SIL Open Font License 1.1.
+  Cópias em site/fonts/ibm-plex-mono-400.woff2 e ibm-plex-mono-600.woff2; licença em site/fonts/ibm-plex-mono-OFL.txt.
+- Arquivos iniciais do esqueleto do Laravel, (c) Taylor Otwell, MIT.
+
+Usados pelas telas e instalados pelo npm
+
+- @fontsource-variable/fraunces, @fontsource-variable/plus-jakarta-sans, @fontsource/ibm-plex-mono: OFL-1.1
+- @material-symbols/font-400 (ícones Material Symbols, (c) Google): Apache-2.0
+- tailwindcss, vite, laravel-vite-plugin, axios: MIT
+
+Pacotes PHP usados em produção, instalados pelo Composer
+
+- laravel/framework, laravel/fortify, laravel/socialite, laravel/tinker: MIT
+- livewire/livewire (inclui o Alpine.js), wire-elements/modal: MIT
+- laravellegends/pt-br-validator, jenssegers/agent, opcodesio/log-viewer: MIT
+- league/flysystem-aws-s3-v3: MIT
+
+As dependências indiretas usam MIT, BSD ou Apache-2.0. Os pacotes da Nette, oferecidos sob BSD-3-Clause ou GPL,
+são usados sob a BSD-3-Clause.
+
+Só em desenvolvimento e teste
+
+- phpunit/phpunit, mockery/mockery: BSD-3-Clause
+- fakerphp/faker, larastan/larastan, laravel/pail, laravel/pint, laravel/sail, nunomaduro/collision, concurrently: MIT
+- @playwright/test: Apache-2.0
+- embedded-postgres: MIT; o PostgreSQL que ele baixa segue a PostgreSQL License

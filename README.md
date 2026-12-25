@@ -1,59 +1,113 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# banking
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Um banco para estudar por dentro. Tem conta, extrato, transferência, saque, Pix, empréstimo, acordo de dívida e consórcio, em Laravel e Livewire. Na tela ele se chama FinPay.
 
-## About Laravel
+Todo dinheiro passa por um livro-caixa de partida dobrada: cada operação soma zero, saldo de cliente nunca fica negativo e um lançamento gravado nunca muda.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+> **Sistema de estudo.** Não liga ao Pix real, ao Banco Central nem a banco nenhum. Pessoas, documentos e valores são inventados. Não use com dinheiro de verdade.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+[English](README.en.md)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+![Tela do extrato, com débito, crédito e saldo em colunas](docs/evidencias/design/base/extrato-1440.png)
 
-## Learning Laravel
+O vídeo da jornada, da abertura da conta à assembleia do consórcio, está em [`site/assets/jornada.mp4`](site/assets/jornada.mp4).
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Instalar
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Precisa de:
 
-## Laravel Sponsors
+- PHP 8.4 com `bcmath`, `pdo_sqlite`, `curl`, `dom`, `mbstring`, `intl` e `zip`
+- Composer 2
+- Node 24
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+git clone https://github.com/edsuuu/banking.git
+cd banking
+composer setup
+```
 
-### Premium Partners
+O `composer setup` instala as dependências, cria o `.env` com uma chave nova, monta o banco SQLite em `database/database.sqlite` e gera o CSS. Depois disso não precisa mais de internet.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## Usar
 
-## Contributing
+```bash
+php artisan db:seed   # opcional: pessoas e grupos de consórcio de exemplo
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+1. Abra `http://127.0.0.1:4500` e crie um cadastro. Um CPF de exemplo que passa na conferência é `529.982.247-25`.
+2. Abra a conta e faça um depósito pelo simulador, na própria tela da conta.
+3. Mande um Pix para `rafael@vizinho.example.com`, que é o banco de fora, também simulado.
+4. Contrate um empréstimo, gaste o dinheiro e avance os dias no simulador para ver a parcela atrasar.
 
-## Code of Conduct
+Com o `db:seed` você também entra como `joao@example.com`, `ana@example.com` ou `bruno@example.com`, com a senha `password`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Comando | O que faz |
+|---|---|
+| `php artisan bank:audit` | Confere o livro-caixa inteiro: soma zero, saldo igual ao extrato, ninguém negativo |
+| `php artisan bank:run-day` | Fecha os dias pendentes: cobra parcela, quebra acordo vencido, faz assembleia. Repetir não repete efeito |
+| `composer check` | Estilo, análise estática e testes |
+| `composer corrida` | Processos de verdade disputando o mesmo saldo, em SQLite |
+| `composer corrida:pg` | O mesmo em PostgreSQL 18, que o comando baixa para `tools/pg`, sobe e desliga |
+| `npm run e2e` | Teste de navegador, com o Chrome instalado |
 
-## Security Vulnerabilities
+O simulador é ligado por `BANKING_SIMULATOR` no `.env`. Ele cria dinheiro de mentira: desligue em qualquer lugar que outras pessoas acessem.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Onde foi testado
 
-## License
+| Banco | O que rodou | Onde |
+|---|---|---|
+| SQLite 3 | Unidade, funcionalidade, corrida e navegador | macOS |
+| PostgreSQL 18 | Funcionalidade e corrida | macOS |
+| MySQL 8.4 | **Nada ainda.** O CI está escrito para rodar funcionalidade e corrida nele, e ainda não rodou nenhuma vez | |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Com MySQL e log binário ligado, criar os gatilhos do livro-caixa pede um usuário com `SUPER` ou `log_bin_trust_function_creators=1`.
+
+## Limites conhecidos
+
+**Geral**
+
+- Nada sai para fora: sem SPI, DICT, TED, boleto ou cartão. A exceção é a busca de CEP, que pergunta à BrasilAPI e à ViaCEP e pode falhar sem travar o cadastro.
+- Quem tinha saldo na carteira antiga (`wallet_transactions`) começa do zero. O saldo não é importado.
+- Uma conta por titular. Não há conta conjunta nem encerramento.
+- Não há painel de operador. O papel do banco é do simulador e da rotina do dia.
+- Não há CSP estrita: as telas usam expressões Alpine na marcação.
+- O login pelo Google não foi testado com credenciais reais.
+- Só tema claro.
+
+**Pix**
+
+- Só QR estático. Sem QR dinâmico, agendamento, Pix automático, saque, troco ou MED.
+- E-mail e celular viram chave sem provar a posse por código. Não há portabilidade nem reivindicação de chave.
+
+**Empréstimo e acordo**
+
+- Sem quitação nem amortização antecipada, garantia ou análise de crédito. O limite pré-aprovado é fixo.
+- Só pessoa física contrata.
+- Num acordo, um banco de verdade cobraria IOF complementar. Aqui a tela avisa e não cobra.
+- Parcela de acordo em atraso não ganha multa: dentro da tolerância é paga pelo valor, e depois dela o acordo quebra.
+
+**Consórcio**
+
+- Parcela atrasada não ganha multa nem juros, e a cota contemplada que para de pagar não é cobrada.
+- Lance só em parcelas inteiras: sem lance embutido, fixo ou de valor livre.
+- O crédito não é reajustado, e a carta cai na conta em vez de pagar um bem.
+- Quem é excluído só recebe no encerramento. Não há transferência nem cancelamento de cota.
+
+**Ferramentas**
+
+- Gravar os vídeos de `tools/midia` pede `ffmpeg`. Para usar o sistema, não.
+- Não foi testado em Windows nem em Linux.
+
+As taxas e regras usadas, com a fonte e a data de cada uma, aparecem na tela Parâmetros.
+
+## Por dentro
+
+- [`docs/arquitetura.md`](docs/arquitetura.md): o livro-caixa, os fluxos e as decisões
+- [`docs/decisoes.md`](docs/decisoes.md): o que mudou no caminho e por quê
+- [`docs/primeiras-tarefas.md`](docs/primeiras-tarefas.md): por onde começar a contribuir
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) e [`SECURITY.md`](SECURITY.md)
+
+## Licença
+
+[MIT](LICENSE). Fontes e ícones de terceiros estão em [`NOTICE`](NOTICE).
