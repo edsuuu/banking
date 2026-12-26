@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Concerns;
 
+use App\Domain\Blocks\BlockStatus;
 use App\Domain\Cards\InvoiceItemKind;
 use App\Domain\Cards\InvoiceStatus;
 use App\Domain\Cards\PurchaseStatus;
 use App\Domain\Consortium\BidStatus;
 use App\Domain\Debts\AgreementStatus;
+use App\Domain\Fraud\ReviewStatus;
 use App\Domain\Loans\InstallmentStatus;
+use App\Domain\Pix\MedStatus;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -39,6 +42,8 @@ trait WithBankInvariants
         $this->assertRefundsMatch();
         $this->assertReceivablesMatch();
         $this->assertCardsMatch();
+        $this->assertReviewsMatch();
+        $this->assertContestsMatch();
 
         foreach (DB::table('consortium_groups')->whereNotNull('closed_on')->pluck('id') as $groupId) {
             $this->assertSame(0, $this->balanceOfAccount("consortium_fund:{$groupId}"), "o fundo comum do grupo encerrado {$groupId} sobrou");
@@ -109,6 +114,34 @@ trait WithBankInvariants
                 $this->assertLessThanOrEqual((int) $purchase->amount_cents, $refunded, "compra {$purchase->id}: estornou mais do que custou");
                 $this->assertSame($isCaptured ? $purchase->amount_cents - $refunded : 0, $billed, "compra {$purchase->id}: as linhas não somam o que ela custa");
             }
+        }
+    }
+
+    /**
+     * Só a que espera tem valor separado, e só a aprovada virou lançamento, com a chave do pedido.
+     */
+    private function assertReviewsMatch(): void
+    {
+        foreach (DB::table('fraud_reviews')->get() as $review) {
+            $hold = DB::table('wallet_holds')->where('id', $review->wallet_hold_id)->first();
+            $posted = DB::table('ledger_transactions')->where('idempotency_key', $review->request_key)->value('id');
+
+            $this->assertSame($review->status === ReviewStatus::Denied->value, is_null($hold), "análise {$review->id}: só a recusada não separa valor");
+            $this->assertSame($review->status === ReviewStatus::Pending->value, $hold?->status === 'active', "análise {$review->id}: a retenção não segue o estado");
+            $this->assertSame((int) $review->amount_cents, (int) ($hold->amount_cents ?? $review->amount_cents), "análise {$review->id}: separou outro valor");
+            $this->assertSame($review->status === ReviewStatus::Approved->value ? $review->result_transaction_id : null, $posted, "análise {$review->id}: o lançamento não é o do pedido");
+        }
+    }
+
+    private function assertContestsMatch(): void
+    {
+        foreach (DB::table('pix_med_cases')->get() as $case) {
+            $block = DB::table('account_blocks')->where('id', $case->account_block_id)->sole();
+            $refund = DB::table('pix_refunds')->where('id', $case->pix_refund_id)->first();
+
+            $this->assertSame($case->status === MedStatus::Analysing->value, $block->status === BlockStatus::Active->value, "contestação {$case->id}: o bloqueio não segue o estado");
+            $this->assertSame((int) $case->refunded_cents, (int) $refund?->amount_cents, "contestação {$case->id}: devolveu outro valor");
+            $this->assertLessThanOrEqual((int) $case->requested_cents, (int) $case->refunded_cents, "contestação {$case->id}: devolveu mais do que foi pedido");
         }
     }
 

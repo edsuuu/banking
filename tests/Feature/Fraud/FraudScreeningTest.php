@@ -29,7 +29,9 @@ use App\Services\Cards\CardService;
 use App\Services\Pix\PixLimitService;
 use App\Services\Wallet\WalletService;
 use Closure;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\ReadsLogs;
 
 final class FraudScreeningTest extends FraudTestCase
@@ -162,6 +164,23 @@ final class FraudScreeningTest extends FraudTestCase
 
         $this->expectException(IdempotencyConflictException::class);
         $this->transfer(250001);
+    }
+
+    /**
+     * Sem isto, dois pedidos sem chave virariam uma análise só.
+     */
+    #[TestWith([''])]
+    #[TestWith([' '])]
+    public function test_an_empty_key_is_refused_before_the_screening(string $key): void
+    {
+        $before = $this->snapshot();
+
+        try {
+            $this->transfer(250000, $key);
+            $this->fail('A chave vazia deveria ser recusada.');
+        } catch (InvalidArgumentException) {
+            $this->assertSame($before, $this->snapshot());
+        }
     }
 
     public function test_a_pix_whose_key_changed_hands_while_it_waited_still_answers_that_it_is_held(): void

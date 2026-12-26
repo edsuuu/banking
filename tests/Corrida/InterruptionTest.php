@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Tests\Corrida;
 
 use App\Domain\Cards\PurchaseStatus;
+use App\Domain\Pix\MedSituation;
+use App\Domain\Pix\PixKey;
+use App\Domain\Pix\PixOrigin;
+use App\Exceptions\Fraud\OperationHeldException;
 use App\Models\Card;
 use App\Models\CardInvoice;
 use App\Models\CardPurchase;
@@ -12,9 +16,13 @@ use App\Models\ConsortiumGroup;
 use App\Models\ConsortiumInstallment;
 use App\Models\ConsortiumQuota;
 use App\Models\DebtAgreement;
+use App\Models\FraudReview;
 use App\Models\Loan;
 use App\Models\LoanInstallment;
+use App\Models\PixKeyRegistration;
+use App\Models\PixMedCase;
 use App\Models\PixPayment;
+use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawalRequest;
 use App\Services\Bank\BusinessDate;
@@ -25,6 +33,7 @@ use App\Services\Consortium\ConsortiumService;
 use App\Services\Debts\AgreementService;
 use App\Services\Debts\AgreementSimulator;
 use App\Services\Pix\PixDirectoryService;
+use App\Services\Pix\PixMedService;
 use App\Services\Pix\PixPaymentService;
 use App\Services\Wallet\WalletService;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +42,7 @@ use RuntimeException;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Tests\Concerns\WithBankInvariants;
 use Tests\Concerns\WithDatabaseSnapshot;
+use Tests\Concerns\WithOperators;
 use Tests\Corrida\Scenarios\Mixed\KillMidway;
 use Tests\Corrida\Scenarios\Mixed\MixedTraffic;
 
@@ -44,12 +54,14 @@ final class InterruptionTest extends RaceTestCase
     use WithBankInvariants;
     use WithBankWorld;
     use WithDatabaseSnapshot;
+    use WithOperators;
 
     private const array OPERATIONS = [
         'abrir conta', 'depósito', 'transferência', 'Pix interno', 'Pix para fora', 'Pix de fora', 'devolução',
         'pedir saque', 'liquidar saque', 'cancelar saque', 'recusar saque', 'contratar empréstimo', 'pagar empréstimo',
         'aceitar acordo', 'pagar acordo', 'entrar no consórcio', 'pagar consórcio', 'lance', 'cancelar lance', 'assembleia',
         'pedir cartão', 'comprar no cartão', 'confirmar compra', 'cancelar compra', 'estornar compra', 'pagar fatura', 'receber crédito', 'bloquear cartão',
+        'segurar envio', 'aprovar análise', 'rejeitar análise', 'contestar Pix', 'aceitar contestação',
     ];
 
     #[DataProvider('operations')]
@@ -166,6 +178,8 @@ final class InterruptionTest extends RaceTestCase
         $wallets = $this->bankWorld();
         $agreement = $this->proposal($wallets);
         app(AgreementService::class)->accept($agreement);
+        $this->heldTransfer($wallets);
+        $this->contestedPix($wallets);
         app(BusinessDate::class)->advance(45);
 
         return $wallets;
@@ -189,6 +203,8 @@ final class InterruptionTest extends RaceTestCase
             'faturas' => $count('card_invoices', 'status'),
             'compras' => $count('card_purchases', 'status'),
             'linhas de fatura' => $count('card_invoice_items', 'kind'),
+            'análises' => $count('fraud_reviews', 'status'),
+            'contestações' => $count('pix_med_cases', 'status'),
             'limite em uso' => (int) DB::table('cards')->sum('used_cents'),
             'dia' => (string) DB::table('bank_settings')->value('last_run_date'),
         ];
@@ -235,8 +251,49 @@ final class InterruptionTest extends RaceTestCase
             'estornar compra' => $this->purchaseOf($wallets[0], PurchaseStatus::Captured)->id,
             'pagar fatura' => $this->closedInvoice($wallets[0])->id,
             'receber crédito' => $this->cardInCredit($wallets[0])->id,
+            'aprovar análise', 'rejeitar análise' => $this->heldTransfer($wallets)->id,
+            'contestar Pix' => $this->paidPix($wallets)->id,
+            'aceitar contestação' => $this->contestedPix($wallets)->id,
             default => 0,
         };
+    }
+
+    /**
+     * @param  list<int>  $wallets
+     */
+    private function heldTransfer(array $wallets): FraudReview
+    {
+        $this->operator();
+        config(['fraud.screening' => true, 'fraud.hold_at' => 0]);
+
+        try {
+            app(WalletService::class)->transfer($this->walletById($wallets[0]), $this->walletById($wallets[1]), 1000, 'segurada', $this->recentConfirmation());
+        } catch (OperationHeldException) {
+            config(['fraud.screening' => false]);
+        }
+
+        return FraudReview::query()->sole();
+    }
+
+    /**
+     * @param  list<int>  $wallets
+     */
+    private function paidPix(array $wallets): PixPayment
+    {
+        $key = PixKey::fromStored(PixKeyRegistration::query()->where('wallet_id', $wallets[1])->oldest('id')->firstOrFail()->key);
+
+        return app(PixPaymentService::class)->send($this->walletById($wallets[0]), $key, app(PixDirectoryService::class)->find($key)?->registrationId, 5000, PixOrigin::Key, 'golpe', $this->recentConfirmation());
+    }
+
+    /**
+     * @param  list<int>  $wallets
+     */
+    private function contestedPix(array $wallets): PixMedCase
+    {
+        $this->operator();
+        $payer = $this->walletById($wallets[0]);
+
+        return app(PixMedService::class)->open($payer, $this->paidPix($wallets), MedSituation::Scam, '', User::query()->where('business_id', $payer->business_id)->sole());
     }
 
     /**

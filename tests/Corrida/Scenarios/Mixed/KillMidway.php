@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Corrida\Scenarios\Mixed;
 
+use App\Domain\Access\UserRole;
 use App\Domain\Loans\AmortizationSystem;
+use App\Domain\Pix\MedSituation;
 use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixOrigin;
+use App\Exceptions\Fraud\OperationHeldException;
 use App\Models\Card;
 use App\Models\CardInvoice;
 use App\Models\CardPurchase;
@@ -15,7 +18,9 @@ use App\Models\ConsortiumGroup;
 use App\Models\ConsortiumInstallment;
 use App\Models\ConsortiumQuota;
 use App\Models\DebtAgreement;
+use App\Models\FraudReview;
 use App\Models\LoanInstallment;
+use App\Models\PixMedCase;
 use App\Models\PixPayment;
 use App\Models\User;
 use App\Models\Wallet;
@@ -31,8 +36,10 @@ use App\Services\Consortium\AssemblyService;
 use App\Services\Consortium\BidService;
 use App\Services\Consortium\ConsortiumService;
 use App\Services\Debts\AgreementService;
+use App\Services\Fraud\FraudReviewService;
 use App\Services\Loans\LoanService;
 use App\Services\Pix\PixDirectoryService;
+use App\Services\Pix\PixMedService;
 use App\Services\Pix\PixPaymentService;
 use App\Services\Pix\PixRefundService;
 use App\Services\Wallet\WalletService;
@@ -106,9 +113,39 @@ final class KillMidway implements Scenario
             'pagar fatura' => app(CardInvoiceService::class)->pay(CardInvoice::query()->findOrFail($targetId), $confirmation),
             'receber crédito' => app(CardInvoiceService::class)->receiveCredit(Card::query()->findOrFail($targetId), 'morte'),
             'bloquear cartão' => app(CardService::class)->block(Card::query()->findOrFail($targetId), User::query()->firstOrFail()),
+            'segurar envio' => $this->holdTransfer($wallet, Wallet::query()->findOrFail($otherId), $confirmation),
+            'aprovar análise' => app(FraudReviewService::class)->approve(FraudReview::query()->findOrFail($targetId), 'Titular confirmou o envio', $this->operator(), $confirmation),
+            'rejeitar análise' => app(FraudReviewService::class)->reject(FraudReview::query()->findOrFail($targetId), 'Titular não reconhece', $this->operator(), $confirmation),
+            'contestar Pix' => $this->contest(PixPayment::query()->findOrFail($targetId)),
+            'aceitar contestação' => app(PixMedService::class)->accept(PixMedCase::query()->findOrFail($targetId), 'Golpe confirmado', $this->operator(), $confirmation),
             'rotina do dia' => Artisan::call('bank:run-day') === 0 ?: throw new RuntimeException(Artisan::output()),
             default => throw new RuntimeException("Operação desconhecida: {$operation}."),
         };
+    }
+
+    private function operator(): User
+    {
+        return User::query()->where('role', UserRole::Operator)->firstOrFail();
+    }
+
+    private function holdTransfer(Wallet $from, Wallet $to, RecentConfirmation $confirmation): void
+    {
+        config(['fraud.screening' => true, 'fraud.hold_at' => 0]);
+
+        try {
+            app(WalletService::class)->transfer($from, $to, 1000, 'morte', $confirmation);
+        } catch (OperationHeldException) {
+            return;
+        }
+
+        throw new RuntimeException('A transferência deveria ficar em conferência.');
+    }
+
+    private function contest(PixPayment $payment): void
+    {
+        $payer = Wallet::query()->findOrFail($payment->payer_wallet_id);
+
+        app(PixMedService::class)->open($payer, $payment, MedSituation::Scam, '', User::query()->where('business_id', $payer->business_id)->sole());
     }
 
     private function pix(Wallet $wallet, PixKey $key, RecentConfirmation $confirmation): void
