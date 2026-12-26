@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -135,13 +136,14 @@ return [
             'replace_placeholders' => true,
         ],
 
-        'banking' => [
+        ...array_map(fn (string $channel): array => [
             'driver' => 'daily',
-            'path' => storage_path('logs/banking.log'),
+            'path' => storage_path("logs/{$channel}.log"),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
-            'replace_placeholders' => true,
-        ],
+            'formatter' => JsonFormatter::class,
+            'formatter_with' => ['includeStacktraces' => true],
+        ], ['banking' => 'banking', 'cards' => 'cards', 'fraud' => 'fraud', 'operator' => 'operator', 'audit' => 'audit']),
 
     ],
 

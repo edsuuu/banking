@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\LedgerTransaction;
+use App\Services\Audit\AuditTrail;
 use App\Services\Ledger\LedgerAudit;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use JsonException;
 
 final class BankAudit extends Command
 {
@@ -15,15 +17,28 @@ final class BankAudit extends Command
 
     protected $signature = 'bank:audit';
 
-    protected $description = 'Confere o livro-caixa: nada criado, nada sumido, nenhum cliente negativo';
+    protected $description = 'Confere o livro-caixa e a trilha de auditoria: nada criado, nada sumido, nada alterado';
 
-    public function handle(LedgerAudit $audit): int
+    /**
+     * @throws JsonException
+     */
+    public function handle(LedgerAudit $audit, AuditTrail $trail): int
     {
-        $violations = $audit->violations();
+        $ledgerViolations = $audit->violations();
+        $check = $trail->check();
+
+        if (empty($ledgerViolations)) {
+            $this->info(LedgerTransaction::query()->count().' lançamentos conferidos. O livro-caixa fecha.');
+        }
+
+        if (empty($check['violations'])) {
+            $this->info("{$check['count']} eventos de auditoria conferidos. A trilha fecha.");
+            $this->line("Último hash da trilha: {$check['last_hash']}");
+        }
+
+        $violations = [...$ledgerViolations, ...$check['violations']];
 
         if (empty($violations)) {
-            $this->info(LedgerTransaction::query()->count().' lançamentos conferidos. O livro-caixa fecha.');
-
             return self::SUCCESS;
         }
 
@@ -34,7 +49,7 @@ final class BankAudit extends Command
         }
 
         $this->line('Violações: '.count($violations).'. Mostrando até '.self::MAX_SHOWN.'.');
-        Log::channel('banking')->error('[ERRO] o livro-caixa não fecha', ['total' => count($violations), 'violations' => $shown]);
+        Log::channel('banking')->error('[ERRO] o livro-caixa ou a trilha de auditoria não fecha', ['total' => count($violations), 'violations' => $shown]);
 
         return self::FAILURE;
     }
