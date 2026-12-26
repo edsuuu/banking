@@ -16,6 +16,9 @@ enum AuditAction: string
     case AccountViewed = 'operator.account_viewed';
     case BlockCreated = 'account.block_created';
     case BlockReleased = 'account.block_released';
+    case CardCreated = 'card.created';
+    case CardBlocked = 'card.blocked';
+    case CardUnblocked = 'card.unblocked';
 
     public function label(): string
     {
@@ -30,6 +33,9 @@ enum AuditAction: string
             self::AccountViewed => 'Conta vista pelo operador',
             self::BlockCreated => 'Conta bloqueada',
             self::BlockReleased => 'Bloqueio encerrado',
+            self::CardCreated => 'Cartão pedido',
+            self::CardBlocked => 'Cartão bloqueado',
+            self::CardUnblocked => 'Cartão desbloqueado',
         };
     }
 }

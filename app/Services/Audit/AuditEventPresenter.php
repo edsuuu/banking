@@ -7,6 +7,7 @@ namespace App\Services\Audit;
 use App\Domain\Access\UserRole;
 use App\Domain\Blocks\BlockStatus;
 use App\Domain\Blocks\BlockType;
+use App\Domain\Cards\CardStatus;
 use App\Domain\Money;
 use App\Models\AuditEvent;
 use App\Models\User;
@@ -24,6 +25,8 @@ final class AuditEventPresenter
         'reason_code' => 'Motivo que a pessoa lê',
         'amount_cents' => 'Valor bloqueado',
         'held_cents' => 'Separado',
+        'last4' => 'Final do cartão',
+        'limit_cents' => 'Limite',
     ];
 
     /**
@@ -70,12 +73,17 @@ final class AuditEventPresenter
                 str_ends_with($field, '_cents') => Money::label((int) $value),
                 $field === 'role' => UserRole::tryFrom((string) $value)?->label() ?? (string) $value,
                 $field === 'type' => BlockType::tryFrom((string) $value)?->label() ?? (string) $value,
-                $field === 'status' => BlockStatus::tryFrom((string) $value)?->label() ?? (string) $value,
+                $field === 'status' => $this->status((string) $value),
                 $field === 'reason_code' => (string) config("blocks.reasons.{$value}", $value),
                 default => (string) $value,
             };
         }
 
         return $lines;
+    }
+
+    private function status(string $value): string
+    {
+        return BlockStatus::tryFrom($value)?->label() ?? CardStatus::tryFrom($value)?->label() ?? $value;
     }
 }
