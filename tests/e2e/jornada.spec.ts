@@ -164,6 +164,6 @@ for (const person of [
         await expect(page.getByRole('heading', { name: 'Extrato', level: 1 })).toBeVisible();
         await photo(page, '12-extrato');
 
-        expect(auditBank()).toContain('O livro-caixa fecha.');
+        expect(auditBank()).toMatch(/[1-9]\d* lançamentos conferidos\. O livro-caixa fecha\./);
     });
 }
