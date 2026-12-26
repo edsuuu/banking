@@ -118,6 +118,17 @@ test('empréstimos, dívidas e acordos', async ({ page }) => {
     }
 });
 
+test('cartão e fatura: sem cartão, em uso, vencida e com crédito', async ({ page }) => {
+    await enter(page, 'vazia@example.com');
+    await visit(page, '/cartao');
+
+    for (const email of ['cartao@example.com', 'faturavencida@example.com', 'creditocartao@example.com']) {
+        await enter(page, email);
+        await visit(page, '/cartao');
+        await follow(page, '/cartao', 'a[href*="/cartao/faturas/"]');
+    }
+});
+
 test('consórcio: grupos, cota e ata da assembleia', async ({ page }) => {
     await enter(page, 'consorcio@example.com');
     await visit(page, '/consorcio');
