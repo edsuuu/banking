@@ -30,4 +30,28 @@ enum BlockType: string
             self::Amount => 'Separa um valor. O resto do saldo continua livre depois que o valor estiver completo.',
         };
     }
+
+    /**
+     * Para a pessoa bloqueada: o que parou.
+     */
+    public function stops(): string
+    {
+        return match ($this) {
+            self::Total => 'Nada sai da conta: nem transferência, Pix, saque, lance ou empréstimo novo, nem pagamento de dívida. Parcela que vencer atrasa e os encargos correm.',
+            self::Outbound => 'Transferência, Pix, saque, lance de consórcio e empréstimo novo.',
+            self::Amount => 'Só o valor separado.',
+        };
+    }
+
+    /**
+     * Para a pessoa bloqueada: o que ela ainda faz.
+     */
+    public function keeps(): string
+    {
+        return match ($this) {
+            self::Total => 'Você recebe normalmente, vê o extrato e pode devolver um Pix recebido.',
+            self::Outbound => 'Você recebe normalmente, paga parcela de empréstimo, acordo e consórcio e pode devolver um Pix recebido.',
+            self::Amount => 'Você usa o resto do saldo como sempre.',
+        };
+    }
 }

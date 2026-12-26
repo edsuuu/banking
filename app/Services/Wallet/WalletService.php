@@ -46,6 +46,14 @@ final readonly class WalletService
         return $this->balanceService->getHeldBalance($wallet);
     }
 
+    /**
+     * @return array{withdrawals: int, bids: int, blocks: int, others: int}
+     */
+    public function getHeldByReason(Wallet $wallet): array
+    {
+        return $this->balanceService->getHeldByReason($wallet);
+    }
+
     public function getTotalBalance(Wallet $wallet): int
     {
         return $this->balanceService->getTotalBalance($wallet);

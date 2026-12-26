@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Wallet\Queries;
 
+use App\Domain\Blocks\BlockStatus;
+use App\Domain\Consortium\BidStatus;
 use App\Domain\Ledger\AccountKind;
+use App\Models\AccountBlock;
+use App\Models\ConsortiumBid;
 use App\Models\LedgerAccount;
 use App\Models\LedgerEntry;
 use App\Models\Wallet;
@@ -12,6 +16,7 @@ use App\Models\WithdrawalRequest;
 use App\Services\Wallet\Contracts\BalanceServiceInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 final class BalanceService implements BalanceServiceInterface
 {
@@ -28,6 +33,25 @@ final class BalanceService implements BalanceServiceInterface
     public function getHeldBalance(Wallet $wallet): int
     {
         return $this->balance($wallet, AccountKind::Held);
+    }
+
+    /**
+     * O que não é de saque, lance nem bloqueio sai pela diferença: a soma das partes é sempre o total retido.
+     *
+     * @return array{withdrawals: int, bids: int, blocks: int, others: int}
+     */
+    public function getHeldByReason(Wallet $wallet): array
+    {
+        $withdrawals = (int) $wallet->withdrawalRequests()->whereNotNull('ledger_transaction_id')->where('status', 'pending')->sum('amount_cents');
+        $bids = (int) ConsortiumBid::query()->where('status', BidStatus::Held)->whereRelation('quota', 'wallet_id', $wallet->id)->sum('amount_cents');
+        $blocks = (int) AccountBlock::query()->where('wallet_id', $wallet->id)->where('status', BlockStatus::Active)->sum(DB::raw('amount_cents - pending_cents'));
+
+        return [
+            'withdrawals' => $withdrawals,
+            'bids' => $bids,
+            'blocks' => $blocks,
+            'others' => $this->getHeldBalance($wallet) - $withdrawals - $bids - $blocks,
+        ];
     }
 
     public function getTotalBalance(Wallet $wallet): int
