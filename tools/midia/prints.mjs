@@ -88,17 +88,18 @@ if (chosen.length === 0) {
     process.exit(1);
 }
 
-const produto = await Produto.open();
+// Um banco para cada grupo: o acordo aceito num deles tiraria a proposta do outro.
+for (const group of chosen) {
+    const produto = await Produto.open();
 
-try {
-    for (const group of chosen) {
+    try {
         await new Prints(produto).group(group);
+    } finally {
+        await produto.close();
     }
-} finally {
-    await produto.close();
-}
 
-if (produto.problems.length > 0) {
-    console.error(produto.problems.join('\n'));
-    process.exitCode = 1;
+    if (produto.problems.length > 0) {
+        console.error(produto.problems.join('\n'));
+        process.exitCode = 1;
+    }
 }
