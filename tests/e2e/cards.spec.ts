@@ -28,7 +28,7 @@ test('pede o cartão, compra em três vezes, a loja confirma e estorna parte, e 
     await expect(page.locator('[data-step-title]')).toContainText('está pronto para usar');
     await expect(page.getByText('Nenhuma compra ainda')).toBeVisible();
 
-    await buy(page, 'Mercado da Vila', '30000', '3');
+    await buy(page, 'Mercado da Vila', '300,00', '3');
     await expect(page.getByText('Compra autorizada: R$ 300,00')).toBeVisible();
     await expect(page.getByTestId('card-available')).toHaveText('R$ 4.700,00');
     await expect(page.getByTestId('open-invoice')).toHaveText('R$ 0,00');
@@ -42,10 +42,10 @@ test('pede o cartão, compra em três vezes, a loja confirma e estorna parte, e 
         await page.getByLabel('Valor do estorno, em reais').pressSequentially(amount);
         await page.getByRole('button', { name: 'Estornar', exact: true }).click();
     };
-    await refund('15000');
+    await refund('150,00');
     await expect(page.getByText('Estorno de R$ 150,00 feito')).toBeVisible();
     await expect(page.getByTestId('card-used')).toHaveText('R$ 150,00');
-    await refund('20000');
+    await refund('200,00');
     await expect(page.getByText('Resta R$ 150,00')).toBeVisible();
 
     await page.getByRole('link', { name: 'Ver linhas' }).click();
@@ -57,14 +57,14 @@ test('pede o cartão, compra em três vezes, a loja confirma e estorna parte, e 
 test('cancela antes de confirmar, bloqueia o cartão, a compra é recusada, e desbloqueia com a senha', async ({ page }) => {
     await openCard(page, 'cartao@example.com');
     const available = await page.getByTestId('card-available').innerText();
-    await buy(page, 'Banca Central', '1000', '1');
+    await buy(page, 'Banca Central', '10,00', '1');
     await page.getByRole('button', { name: 'Cancelar compra em Banca Central' }).click();
     await expect(page.getByText('Compra cancelada. O limite voltou')).toBeVisible();
     await expect(page.getByTestId('card-available')).toHaveText(available);
 
     await page.getByRole('button', { name: 'Bloquear cartão' }).click();
     await expect(page.getByText('Cartão bloqueado. Nenhuma compra nova passa')).toBeVisible();
-    await buy(page, 'Banca Central', '1000', '1');
+    await buy(page, 'Banca Central', '10,00', '1');
     await expect(page.getByText('Compra recusada. Cartão bloqueado')).toBeVisible();
 
     await page.getByRole('button', { name: 'Desbloquear cartão' }).click();
@@ -89,7 +89,7 @@ test('paga a fatura fechada, e o pagamento sai no comprovante e no extrato', asy
 test('fatura vencida barra compra nova, e o crédito do cartão vai para a conta', async ({ page }) => {
     await openCard(page, 'faturavencida@example.com');
     await expect(page.getByText('O cartão não aceita compra nova enquanto ela não for paga')).toBeVisible();
-    await buy(page, 'Banca Central', '1000', '1');
+    await buy(page, 'Banca Central', '10,00', '1');
     await expect(page.getByText('Compra recusada. Fatura vencida')).toBeVisible();
 
     await openCard(page, 'creditocartao@example.com');
