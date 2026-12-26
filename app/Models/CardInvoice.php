@@ -71,11 +71,11 @@ final class CardInvoice extends Model
     }
 
     /**
-     * Como a pessoa chama a fatura: pelo mês em que ela vence.
+     * Como a tela chama a fatura: pelo mês em que fecha, que nunca se repete. O vencimento pode cair duas vezes no mesmo mês.
      */
     public function month(): string
     {
-        return $this->due_on->format('m/Y');
+        return $this->closes_on->format('m/Y');
     }
 
     /**
