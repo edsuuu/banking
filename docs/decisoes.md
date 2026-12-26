@@ -25,7 +25,7 @@ Ficam no banco, sem uso pelo código novo, à espera do dono:
 
 O passo a passo está em `docs/roteiro-do-dono.md`.
 
-1. Push, PR, merge, GitHub Pages e a primeira execução do CI (é ela que prova o MySQL).
+1. Juntar o PR da `work/finish` e ligar o GitHub Pages. O CI já rodou, com MySQL e PostgreSQL (`docs/validacao.md`).
 2. Autorizar apagar o que está na tabela acima.
 3. Conferir se incomoda o e-mail pessoal nos commits antigos da `main`. Tirar pede reescrever o histórico (`docs/roteiro-do-dono.md`). A origem de `lang/pt_BR*`, que era esta pendência, foi resolvida na T8: os textos foram reescritos.
 4. Decidir o nome público: a tela diz FinPay, o repositório é `banking`.

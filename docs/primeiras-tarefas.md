@@ -4,7 +4,7 @@ Tarefas pequenas e independentes, boas para conhecer o projeto. Abra uma issue d
 
 | # | Tarefa | Por onde começar | Pronto quando |
 |---|---|---|---|
-| 1 | Instalar em Linux e em Windows seguindo o README e anotar o que faltou | `README.md` | passos corrigidos e versão do sistema registrada |
+| 1 | Instalar em Windows seguindo o README e anotar o que faltou | `README.md` | passos corrigidos e versão do sistema registrada |
 | 2 | Conferir as telas no Firefox e no Safari e corrigir o que quebrar | `playwright.config.ts`, `resources/css/app.css` | prints em 375 e 1440 px nos dois, sem rolagem horizontal |
 | 3 | Passar um leitor de tela pelo envio de Pix e corrigir o que ele não disser | `resources/views/livewire/pix/` | roteiro do que foi ouvido no PR |
 | 4 | Imprimir o extrato e o comprovante em papel e ajustar quebra de página e margens | `resources/css/app.css` | PDF de um extrato de duas páginas sem linha cortada |

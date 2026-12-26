@@ -24,7 +24,7 @@ Open `http://127.0.0.1:4500`, sign up and use the simulator on the account page 
 
 ## Tested on
 
-SQLite and PostgreSQL 18, on macOS. MySQL 8.4 is covered only by the CI workflow, which has not run yet.
+SQLite and PostgreSQL 18, on macOS and Linux. MySQL 8.4, on Linux. Not tested on Windows.
 
 ## Known limits
 

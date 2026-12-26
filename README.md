@@ -57,9 +57,11 @@ O simulador é ligado por `BANKING_SIMULATOR` no `.env`. Ele cria dinheiro de me
 
 | Banco | O que rodou | Onde |
 |---|---|---|
-| SQLite 3 | Unidade, funcionalidade, corrida e navegador | macOS |
-| PostgreSQL 18 | Funcionalidade e corrida | macOS |
-| MySQL 8.4 | **Nada ainda.** O CI está escrito para rodar funcionalidade e corrida nele, e ainda não rodou nenhuma vez | |
+| SQLite 3 | Unidade, funcionalidade, corrida e navegador | macOS e Linux |
+| PostgreSQL 18 | Funcionalidade e corrida | macOS e Linux |
+| MySQL 8.4 | Funcionalidade e corrida | Linux |
+
+O Linux é o do CI. O que cada critério provou, e o que ficou sem teste, está em [`docs/validacao.md`](docs/validacao.md).
 
 Com MySQL e log binário ligado, criar os gatilhos do livro-caixa pede um usuário com `SUPER` ou `log_bin_trust_function_creators=1`.
 
@@ -97,7 +99,7 @@ Com MySQL e log binário ligado, criar os gatilhos do livro-caixa pede um usuár
 **Ferramentas**
 
 - Gravar os vídeos de `tools/midia` pede `ffmpeg`. Para usar o sistema, não.
-- Não foi testado em Windows nem em Linux.
+- Não foi testado em Windows.
 
 As taxas e regras usadas, com a fonte e a data de cada uma, aparecem na tela Parâmetros.
 

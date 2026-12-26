@@ -1,6 +1,6 @@
 # Roteiro do dono
 
-O que só você pode fazer, na ordem. Nada daqui foi executado.
+O que só você pode fazer, na ordem. Só o passo 2 já começou: o PR está aberto.
 
 ## 1. Antes do push
 
@@ -8,16 +8,13 @@ O que só você pode fazer, na ordem. Nada daqui foi executado.
 2. Veja se incomoda o e-mail nos commits que já estão na `main`: `git log main --format='%ae' | sort | uniq -c`. Há um endereço pessoal em commits antigos. Tirar exige reescrever o histórico, e isso não foi feito.
 3. A `APP_KEY` que estava no `.env.example` continua no histórico. Rode `php artisan key:generate` em qualquer ambiente que a tenha usado.
 
-## 2. Push e pull request
+## 2. Pull request
 
-```bash
-git push -u origin feat/core-banking
-gh pr create --base main --head feat/core-banking
-```
+O PR da branch `work/finish` para a `main` está aberto. Ele já tem tudo o que estava na `feat/core-banking`. Leia, confira o CI verde e junte.
 
-## 3. Primeira execução do CI
+## 3. CI
 
-São três jobs: `sqlite`, `postgresql` e `mysql`. O de MySQL é a primeira vez que o sistema roda nesse banco: se algo falhar, o mais provável é ser ali. Enquanto ele não passar, o README diz que o MySQL não foi testado. Quando passar, corrija a tabela "Onde foi testado".
+São quatro jobs: `sqlite`, `telas`, `postgresql` e `mysql`. O `sqlite` e o `telas` guardam os prints e o vídeo como artefatos da corrida. O resultado está em `docs/validacao.md`.
 
 ## 4. Página
 
