@@ -1,6 +1,6 @@
 # banking
 
-A bank you can take apart to learn from. Accounts, statements, transfers, withdrawals, Pix, loans, debt settlements and consórcio (a Brazilian group-purchase plan), built with Laravel and Livewire. The interface is in Brazilian Portuguese and calls itself FinPay.
+A bank you can take apart to learn from. Accounts, statements, transfers, withdrawals, Pix, loans, debt settlements, a simulated credit card and consórcio (a Brazilian group-purchase plan), built with Laravel and Livewire. The interface is in Brazilian Portuguese and calls itself FinPay.
 
 Every cent goes through a double-entry ledger: each operation sums to zero, a customer balance never goes negative and a written entry never changes.
 

@@ -582,13 +582,13 @@ Fase 1
 - [x] Migrations listadas em `docs/decisoes.md`; decisões em `docs/decisoes/V1.md`
 
 Fase 2
-- [ ] Cartão, compra, confirmação, cancelamento, expiração
-- [ ] Faturas, parcelas, fechamento, pagamento, vencimento
-- [ ] Estorno total e parcial, com fatura aberta, fechada e paga
-- [ ] Crédito parado e recebimento na conta
-- [ ] Bloqueio do cartão pelo cliente
-- [ ] Invariantes do cartão em `WithBankInvariants`; corrida nos três bancos
-- [ ] Prints olhados; decisões em `docs/decisoes/V2.md`
+- [x] Cartão, compra, confirmação, cancelamento, expiração
+- [x] Faturas, parcelas, fechamento, pagamento, vencimento
+- [x] Estorno total e parcial, com fatura aberta, fechada e paga
+- [x] Crédito parado e recebimento na conta
+- [x] Bloqueio do cartão pelo cliente
+- [x] Invariantes do cartão em `WithBankInvariants`; corrida nos três bancos
+- [x] Prints olhados; decisões em `docs/decisoes/V2.md`
 
 Fase 3
 - [ ] Regras, pontos e limiares em `config/fraud.php` e na tela Parâmetros

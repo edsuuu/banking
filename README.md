@@ -1,6 +1,6 @@
 # banking
 
-Um banco para estudar por dentro. Tem conta, extrato, transferência, saque, Pix, empréstimo, acordo de dívida e consórcio, em Laravel e Livewire. Na tela ele se chama FinPay.
+Um banco para estudar por dentro. Tem conta, extrato, transferência, saque, Pix, empréstimo, acordo de dívida, cartão de crédito e consórcio, em Laravel e Livewire. Na tela ele se chama FinPay.
 
 Todo dinheiro passa por um livro-caixa de partida dobrada: cada operação soma zero, saldo de cliente nunca fica negativo e um lançamento gravado nunca muda.
 
@@ -39,6 +39,7 @@ php artisan serve
 2. Abra a conta e faça um depósito pelo simulador, na própria tela da conta.
 3. Mande um Pix para `rafael@vizinho.example.com`, que é o banco de fora, também simulado. Antes de tirar dinheiro ele pede sua senha de novo.
 4. Contrate um empréstimo, gaste o dinheiro e avance os dias no simulador para ver a parcela atrasar.
+5. Peça um cartão, passe uma compra em três vezes pelo simulador e estorne uma parte para ver o que muda nas faturas.
 
 Com o `db:seed` você também entra como `joao@example.com`, `ana@example.com` ou `bruno@example.com`, com a senha `password`. Para ver o lado do banco, em `/operador`, entre como `operadora@example.com`.
 
@@ -72,7 +73,7 @@ Com MySQL e log binário ligado, criar os gatilhos do livro-caixa pede um usuár
 
 **Geral**
 
-- Nada sai para fora: sem SPI, DICT, TED, boleto ou cartão. A exceção é a busca de CEP, que pergunta à BrasilAPI e à ViaCEP e pode falhar sem travar o cadastro.
+- Nada sai para fora: sem SPI, DICT, TED, boleto ou bandeira de cartão. A exceção é a busca de CEP, que pergunta à BrasilAPI e à ViaCEP e pode falhar sem travar o cadastro.
 - Quem tinha saldo na carteira antiga (`wallet_transactions`) começa do zero. O saldo não é importado.
 - Uma conta por titular. Não há conta conjunta nem encerramento.
 - O operador do banco bloqueia e desbloqueia conta e lê a trilha de auditoria. O resto do papel do banco é do simulador e da rotina do dia.
@@ -92,6 +93,11 @@ Com MySQL e log binário ligado, criar os gatilhos do livro-caixa pede um usuár
 - Só pessoa física contrata.
 - Num acordo, um banco de verdade cobraria IOF complementar. Aqui a tela avisa e não cobra.
 - Parcela de acordo em atraso não ganha multa: dentro da tolerância é paga pelo valor, e depois dela o acordo quebra.
+
+**Cartão**
+
+- Crédito simulado, um por conta, só com os 4 dígitos finais. O simulador faz o papel da loja.
+- Só se paga o total da fatura fechada. Sem juros, multa ou rotativo: fatura vencida só para as compras novas.
 
 **Consórcio**
 

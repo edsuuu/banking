@@ -24,6 +24,7 @@ Só acrescentam. Nenhuma coluna que já existia muda.
 | `2026_12_26_000001_add_role_to_users` | `users.role`, com `customer` para quem já existe | Separar quem trabalha no banco de quem tem conta |
 | `2026_12_26_000002_create_audit_trail_tables` | `audit_events`, `audit_head` e os gatilhos que recusam `UPDATE` e `DELETE` | Trilha de auditoria encadeada |
 | `2026_12_26_000003_create_account_blocks_tables` | `account_blocks`, `account_block_holds` | Bloqueio de conta e as retenções de cada um |
+| `2026_12_26_000004_create_cards_tables` | `cards`, `card_purchases`, `card_invoices`, `card_invoice_items`, `card_refunds`, quatro tipos de lançamento e os gatilhos que recusam `UPDATE` e `DELETE` nas linhas de fatura | Cartão de crédito simulado |
 
 ## Onde o pedido do dono vence a `style-edsu`
 

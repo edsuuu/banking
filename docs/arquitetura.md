@@ -65,6 +65,7 @@ app/Domain/            PHP puro, sem framework, sem banco, sem relógio
   Loans/{AmortizationSchedule,IofCalculator,LateCharges,EffectiveCost}
   Consortium/{QuotaPlan,AssemblyDraw,BidRanking}
   Debts/AgreementQuote
+  Cards/InstallmentPlan    parcelas da compra e a ordem em que o estorno as abate
 
 app/Services/          regra com banco; cada operação é uma classe ou um método
   Ledger/{LedgerService,LedgerAudit}     único lugar que escreve no livro-caixa
@@ -72,14 +73,14 @@ app/Services/          regra com banco; cada operação é uma classe ou um mét
   Bank/RecentConfirmation                prova de identidade confirmada há pouco; os serviços de saída exigem
   Accounts/OpenAccount
   Wallet/...                             fachada existente, agora sobre o Ledger
-  Pix/  Loans/  Consortium/  Debts/
+  Pix/  Loans/  Consortium/  Debts/  Cards/
 
-app/Livewire/<Area>/   telas: Account, Statement, Transfer, Pix, Loans, Consortium, Debts, Simulator, Parameters
+app/Livewire/<Area>/   telas: Account, Statement, Transfer, Pix, Loans, Consortium, Debts, Cards, Simulator, Parameters
 app/Livewire/Concerns/MovesMoney   conta do usuário, confirmação recente e trava do simulador (seção 9)
 app/Console/Commands/  bank:audit, bank:run-day
 app/Listeners/         cada fase escuta BusinessDayStarted
 routes/bank/*.php      um arquivo por fase, carregados pelo web.php
-config/{banking,pix,loans,consortium,debts}.php   parâmetros com fonte
+config/{banking,pix,loans,consortium,debts,cards}.php   parâmetros com fonte
 ```
 
 Regra de dependência: `Domain` não conhece nada; `Services` conhecem `Domain` e Eloquent; `Livewire` e `Console` conhecem `Services`. Tela não fala com `LedgerService` direto: fala com o serviço da operação.
@@ -115,6 +116,7 @@ As três tabelas nascem por SQL escrito à mão, com tipos que os três bancos a
 | `discounts_granted` | Descontos de acordo | Sim |
 | `consortium_fund:{group}`, `consortium_reserve:{group}` | Fundo comum e fundo de reserva | Não |
 | `consortium_receivable:{group}` | Adiantamento do banco ao grupo, pela cota contemplada que parou de pagar | Sim |
+| `card_receivable:{card}` | O que a pessoa deve no cartão. Positiva é crédito dela | Sim |
 
 Conta interna nasce por `firstOrCreate` no primeiro uso. As contas do cliente (`customer`, `held`, `pending`) só nascem na abertura da conta: sem elas o `LedgerService` recusa com `AccountNotOpen`, e é isso que impede mover dinheiro de quem não abriu conta, venha o pedido de onde vier. Como tudo é crédito positivo, a soma de todos os saldos é sempre zero: é a conferência mais barata do `bank:audit`.
 
@@ -167,6 +169,7 @@ Só migrations que acrescentam. Nenhuma coluna existente é alterada ou apagada 
 | Renegociação (T5) | `debt_agreements` (valores e validade da proposta, `discount_cents`, tolerância, estado, data e motivo da quebra), `debt_agreement_loan_installment` (parcelas do empréstimo cobertas), `debt_agreement_installments` (`principal_cents`, `interest_cents`) |
 | Consórcio (T6) | `consortium_groups`, `consortium_quotas` (titular, assembleia e forma da contemplação), `consortium_installments` (fundo comum, reserva e taxa em colunas próprias, e se foi paga por saldo ou por lance), `consortium_assemblies` (único `(group_id, number)`, semente e ordem do sorteio), `consortium_bids` |
 | Operação (v2, fase 1) | `users` ganha `role`; `audit_events` e `audit_head`; `account_blocks` e `account_block_holds` |
+| Cartão (v2, fase 2) | `cards` (`last4`, `limit_cents`, `used_cents`), `card_purchases` (estado, motivo da recusa, `returned_cents`), `card_invoices` (única por cartão e número), `card_invoice_items` (uma linha por parcela, estorno, pagamento ou crédito; só acréscimo), `card_refunds` |
 
 Dinheiro sempre em coluna `*_cents` inteira. Taxa sempre inteira, em partes por milhão (`*_ppm`): 2,9% ao mês é 29.000; 0,0082% ao dia é 82. Potência do Price sai do `bcmath`, com arredondamento para o centavo num lugar só.
 
@@ -311,6 +314,7 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 - O banco é a última barreira: `CHECK`, índices únicos e gatilhos valem mesmo se o código errar.
 - **Operador.** O papel é uma coluna de `users`, dada só pelo comando `bank:operator`. Quem não é operador recebe 404 em `/operador/*`, pela rota (`EnsureOperator`) e dentro do componente, a cada pedido (`ActsAsOperator`). Ninguém decide sobre a própria conta, e toda decisão exige motivo e confirmação recente.
 - **Bloqueio de conta.** Conferido dentro de `LedgerService::post`, pelo tipo do lançamento e pelas pernas de débito em `customer:*` (`config/blocks.php`). Tipo novo que não esteja nas listas nasce barrado. A recusa estende `WalletException`, e a rotina do dia segue em frente.
+- **Cartão.** Autorizar só reserva limite: o lançamento entra quando a loja confirma. Toda operação trava a linha do cartão antes de qualquer conta. O `WithBankInvariants` confere, para todo cartão, que o limite em uso é a soma das autorizadas menos o saldo de `card_receivable`, e que as linhas de fatura são o inverso desse saldo. Só existem os 4 dígitos finais.
 - **Trilha de auditoria.** Decisão do banco e mudança de segurança gravam uma linha em `audit_events` na mesma transação, cada uma com o hash da anterior. O banco de dados recusa `UPDATE` e `DELETE`, e o `bank:audit` refaz a corrente. A trava de `audit_head` é sempre a última da transação.
 - **Identificador.** Cada pedido web ganha um `request_id`, devolvido em `X-Request-Id`; cada comando, um `run_id`. Os dois entram em todo log, inclusive no dos jobs que o pedido pôs na fila.
 - Canais de log `banking`, `operator`, `audit`, `cards` e `fraud`, em JSON, um arquivo por dia, mensagem fixa com `[INFO]`, `[WARN]`, `[ERRO]`, sem senha, token ou documento inteiro.
