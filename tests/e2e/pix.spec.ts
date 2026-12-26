@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import type { Browser, Page } from '@playwright/test';
 import { Contraste } from './apoio/contraste';
 import { expect, Navegador, test } from './apoio/navegador';
@@ -148,8 +149,13 @@ test('muda limites, recebe do banco de fora e remove uma chave', async ({ page }
     await checkLayout(page, 'chaves vazias');
 });
 
+/** Lê o desenho com o leitor do Chrome. No Linux ele não existe, e quem lê é o zbarimg (pacote zbar-tools). */
 async function readQrCode(page: Page): Promise<string> {
     const png = await page.getByRole('img', { name: 'QR Code do Pix' }).screenshot();
+
+    if (!(await page.evaluate(() => 'BarcodeDetector' in window))) {
+        return execFileSync('zbarimg', ['--quiet', '--raw', 'png:-'], { input: png, encoding: 'utf8' }).trim();
+    }
 
     return page.evaluate(async (base64) => {
         const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));

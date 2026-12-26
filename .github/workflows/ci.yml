@@ -37,6 +37,8 @@ jobs:
       - run: composer corrida
       - run: php artisan db:seed --force
       - run: php artisan bank:audit
+      # Lê o QR do Pix: o Chrome do Linux não tem o leitor que o do Mac tem.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends zbar-tools
       - run: npm run e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
