@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Corrida;
 
 use App\Models\LedgerAccount;
+use App\Models\Loan;
 use Illuminate\Support\Facades\DB;
 use JsonException;
 use Symfony\Component\Process\InputStream;
@@ -89,7 +90,7 @@ abstract class RaceTestCase extends TestCase
 
     /**
      * Segura a conta de um cliente, solta um processo que precisa dela e confere que ele espera sem segurar nenhuma
-     * outra. Quem espera segurando outra conta se trava com quem a pediu.
+     * outra, nem empréstimo. Quem espera segurando um deles se trava com quem o pediu.
      *
      * @param  class-string<Scenario>  $scenario
      * @param  array<string, mixed>  $arguments
@@ -109,6 +110,7 @@ abstract class RaceTestCase extends TestCase
             sleep(2);
             $this->assertTrue($worker->isRunning());
             LedgerAccount::query()->lock('for update nowait')->get();
+            Loan::query()->lock('for update nowait')->get();
 
             return $worker;
         });
