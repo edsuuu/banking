@@ -29,6 +29,7 @@ trait PresentsInvoices
                 InvoiceStatus::Open, InvoiceStatus::Scheduled => 'info',
             },
             'isOpen' => $invoice->status === InvoiceStatus::Open,
+            'isPaid' => $invoice->status === InvoiceStatus::Paid,
             'isPayable' => $invoice->status->isPayable(),
             'isOverdue' => $invoice->status === InvoiceStatus::Overdue,
         ];

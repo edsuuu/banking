@@ -23,6 +23,7 @@
             <x-bank.button type="submit" variant="sim" class="w-full border-ink" target="authorizePurchase" loading="Passando...">Passar no cartão</x-bank.button>
         </form>
 
+        @if($store['waiting'] !== [] || $store['refundable'] !== [])
         <div class="space-y-8">
             @if($store['waiting'] !== [])
                 <div>
@@ -60,5 +61,6 @@
                 </form>
             @endif
         </div>
+        @endif
     </div>
 </section>

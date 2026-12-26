@@ -50,7 +50,7 @@
                 @error('card') <x-bank.notice tone="error" class="mt-4">{{ $message }}</x-bank.notice> @enderror
                 @if($isBlocked)
                     <x-bank.button wire:click="unblock" class="mt-4 w-full" target="unblock" loading="Desbloqueando...">Desbloquear cartão</x-bank.button>
-                    <p class="mt-2 text-sm text-ink-soft">Compra que a loja já tinha autorizada ainda pode entrar na fatura.</p>
+                    <p class="mt-2 text-sm text-ink-soft">Compra autorizada antes do bloqueio ainda pode entrar na fatura.</p>
                 @else
                     <x-bank.button wire:click="block" variant="danger" class="mt-4 w-full" target="block" loading="Bloqueando...">Bloquear cartão</x-bank.button>
                 @endif

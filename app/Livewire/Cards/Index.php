@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Cards;
 
 use App\Domain\Cards\CardStatus;
+use App\Domain\Cards\InvoiceItemKind;
 use App\Domain\Cards\InvoiceStatus;
 use App\Domain\Cards\PurchaseStatus;
 use App\Domain\Money;
@@ -19,6 +20,7 @@ use App\Services\Cards\CardPurchaseService;
 use App\Services\Cards\CardRefundService;
 use App\Services\Cards\CardService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
@@ -203,15 +205,16 @@ final class Index extends Component
     }
 
     /**
-     * Primeiro o que falta pagar, depois a aberta e as futuras; as pagas no fim, da mais nova para a mais velha.
+     * Primeiro o que falta pagar, depois a aberta e as futuras; as pagas no fim, da mais nova para a mais velha, com o
+     * valor que foi cobrado.
      *
      * @return list<array<string, mixed>>
      */
     private function invoiceRows(Card $card): array
     {
-        return array_values($card->invoices()->withSum('items', 'amount_cents')->get()
+        return array_values($card->invoices()->withSum(['items as billed_cents' => fn (Builder $items) => $items->where('kind', '!=', InvoiceItemKind::Payment)], 'amount_cents')->get()
             ->sortBy(fn (CardInvoice $invoice): int => $invoice->status === InvoiceStatus::Paid ? 1_000_000 - $invoice->number : $invoice->number)
-            ->map(fn (CardInvoice $invoice): array => $this->invoiceRow($invoice, (int) $invoice->getAttribute('items_sum_amount_cents')))
+            ->map(fn (CardInvoice $invoice): array => $this->invoiceRow($invoice, (int) $invoice->getAttribute('billed_cents')))
             ->all());
     }
 
@@ -252,7 +255,7 @@ final class Index extends Component
             'last4' => $card->last4,
             'isBlocked' => $card->status === CardStatus::Blocked,
             'limit' => Money::label($card->limit_cents),
-            'used' => $this->signed($card->used_cents),
+            'used' => Money::label(max(0, $card->used_cents)),
             'available' => Money::label($card->limit_cents - $card->used_cents),
             'usedPercent' => min(100, max(0, intdiv($card->used_cents * 100, max(1, $card->limit_cents)))),
             'credit' => $credit > 0 ? Money::label($credit) : null,

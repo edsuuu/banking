@@ -144,6 +144,9 @@ final class CardScreensTest extends TestCase
         $this->advance(6);
         $screen = Livewire::test(Invoice::class, ['invoice' => $invoice->id])->assertSee('Pagar R$ 100,00')->call('pay')->assertHasNoErrors()->assertSee('Fatura paga')->assertDontSee('Pagar R$ 100,00');
 
+        $screen->assertSee('Falta pagar');
+        $this->screen()->assertSeeInOrder(['Faturas', '01/2027', 'R$ 100,00', 'Paga']);
+
         $transactionId = $this->invoice($card, 1)->paid_transaction_id;
         $screen->assertSee(route('receipt.show', $transactionId));
         $this->get(route('receipt.show', $transactionId))->assertOk()->assertSee('Pagamento da fatura de 01/2027');
@@ -170,7 +173,7 @@ final class CardScreensTest extends TestCase
         app(CardInvoiceService::class)->pay($this->invoice($card, 1), $this->confirmation());
         $this->refundPurchase($purchase, 10000);
 
-        $this->screen()->assertSee('Receber crédito na conta')->call('receiveCredit')->assertHasNoErrors()->assertSee('R$ 100,00 na sua conta')->assertDontSee('Receber crédito na conta');
+        $this->screen()->assertSeeHtml('data-testid="card-used">R$ 0,00<')->assertSee('Receber crédito na conta')->call('receiveCredit')->assertHasNoErrors()->assertSee('R$ 100,00 na sua conta')->assertDontSee('Receber crédito na conta');
         $this->assertSame([500000, 0], [$this->cents($this->marina), $this->receivable($card)]);
     }
 

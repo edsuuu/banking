@@ -42,7 +42,7 @@
                 <div class="flex items-baseline justify-between gap-4 max-md:hidden"><dt class="text-ink-soft">Pagamentos e créditos</dt><dd class="figure font-semibold whitespace-nowrap">{{ $credits }}</dd></div>
                 <div class="flex items-baseline justify-between gap-4"><dt class="text-ink-soft">{{ $invoice['isOpen'] ? 'Fecha em' : 'Fechamento' }}</dt><dd class="figure font-semibold">{{ $invoice['closesOn'] }}</dd></div>
                 <div class="flex items-baseline justify-between gap-4"><dt class="text-ink-soft">Vencimento</dt><dd class="figure font-semibold">{{ $invoice['dueOn'] }}</dd></div>
-                <div class="flex items-baseline justify-between gap-4 border-t border-ink pt-2"><dt class="font-semibold">Total</dt><dd class="figure text-lg font-semibold whitespace-nowrap" data-testid="invoice-total">{{ $invoice['total'] }}</dd></div>
+                <div class="flex items-baseline justify-between gap-4 border-t border-ink pt-2"><dt class="font-semibold">{{ $invoice['isPaid'] ? 'Falta pagar' : 'Total' }}</dt><dd class="figure text-lg font-semibold whitespace-nowrap" data-testid="invoice-total">{{ $invoice['total'] }}</dd></div>
             </dl>
             @error('payment') <x-bank.notice tone="error" class="mt-3">{{ $message }}</x-bank.notice> @enderror
             @if($invoice['isPayable'])
