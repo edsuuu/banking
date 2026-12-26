@@ -141,9 +141,9 @@ class AccountForm extends Component
         // Antes de desativar as próprias: o id de outra pessoa responde 404 sem mudar nada.
         $selected = BankAccount::query()->where('business_id', $user->business->id)->findOrFail($accountId);
 
-        DB::transaction(function () use ($user, $selected): void {
+        DB::transaction(function () use ($selected): void {
             BankAccount::query()
-                ->where('business_id', $user->business->id)
+                ->where('business_id', $selected->business_id)
                 ->update(['is_active' => false]);
 
             BankAccount::query()->whereKey($selected->id)->update(['is_active' => true]);
