@@ -74,6 +74,7 @@ final class CardPurchaseServiceTest extends TestCase
             DeclineReason::CardBlocked => app(CardService::class)->block($this->card, $this->marina),
             DeclineReason::OverdueInvoice => $this->letTheInvoiceExpire(),
             DeclineReason::AccountBlocked => $this->block($this->marina, BlockType::Outbound),
+            DeclineReason::NotAuthorized => config(['fraud.screening' => true, 'fraud.hold_at' => 0]),
         };
         [$used, $posted] = [$this->used($this->card), LedgerTransaction::query()->count()];
 

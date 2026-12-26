@@ -10,6 +10,7 @@ use App\Domain\Cards\InstallmentPlan;
 use App\Domain\Cards\InvoiceItemKind;
 use App\Domain\Cards\InvoiceStatus;
 use App\Domain\Cards\PurchaseStatus;
+use App\Domain\Fraud\FraudOperation;
 use App\Domain\Ledger\Posting;
 use App\Exceptions\Blocks\AccountBlockedException;
 use App\Exceptions\Cards\CardException;
@@ -20,21 +21,31 @@ use App\Models\CardPurchase;
 use App\Models\LedgerAccount;
 use App\Services\Bank\BusinessDate;
 use App\Services\Blocks\BlockGuard;
+use App\Services\Fraud\FraudScreening;
+use App\Services\Fraud\ScreenedOperation;
 use App\Services\Ledger\LedgerService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use JsonException;
 
 final readonly class CardPurchaseService
 {
-    public function __construct(private LedgerService $ledger, private BusinessDate $businessDate, private BlockGuard $blockGuard) {}
+    public function __construct(
+        private LedgerService $ledger,
+        private BusinessDate $businessDate,
+        private BlockGuard $blockGuard,
+        private FraudScreening $screening,
+    ) {}
 
     /**
-     * Só reserva limite: nenhum lançamento. A recusa não é erro, é uma compra gravada como recusada, com o motivo.
+     * Só reserva limite: nenhum lançamento. A recusa não é erro, é uma compra gravada como recusada, com o motivo. A loja
+     * espera a resposta na hora: o que a triagem seguraria numa transferência, aqui é recusado.
      *
      * @throws CardException
      * @throws IdempotencyConflictException
      * @throws InvalidArgumentException
+     * @throws JsonException
      */
     public function authorize(Card $card, string $merchantName, int $cents, int $installments, string $operationKey): CardPurchase
     {
@@ -55,7 +66,10 @@ final readonly class CardPurchaseService
                 return $existing->only(array_keys($data)) === $data ? $existing : throw new IdempotencyConflictException($operationKey);
             }
 
-            $declineReason = $this->declineReason($card) ?? $this->takeLimit($card, $cents);
+            $operation = new ScreenedOperation($card->wallet, FraudOperation::CardPurchase, "card:{$card->id}:{$operationKey}", $cents, ['card_id' => $card->id, ...$data]);
+            $declineReason = $this->declineReason($card);
+            $suspicion = is_null($declineReason) ? $this->screening->suspicion($operation) : null;
+            $declineReason ??= is_null($suspicion) ? $this->takeLimit($card, $cents) : DeclineReason::NotAuthorized;
 
             $purchase = $card->purchases()->create([
                 ...$data,
@@ -65,6 +79,10 @@ final readonly class CardPurchaseService
                 'authorized_on' => $this->businessDate->today(),
             ]);
             $this->log(is_null($declineReason) ? '[INFO] compra no cartão autorizada' : '[WARN] compra no cartão recusada', $purchase);
+
+            if (! is_null($suspicion)) {
+                $this->screening->deny($operation, $suspicion);
+            }
 
             return $purchase;
         }, LedgerService::DEADLOCK_ATTEMPTS);

@@ -10,6 +10,7 @@ enum DeclineReason: string
     case CardBlocked = 'card_blocked';
     case OverdueInvoice = 'overdue_invoice';
     case Limit = 'limit';
+    case NotAuthorized = 'not_authorized';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum DeclineReason: string
             self::CardBlocked => 'Cartão bloqueado',
             self::OverdueInvoice => 'Fatura vencida',
             self::Limit => 'Limite insuficiente',
+            self::NotAuthorized => 'Compra não autorizada',
         };
     }
 }
