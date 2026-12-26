@@ -83,6 +83,6 @@ final class FraudReview extends Model
      */
     public function destination(): ?Wallet
     {
-        return Wallet::query()->whereNotNull('opened_at')->find($this->payload['to_wallet_id'] ?? null);
+        return Wallet::query()->whereNotNull('opened_at')->whereKey($this->payload['to_wallet_id'] ?? null)->first();
     }
 }

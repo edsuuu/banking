@@ -15,9 +15,21 @@
                 @if($block['amount'])
                     <p class="mb-1 text-ink">Valor bloqueado: <b class="figure whitespace-nowrap">{{ $block['amount'] }}</b>. Já separado: <b class="figure whitespace-nowrap">{{ $block['held'] }}</b>.@if($block['pending']) O que entrar completa os <b class="figure whitespace-nowrap">{{ $block['pending'] }}</b> que faltam, e até lá nada sai da conta.@endif</p>
                 @endif
+                @if($block['contest'])
+                    <p class="mb-1 text-ink">É o Pix de <b class="figure whitespace-nowrap">{{ $block['contest']['amount'] }}</b> que <b class="[overflow-wrap:anywhere]">{{ $block['contest']['payer'] }}</b> enviou em <span class="figure">{{ $block['contest']['paidOn'] }}</span>. O banco responde até <b class="figure whitespace-nowrap">{{ $block['contest']['answerBy'] }}</b>. <a wire:navigate href="{{ $block['contest']['receiptUrl'] }}" class="inline-flex min-h-11 items-center font-semibold text-action underline underline-offset-4">Ver este Pix</a></p>
+                @endif
             @endforeach
             <p class="mt-1 text-ink"><b>O que parou:</b> {{ $blockNotice['stops'] }}</p>
             <p class="mt-1 text-ink"><b>O que continua:</b> {{ $blockNotice['keeps'] }}</p>
+        </x-bank.notice>
+    @endif
+
+    @if($reviews !== [])
+        <x-bank.notice tone="warn" class="mt-6 max-w-3xl">
+            @foreach($reviews as $review)
+                <p wire:key="review-{{ $review['id'] }}" class="text-ink"><b>{{ $review['operation'] }} de <span class="figure whitespace-nowrap">{{ $review['amount'] }}</span> em conferência.</b> Resposta até <span class="figure whitespace-nowrap">{{ $review['answerBy'] }}</span>.</p>
+            @endforeach
+            <p class="mt-1 text-ink">O valor está separado do seu saldo. Se não for aprovado, ele volta.</p>
         </x-bank.notice>
     @endif
 
