@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Bank;
 
+use App\Events\BusinessDayOpening;
 use App\Events\BusinessDayStarted;
 use Carbon\CarbonImmutable;
 use Illuminate\Container\Attributes\Scoped;
@@ -54,6 +55,7 @@ final class BusinessDate
         Context::add('business_date', $this->runningDay->toDateString());
 
         try {
+            BusinessDayOpening::dispatch();
             BusinessDayStarted::dispatch($this->runningDay);
             DB::table('bank_settings')
                 ->where('last_run_date', $lastDay->toDateString())

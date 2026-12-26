@@ -28,6 +28,7 @@ final class AuditTrail
      * Sempre o último passo da transação de quem chama: a trava da cabeça põe em fila todos os que gravam, e quem ainda
      * fosse travar uma conta depois dela daria impasse. Se a transação de fora desfaz, o evento some junto.
      *
+     * O motivo é texto de quem decidiu: fica só na trilha, fora do log, e sem documento ou número de cartão inteiro.
      * $before e $after são montados campo a campo, nunca com toArray(): senha, token, documento inteiro e nota interna
      * não entram aqui.
      *
@@ -51,7 +52,7 @@ final class AuditTrail
             'subject_type' => is_null($subject) ? null : Str::snake(class_basename($subject)),
             'subject_id' => $subject?->getKey(),
             'wallet_id' => $walletId,
-            'reason' => $reason,
+            'reason' => is_null($reason) ? null : $this->withoutLongNumbers($reason),
             'before' => json_encode((object) $before, self::JSON),
             'after' => json_encode((object) $after, self::JSON),
             // Sem rota é comando ou fila, e ali o pedido é de mentira.
@@ -67,7 +68,12 @@ final class AuditTrail
             return $event;
         });
 
-        DB::afterCommit(fn () => Log::channel('audit')->info('[INFO] evento de auditoria gravado', ['audit_event_id' => $event->id, ...$row, 'previous_hash' => $event->previous_hash, 'hash' => $event->hash]));
+        DB::afterCommit(fn () => Log::channel('audit')->info('[INFO] evento de auditoria gravado', [
+            'audit_event_id' => $event->id,
+            ...array_diff_key($row, ['reason' => true]),
+            'previous_hash' => $event->previous_hash,
+            'hash' => $event->hash,
+        ]));
 
         return $event;
     }
@@ -115,6 +121,11 @@ final class AuditTrail
 
             return ['count' => $count, 'last_hash' => $previousHash, 'violations' => $violations];
         });
+    }
+
+    private function withoutLongNumbers(string $text): string
+    {
+        return (string) preg_replace('~\d(?:[ ./-]?\d){10,}~', '[número removido]', $text);
     }
 
     /**

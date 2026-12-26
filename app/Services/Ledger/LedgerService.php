@@ -7,6 +7,7 @@ namespace App\Services\Ledger;
 use App\Domain\Ledger\AccountKind;
 use App\Domain\Ledger\Posting;
 use App\Domain\Money;
+use App\Exceptions\Blocks\AccountBlockedException;
 use App\Exceptions\Ledger\AccountNotOpenException;
 use App\Exceptions\Ledger\IdempotencyConflictException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
@@ -17,6 +18,7 @@ use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
 use App\Models\TransactionType;
 use App\Services\Bank\BusinessDate;
+use App\Services\Blocks\BlockGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +32,7 @@ final class LedgerService
 
     public const int DEADLOCK_ATTEMPTS = 3;
 
-    public function __construct(private readonly BusinessDate $businessDate) {}
+    public function __construct(private readonly BusinessDate $businessDate, private readonly BlockGuard $blockGuard) {}
 
     /**
      * Único lugar que escreve no livro-caixa. Com chave repetida devolve o lançamento original,
@@ -41,8 +43,12 @@ final class LedgerService
      * As contas são travadas antes de gravar a chave: quem repete o pedido espera na conta. Se
      * esperasse no índice da chave, no MySQL um pedido desfeito deixaria os outros travados entre si.
      *
+     * O bloqueio é conferido depois da chave: o pedido que já foi feito devolve o original, mesmo com a conta bloqueada
+     * nesse meio. Quem mexe em account_blocks segura a conta customer da carteira, então ler ali não trava ninguém.
+     *
      * @param  array<string, mixed>  $metadata
      *
+     * @throws AccountBlockedException
      * @throws AccountNotOpenException
      * @throws IdempotencyConflictException
      * @throws InsufficientBalanceException
@@ -81,6 +87,7 @@ final class LedgerService
                     'metadata' => $metadata,
                 ]);
 
+                $this->assertNotBlocked($kind, $posting);
                 $this->writeEntries($transaction, $posting, $accountIds);
                 DB::afterCommit(fn () => Log::channel('banking')->info('[INFO] lançamento gravado', ['ledger_transaction_id' => $transaction->id, 'kind' => $kind]));
 
@@ -101,6 +108,22 @@ final class LedgerService
     {
         foreach ($accountIds as $accountId) {
             LedgerAccount::query()->whereKey($accountId)->lockForUpdate()->value('id');
+        }
+    }
+
+    /**
+     * Só o débito na conta do cliente é barrado: crédito entra sempre, e o que já estava retido segue o destino dele.
+     *
+     * @throws AccountBlockedException
+     */
+    private function assertNotBlocked(string $kind, Posting $posting): void
+    {
+        $refusesCredit = in_array($kind, config('blocks.credit_kinds_refused'), true);
+
+        foreach ($posting->legs() as $code => $leg) {
+            if (AccountKind::fromCode($code) === AccountKind::Customer && ($leg['amount_cents'] < 0 || $refusesCredit)) {
+                $this->blockGuard->assertAllows((int) explode(':', $code)[1], $kind);
+            }
         }
     }
 
