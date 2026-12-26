@@ -7,8 +7,10 @@ namespace App\Services\Pix;
 use App\Domain\Ledger\Posting;
 use App\Domain\Money;
 use App\Domain\Pix\EndToEndId;
+use App\Domain\Pix\MedStatus;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Exceptions\Wallet\WalletException;
+use App\Models\PixMedCase;
 use App\Models\PixPayment;
 use App\Models\PixRefund;
 use App\Models\Wallet;
@@ -56,7 +58,15 @@ final readonly class PixRefundService
 
     public function isOpen(PixPayment $payment): bool
     {
-        return $payment->refundableCents() > 0 && $this->businessDate->today()->lessThanOrEqualTo($this->deadline($payment));
+        return $payment->refundableCents() > 0 && ! $this->isContested($payment) && $this->businessDate->today()->lessThanOrEqualTo($this->deadline($payment));
+    }
+
+    /**
+     * Quem abre ou decide a contestação trava a conta de quem recebeu, a mesma que a devolução debita.
+     */
+    private function isContested(PixPayment $payment): bool
+    {
+        return PixMedCase::query()->where('pix_payment_id', $payment->id)->where('status', MedStatus::Analysing)->exists();
     }
 
     /**
@@ -73,6 +83,10 @@ final readonly class PixRefundService
 
         if (! $transaction->wasRecentlyCreated) {
             return PixRefund::query()->where('ledger_transaction_id', $transaction->id)->sole();
+        }
+
+        if ($this->isContested($payment)) {
+            throw new WalletException('Este Pix está em análise por contestação. O banco decide a devolução.');
         }
 
         if ($this->businessDate->today()->greaterThan($this->deadline($payment))) {
