@@ -89,7 +89,7 @@ test('transfere só com o teclado, e o foco vai para o campo errado e para cada 
     await page.keyboard.press('Tab');
     await expect(page.getByLabel('Agência')).toBeFocused();
     await page.keyboard.press('Tab');
-    await page.keyboard.type('5-2');
+    await page.keyboard.type('1-8');
     await page.keyboard.press('Tab');
     await page.keyboard.type('10,00');
     await page.keyboard.press('Tab');
@@ -98,12 +98,12 @@ test('transfere só com o teclado, e o foco vai para o campo errado e para cada 
     await expect(page.getByText('O dígito não confere')).toBeVisible();
 
     await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.type('5-1');
+    await page.keyboard.type('1-9');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Confira antes de enviar' })).toBeFocused();
-    await expect(page.getByText('Caio Nunes')).toBeVisible();
+    await expect(page.getByText('João Silva')).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Confirmar transferência' })).toBeFocused();
     expect(await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).toBe('solid');

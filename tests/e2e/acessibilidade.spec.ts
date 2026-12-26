@@ -77,7 +77,7 @@ test('conta, extrato, comprovante, transferência, saques e parâmetros, com a c
     await audit(page, 'confirmação de identidade');
     await confirm(page, '/transferir');
     await visit(page, '/transferir');
-    await page.getByLabel('Conta com dígito').fill('5-1');
+    await page.getByLabel('Conta com dígito').fill('1-9');
     await page.getByLabel('Valor em reais').pressSequentially('10,00');
     await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(page.getByRole('heading', { name: 'Confira antes de enviar' })).toBeVisible();

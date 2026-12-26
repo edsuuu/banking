@@ -1,11 +1,10 @@
+import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
 import { Passos } from '../../tools/midia/Passos.mjs';
 import { expect, Navegador, test } from './apoio/navegador';
 
-// Este arquivo avança o calendário do banco inteiro: o nome começa com "z" para rodar depois de todos os outros.
-
 const OUTSIDE_KEY = 'rafael@vizinho.example.com';
-const CAIO = '000005-1';
+const JOAO = '000001-9';
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
@@ -14,6 +13,17 @@ async function run(page: Page, ...steps: string[][]): Promise<void> {
     await Passos.run(page, steps);
     // Espera assentar: a tabela que acabou de nascer passa da tela por um quadro. Rolagem que fica reprova.
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `rolagem para o lado em ${page.url()}` }).toBe(0);
+}
+
+/** A foto da tela inteira vai para o artefato do CI, para alguém olhar. */
+async function photo(page: Page, name: string): Promise<void> {
+    await page.waitForLoadState('networkidle');
+    await page.screenshot({ path: `test-results/telas/${page.viewportSize()?.width}/${name}.png`, fullPage: true });
+}
+
+/** O comando de quem cuida do banco, no banco que o navegador acabou de usar. */
+function auditBank(): string {
+    return execFileSync('php', ['artisan', 'bank:audit'], { encoding: 'utf8', env: { ...process.env, DB_CONNECTION: 'sqlite', DB_DATABASE: `${process.env.BANKING_E2E}/e2e.sqlite`, DB_URL: '' } });
 }
 
 async function deposit(page: Page, amount: string): Promise<void> {
@@ -32,7 +42,7 @@ async function emptyAccount(page: Page): Promise<void> {
     await run(
         page,
         ['ir', '/transferir'],
-        ['preencher', 'Conta com dígito', CAIO],
+        ['preencher', 'Conta com dígito', JOAO],
         ['preencher', 'Valor em reais', available],
         ['clicar', 'Continuar'],
         ['esperar', 'Confira antes de enviar'],
@@ -45,6 +55,7 @@ async function emptyAccount(page: Page): Promise<void> {
 
 for (const person of [
     { width: 375, name: 'Joana Jornada', email: 'jornada375@example.com', document: '31415926590', phone: '11977770375' },
+    { width: 768, name: 'Janete Jornada', email: 'jornada768@example.com', document: '16180339805', phone: '11977770768' },
     { width: 1440, name: 'Jonas Jornada', email: 'jornada1440@example.com', document: '27182818205', phone: '11977771440' },
 ]) {
     test(`a jornada inteira em ${person.width} px`, async ({ page }) => {
@@ -66,6 +77,7 @@ for (const person of [
         await run(page, ['clicar', 'Abrir minha conta']);
         await page.waitForURL('**/conta');
         await deposit(page, '80.000,00');
+        await photo(page, '01-conta');
         await page.goto('/pix');
         await Navegador.confirmIdentity(page);
         await page.waitForURL('**/pix');
@@ -85,8 +97,28 @@ for (const person of [
             ['clicar', 'Enviar Pix'],
             ['esperar', 'Pix enviado'],
         );
+        await photo(page, '02-pix-enviado');
         await run(page, ['ir', '/pix/receber'], ['preencher', 'Valor do Pix, em reais', '90,00'], ['clicar', 'Receber de outro banco'], ['esperar', 'Ver comprovante']);
         await run(page, ['ir', '/pix'], ['link', 'Devolver'], ['preencher', 'Valor a devolver, em reais', '40,00'], ['clicar', 'Devolver'], ['esperar', 'Devolução feita']);
+        await photo(page, '03-pix-devolvido');
+
+        // Saque: a pessoa pede, e o simulador, no papel do banco, recusa um e liquida o outro.
+        await page.goto('/withdrawals');
+        await Navegador.addBankAccount(page, person.name);
+        const before = await page.getByTestId('available').innerText();
+
+        for (const [outcome, status] of [['Recusar', 'Recusado pelo banco de destino'], ['Liquidar', 'Concluído']]) {
+            await page.getByRole('button', { name: 'Novo Saque' }).first().click();
+            const modal = page.getByRole('dialog');
+            await modal.getByLabel('Valor do Saque').pressSequentially('100,00');
+            await modal.getByRole('button', { name: 'Solicitar Saque' }).click();
+            await expect(modal).toBeHidden();
+            await expect(page.getByTestId('available')).not.toHaveText(before);
+            await photo(page, `04-saque-antes-de-${outcome.toLowerCase()}`);
+            await run(page, ['clicar', outcome], ['esperar', status]);
+        }
+
+        await photo(page, '05-saques-decididos');
 
         // Consórcio com lance e assembleia. Vem antes de avançar os dias, com o grupo aberto.
         await page.goto('/consorcio');
@@ -102,18 +134,22 @@ for (const person of [
         await run(page, ['clicar', 'Entrar no grupo'], ['esperar', 'Todas as parcelas']);
         await Passos.whenReady(page.getByRole('button', { name: /^Pagar parcela/ }).first(), (button) => button.click());
         await run(page, ['esperar', 'paga.'], ['preencher', 'Quantas parcelas', '1'], ['clicar', 'Dar lance'], ['esperar', 'Lance retido.']);
+        await photo(page, '06-consorcio-lance');
         await run(page, ['ir', group], ['clicar', 'Realizar assembleia']);
         await page.waitForURL('**/assembleias/*', { timeout: 120_000 });
         await expect(page.getByText('Ordem do sorteio')).toBeVisible();
+        await photo(page, '07-consorcio-assembleia');
 
         // Empréstimo com atraso: contrata, fica sem saldo, a parcela vence e é paga com encargos.
         await run(page, ['ir', '/emprestimos'], ['preencher', 'Quanto você precisa', '3.000,00'], ['clicar', 'Simular'], ['esperar', 'Parcela a parcela']);
         await run(page, ['link', 'Ver contrato pela Tabela Price'], ['clicar', 'Contratar empréstimo'], ['esperar', 'já estão no seu saldo']);
         const loan = new URL(page.url()).pathname;
+        await photo(page, '08-emprestimo-contratado');
         await emptyAccount(page);
         await advance(page, '40');
         await page.goto(loan);
         await expect(page.getByRole('button', { name: 'Pagar parcela 1' })).toBeVisible();
+        await photo(page, '09-emprestimo-atrasado');
         await deposit(page, '2.000,00');
         await run(page, ['ir', loan], ['clicar', 'Pagar parcela 1'], ['esperar', 'Parcela 1 paga.'], ['esperar', 'de encargos']);
 
@@ -124,12 +160,17 @@ for (const person of [
         const agreement = new URL(page.url()).pathname;
         await deposit(page, '3.000,00');
         await run(page, ['ir', agreement], ['clicar', 'Aceitar acordo'], ['esperar', 'Acordo aceito.']);
+        await photo(page, '10-acordo-aceito');
         await emptyAccount(page);
         await advance(page, '60');
         await page.goto(agreement);
         await expect(page.getByText(/Quebrado em .* não foi paga até/)).toBeVisible();
+        await photo(page, '11-acordo-quebrado');
 
         await run(page, ['ir', '/extrato']);
         await expect(page.getByRole('heading', { name: 'Extrato', level: 1 })).toBeVisible();
+        await photo(page, '12-extrato');
+
+        expect(auditBank()).toContain('O livro-caixa fecha.');
     });
 }
