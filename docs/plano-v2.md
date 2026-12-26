@@ -591,11 +591,11 @@ Fase 2
 - [x] Prints olhados; decisões em `docs/decisoes/V2.md`
 
 Fase 3
-- [ ] Regras, pontos e limiares em `config/fraud.php` e na tela Parâmetros
-- [ ] Segurar, aprovar, rejeitar, vencer; fila do operador
+- [x] Regras, pontos e limiares em `config/fraud.php` e na tela Parâmetros
+- [x] Segurar, aprovar, rejeitar, vencer; fila do operador
 - [ ] Triagem medida contra a jornada de navegador que já existe
-- [ ] Pix contestado: pedido, bloqueio, captura, análise, devolução total, parcial e sem saldo
-- [ ] Parâmetros do Pix contestado com a fonte do Banco Central
+- [x] Pix contestado: pedido, bloqueio, captura, análise, devolução total, parcial e sem saldo
+- [x] Parâmetros do Pix contestado com a fonte do Banco Central
 - [ ] Corrida com a triagem ligada, nos três bancos
 - [ ] Prints olhados; decisões em `docs/decisoes/V3.md`
 

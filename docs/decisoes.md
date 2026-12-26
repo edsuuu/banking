@@ -25,6 +25,8 @@ Só acrescentam. Nenhuma coluna que já existia muda.
 | `2026_12_26_000002_create_audit_trail_tables` | `audit_events`, `audit_head` e os gatilhos que recusam `UPDATE` e `DELETE` | Trilha de auditoria encadeada |
 | `2026_12_26_000003_create_account_blocks_tables` | `account_blocks`, `account_block_holds` | Bloqueio de conta e as retenções de cada um |
 | `2026_12_26_000004_create_cards_tables` | `cards`, `card_purchases`, `card_invoices`, `card_invoice_items`, `card_refunds`, quatro tipos de lançamento e os gatilhos que recusam `UPDATE` e `DELETE` nas linhas de fatura | Cartão de crédito simulado |
+| `2026_12_26_000005_create_fraud_reviews_table` | `fraud_reviews` | O que a triagem segurou ou recusou, com a decisão do operador |
+| `2026_12_26_000006_create_pix_med_cases_table` | `pix_med_cases` | Pix contestado por golpe, da abertura ao resultado |
 
 ## Onde o pedido do dono vence a `style-edsu`
 
