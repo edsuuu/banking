@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Contracts\Database\ConcurrencyErrorDetector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -62,12 +63,17 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Conta antes de comparar e dentro de uma trava. Limit::perMinute compara antes de contar, e o hit()
         // sozinho regrava o contador com 1 quando dois pedidos o criam juntos: nos dois casos passa tentativa a mais.
-        // Quem não consegue a vez em 5 segundos é recusado sem tentar.
+        // Quem não consegue a vez em 5 segundos é recusado sem tentar. No MySQL, a trava do Laravel às vezes acusa impasse
+        // em vez de esperar: ainda não era a vez, então entra na fila de novo.
         RateLimiter::for('identity', function (Request $request) {
             $key = "identity:{$request->user()?->id}";
 
             try {
-                $attempts = Cache::lock("{$key}:lock", 10)->block(5, fn (): int => RateLimiter::hit($key));
+                $attempts = retry(
+                    3,
+                    fn (): int => Cache::lock("{$key}:lock", 10)->block(5, fn (): int => RateLimiter::hit($key)),
+                    when: app(ConcurrencyErrorDetector::class)->causedByConcurrencyError(...),
+                );
             } catch (LockTimeoutException $exception) {
                 Log::channel('banking')->warning('[WARN] confirmação de identidade recusada por excesso de pedidos juntos', [
                     'user_id' => $request->user()?->id,

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Corrida;
 
+use App\Models\LedgerAccount;
 use App\Models\LedgerTransaction;
+use Illuminate\Support\Facades\DB;
 use Tests\Corrida\Scenarios\Ledger\NaiveTransfer;
 use Tests\Corrida\Scenarios\Ledger\RingTransfers;
 use Tests\Corrida\Scenarios\Ledger\TransferOnce;
@@ -98,6 +100,28 @@ final class LedgerRaceTest extends RaceTestCase
         $this->assertEquals($expected, $outcomes);
         $this->assertContains($this->balance($to), [1000, 999]);
         $this->assertSame(1, LedgerTransaction::query()->where('idempotency_key', 'mesma-chave')->count());
+        $this->assertLedgerCloses();
+    }
+
+    /**
+     * Quem tem a chave perde por falta de saldo e a desfaz, com os outros já na fila. Segurar a conta antes da largada
+     * garante a fila cheia. Se a fila for no índice da chave, no MySQL os que sobram se travam.
+     */
+    public function test_the_same_key_without_balance_is_refused_to_all_forty(): void
+    {
+        $from = $this->openAccount();
+        $to = $this->openAccount();
+
+        $workers = DB::transaction(function () use ($from, $to): array {
+            LedgerAccount::query()->where('code', $from)->lockForUpdate()->sole();
+            $workers = $this->start(TransferOnce::class, self::PROCESSES, ['keys' => ['mesma-chave'], 'cents' => [1000], 'from' => $from, 'to' => $to]);
+            sleep(2);
+
+            return $workers;
+        });
+
+        $this->assertEquals(['sem saldo' => self::PROCESSES], $this->outcomes(array_map($this->readResult(...), $workers)));
+        $this->assertSame(0, LedgerTransaction::query()->where('idempotency_key', 'mesma-chave')->count());
         $this->assertLedgerCloses();
     }
 }

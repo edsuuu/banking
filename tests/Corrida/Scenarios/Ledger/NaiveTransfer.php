@@ -27,7 +27,7 @@ final class NaiveTransfer implements Scenario
             return ['outcome' => 'sem saldo'];
         }
 
-        usleep(50_000);
+        usleep(500_000);
 
         $transaction = LedgerTransaction::query()->create([
             'idempotency_key' => "ingenua-{$index}",

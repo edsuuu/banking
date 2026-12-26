@@ -12,6 +12,7 @@ use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
 use PragmaRX\Google2FA\Google2FA;
+use RuntimeException;
 use Tests\Concerns\WithHolders;
 use Tests\TestCase;
 
@@ -91,6 +92,17 @@ final class ConfirmIdentityTest extends TestCase
         Cache::lock("identity:{$this->user->id}:lock", 60)->get();
 
         $this->post('/user/confirm-password', ['password' => 'password'])->assertTooManyRequests()->assertSessionMissing(self::CONFIRMED_AT);
+    }
+
+    public function test_a_deadlock_while_waiting_for_the_turn_goes_back_to_the_queue(): void
+    {
+        $lock = Cache::lock("identity:{$this->user->id}:lock", 10);
+        Cache::partialMock()->shouldReceive('lock')->twice()->andReturnUsing(
+            fn () => throw new RuntimeException('Deadlock found when trying to get lock'),
+            fn () => $lock,
+        );
+
+        $this->post('/user/confirm-password', ['password' => 'password'])->assertSessionHas(self::CONFIRMED_AT);
     }
 
     public function test_the_google_account_of_the_user_confirms(): void
