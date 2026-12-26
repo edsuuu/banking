@@ -20,7 +20,9 @@ php artisan serve
 
 Open `http://127.0.0.1:4500`, sign up and use the simulator on the account page to receive a deposit.
 
-`composer check` runs style, static analysis and tests. `composer corrida` makes real processes compete for the same balance. `php artisan bank:audit` checks the whole ledger.
+`composer check` runs style, static analysis and tests. `composer corrida` makes real processes compete for the same balance. `php artisan bank:audit` checks the whole ledger and the audit trail.
+
+With the sample people loaded, sign in as `operadora@example.com` (password `password`) to see the bank's side at `/operador`: account blocks and the audit trail. `php artisan bank:operator someone@example.com` gives that role to an existing user.
 
 ## Tested on
 

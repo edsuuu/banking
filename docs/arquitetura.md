@@ -166,6 +166,7 @@ Só migrations que acrescentam. Nenhuma coluna existente é alterada ou apagada 
 | Empréstimo (T5) | `loans`, `loan_installments` (amortização, juros, multa e mora em colunas próprias, mais `paid_amortization_cents`, `paid_interest_cents` e `paid_charges_cents`) |
 | Renegociação (T5) | `debt_agreements` (valores e validade da proposta, `discount_cents`, tolerância, estado, data e motivo da quebra), `debt_agreement_loan_installment` (parcelas do empréstimo cobertas), `debt_agreement_installments` (`principal_cents`, `interest_cents`) |
 | Consórcio (T6) | `consortium_groups`, `consortium_quotas` (titular, assembleia e forma da contemplação), `consortium_installments` (fundo comum, reserva e taxa em colunas próprias, e se foi paga por saldo ou por lance), `consortium_assemblies` (único `(group_id, number)`, semente e ordem do sorteio), `consortium_bids` |
+| Operação (v2, fase 1) | `users` ganha `role`; `audit_events` e `audit_head`; `account_blocks` e `account_block_holds` |
 
 Dinheiro sempre em coluna `*_cents` inteira. Taxa sempre inteira, em partes por milhão (`*_ppm`): 2,9% ao mês é 29.000; 0,0082% ao dia é 82. Potência do Price sai do `bcmath`, com arredondamento para o centavo num lugar só.
 
@@ -308,7 +309,11 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 - Propriedade pública do Livewire é fronteira: valor passa pelo `Money`, com mínimo e máximo; chave e ids ficam em propriedade travada.
 - Limite de tentativas por usuário nas ações de dinheiro e na consulta de chave Pix, para ninguém varrer o diretório. Documento de terceiro aparece mascarado.
 - O banco é a última barreira: `CHECK`, índices únicos e gatilhos valem mesmo se o código errar.
-- Canal de log `banking`, mensagem fixa com `[INFO]`, `[WARN]`, `[ERRO]`, sem senha, token ou documento inteiro.
+- **Operador.** O papel é uma coluna de `users`, dada só pelo comando `bank:operator`. Quem não é operador recebe 404 em `/operador/*`, pela rota (`EnsureOperator`) e dentro do componente, a cada pedido (`ActsAsOperator`). Ninguém decide sobre a própria conta, e toda decisão exige motivo e confirmação recente.
+- **Bloqueio de conta.** Conferido dentro de `LedgerService::post`, pelo tipo do lançamento e pelas pernas de débito em `customer:*` (`config/blocks.php`). Tipo novo que não esteja nas listas nasce barrado. A recusa estende `WalletException`, e a rotina do dia segue em frente.
+- **Trilha de auditoria.** Decisão do banco e mudança de segurança gravam uma linha em `audit_events` na mesma transação, cada uma com o hash da anterior. O banco de dados recusa `UPDATE` e `DELETE`, e o `bank:audit` refaz a corrente. A trava de `audit_head` é sempre a última da transação.
+- **Identificador.** Cada pedido web ganha um `request_id`, devolvido em `X-Request-Id`; cada comando, um `run_id`. Os dois entram em todo log, inclusive no dos jobs que o pedido pôs na fila.
+- Canais de log `banking`, `operator`, `audit`, `cards` e `fraud`, em JSON, um arquivo por dia, mensagem fixa com `[INFO]`, `[WARN]`, `[ERRO]`, sem senha, token ou documento inteiro.
 - Nenhum segredo no repositório: `APP_KEY` vazia no `.env.example`; os testes geram a chave na hora e não existe `.env.testing` (D23); `tools/conferir-publicacao.sh` reprova qualquer `APP_KEY` preenchida em arquivo versionado, além de caminho da máquina, e-mail e nome do dono.
 - Pedidos a terceiros. As telas do banco não carregam nada de outro servidor (critério 43). Pelo servidor, a única chamada para fora no banco é a busca de CEP, opcional e com tempo limite; a lista de bancos do saque, que também vinha da BrasilAPI, passa a ser local (D26). O que já existia e só funciona com credenciais do dono fica como está: login pelo Google e arquivos da loja no S3. Todo teste roda com `Http::preventStrayRequests()`.
 - Limite conhecido: sem CSP estrita (D14).
@@ -329,6 +334,9 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 | Limite de tentativas de confirmação estourado | 429 no código 2FA e senha recusada até a janela passar; a confirmação não é gravada |
 | Busca de CEP fora do ar ou lenta | Desiste em 3 s, somando os dois serviços; a pessoa digita o endereço e abre a conta |
 | Débito automático sem saldo | Nada é debitado em parte. Tenta de novo até o primeiro dia útil; depois dele a parcela atrasa, e quem escolhe quando pagar é a pessoa |
+| Conta bloqueada na rotina do dia | O débito é recusado, a parcela atrasa pela regra de sempre, o dia fecha e a assembleia acontece |
+| Trilha adulterada por fora | `bank:audit` sai diferente de 0 e diz o id do evento; a tela Auditoria mostra o mesmo |
+| Banco de dados caído, livro que não soma zero ou rotina com dois dias de atraso | `/saude` responde 503 com `{"status":"falha"}`; o motivo vai só para o log |
 | Saldos divergentes | `bank:audit` sai diferente de 0 e aponta a conta; o CI roda o comando depois de cada suíte |
 | Dado antigo da carteira | Não é importado na v1 (D21): a conta começa em zero e as linhas antigas ficam em `wallet_transactions`, sem leitura. Está nos limites conhecidos do README |
 

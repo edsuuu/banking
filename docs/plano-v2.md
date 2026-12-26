@@ -570,16 +570,16 @@ Aceite:
 ## 18. Checklist
 
 Fase 1
-- [ ] Merge da `work/impasse`, se estiver na `main`
-- [ ] `users.role`, `bank:operator`, operador de exemplo no seed
-- [ ] Trilha encadeada, gatilhos nos três bancos, conferência no `bank:audit`
-- [ ] `request_id`, `run_id`, canais em JSON, `/saude`
-- [ ] Bloqueio total, só saída e de valor, com a tabela da seção 4.1 inteira testada
-- [ ] Painel, Contas e Auditoria do operador; aviso na Conta
-- [ ] Matriz de ações, isolamento e chave vazia com as telas novas
+- [x] Merge da `work/impasse`, se estiver na `main`
+- [x] `users.role`, `bank:operator`, operador de exemplo no seed
+- [x] Trilha encadeada, gatilhos nos três bancos, conferência no `bank:audit`
+- [x] `request_id`, `run_id`, canais em JSON, `/saude`
+- [x] Bloqueio total, só saída e de valor, com a tabela da seção 4.1 inteira testada
+- [x] Painel, Contas e Auditoria do operador; aviso na Conta
+- [x] Matriz de ações, isolamento e chave vazia com as telas novas
 - [ ] Corrida de bloqueio e de trilha nos três bancos
 - [ ] Prints das telas novas olhados em 375, 768 e 1440 px
-- [ ] Migrations listadas em `docs/decisoes.md`; decisões em `docs/decisoes/V1.md`
+- [x] Migrations listadas em `docs/decisoes.md`; decisões em `docs/decisoes/V1.md`
 
 Fase 2
 - [ ] Cartão, compra, confirmação, cancelamento, expiração
