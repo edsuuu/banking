@@ -113,6 +113,14 @@ final class DebtScreensTest extends TestCase
         Livewire::test(LoanShow::class, ['loan' => $this->loan->id])->assertSee([$agreement->identifier(), 'Em acordo'])->assertDontSee('Pagar parcela');
     }
 
+    public function test_the_acceptance_shows_the_day_of_the_bank_and_not_of_the_clock(): void
+    {
+        $this->advance(10);
+        $this->deposit($this->marina, 15000);
+
+        $this->show($this->proposeInInstallments($this->loan))->call('accept')->assertHasNoErrors()->assertSee('11/04/2027 às 09:00');
+    }
+
     public function test_without_balance_the_screen_explains_and_nothing_is_accepted(): void
     {
         $agreement = $this->proposeInInstallments($this->loan);

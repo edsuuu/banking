@@ -193,6 +193,7 @@ final class Show extends Component
     public function render(BusinessDate $businessDate): View
     {
         $agreement = $this->agreement();
+        $acceptance = $agreement->acceptance;
         $today = $businessDate->today();
         $quote = $agreement->quoteOn($today);
         $first = $quote->installments[0]['due_date'] ?? null;
@@ -206,7 +207,7 @@ final class Show extends Component
             'loanIdentifier' => $agreement->loan->identifier(),
             'covered' => ($agreement->debts->count() === 1 ? 'parcela ' : 'parcelas ').$agreement->debts->pluck('number')->join(', ', ' e '),
             'whyItFell' => $this->whyItFell($agreement, $today),
-            'acceptedAt' => $agreement->acceptance?->created_at->format('d/m/Y \à\s H:i'),
+            'acceptedAt' => is_null($acceptance) ? null : $acceptance->business_date->setTimeFrom($acceptance->created_at)->format('d/m/Y \à\s H:i'),
             'breaksOn' => is_null($first) ? null : $agreement->graceUntil($first)->addDay()->format('d/m/Y'),
             'lateInterest' => Rate::percent($agreement->loan->late_interest_monthly_ppm),
             'payable' => $this->payable($agreement, $today),
