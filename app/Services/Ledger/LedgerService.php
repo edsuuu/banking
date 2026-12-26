@@ -82,6 +82,7 @@ final class LedgerService
                 ]);
 
                 $this->writeEntries($transaction, $posting, $accountIds);
+                DB::afterCommit(fn () => Log::channel('banking')->info('[INFO] lançamento gravado', ['ledger_transaction_id' => $transaction->id, 'kind' => $kind]));
 
                 return $transaction;
             }, self::DEADLOCK_ATTEMPTS);

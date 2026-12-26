@@ -138,12 +138,13 @@ return [
 
         ...array_map(fn (string $channel): array => [
             'driver' => 'daily',
+            'name' => $channel,
             'path' => storage_path("logs/{$channel}.log"),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
             'formatter' => JsonFormatter::class,
             'formatter_with' => ['includeStacktraces' => true],
-        ], ['banking' => 'banking', 'cards' => 'cards', 'fraud' => 'fraud', 'operator' => 'operator', 'audit' => 'audit']),
+        ], array_combine($channels = ['banking', 'cards', 'fraud', 'operator', 'audit'], $channels)),
 
     ],
 
