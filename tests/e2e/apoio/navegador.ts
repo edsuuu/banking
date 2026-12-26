@@ -1,3 +1,4 @@
+import { backup, DatabaseSync } from 'node:sqlite';
 import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
 
 interface Person {
@@ -84,7 +85,18 @@ export class Navegador {
     }
 }
 
-export const test = base.extend<{ problems: string[] }>({
+export const test = base.extend<{ freshBank: void; problems: string[] }>({
+    // Todo teste começa no banco recém-semeado: o calendário é um só, e quem avança os dias mudaria a história dos outros.
+    freshBank: [
+        async ({}, use) => {
+            const seed = new DatabaseSync(`${process.env.BANKING_E2E}/semente.sqlite`, { readOnly: true });
+            // Repete se o servidor ainda estiver gravando o último pedido do teste anterior.
+            await expect(() => backup(seed, `${process.env.BANKING_E2E}/e2e.sqlite`)).toPass({ timeout: 10_000 });
+            seed.close();
+            await use();
+        },
+        { auto: true },
+    ],
     problems: [
         async ({ context }, use) => {
             const problems: string[] = [];

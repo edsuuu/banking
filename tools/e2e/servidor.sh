@@ -5,7 +5,12 @@ cd "$(dirname "$0")/../.."
 
 [ -f public/build/manifest.json ] || { echo "Rode npm run build antes."; exit 1; }
 
-folder=$(mktemp -d /tmp/banking-XXXXXX)
+if [ -n "${BANKING_E2E:-}" ]; then
+    folder=$BANKING_E2E
+    mkdir -m 700 "$folder"
+else
+    folder=$(mktemp -d /tmp/banking-XXXXXX)
+fi
 server=
 site=
 
@@ -34,6 +39,8 @@ php artisan db:seed --force --quiet
 for file in database/seeders/Demo/*.php; do
     php artisan db:seed --force --quiet --class="Database\\Seeders\\Demo\\$(basename "$file" .php)"
 done
+# A cópia de que cada teste parte (tests/e2e/apoio/navegador.ts).
+cp "$DB_DATABASE" "$folder/semente.sqlite"
 
 php -q -S 127.0.0.1:4505 -t site &
 site=$!
