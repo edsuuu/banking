@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 
 final class ParameterList
 {
-    public const array CONFIGS = ['banking', 'pix', 'loans', 'debts', 'consortium', 'cards'];
+    public const array CONFIGS = ['banking', 'pix', 'loans', 'debts', 'consortium', 'cards', 'fraud'];
 
     /**
      * Cada fase entra na tela quando existe o config/<fase>.php dela com a chave "parameters".
