@@ -4,10 +4,11 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
-use App\Actions\Fortify\UpdateUserPassword;
-use App\Actions\Fortify\UpdateUserProfileInformation;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -30,8 +31,6 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Fortify::createUsersUsing(CreateNewUser::class);
-        Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
-        Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
 
@@ -59,6 +58,27 @@ class FortifyServiceProvider extends ServiceProvider
 
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
+        });
+
+        // Conta antes de comparar e dentro de uma trava. Limit::perMinute compara antes de contar, e o hit()
+        // sozinho regrava o contador com 1 quando dois pedidos o criam juntos: nos dois casos passa tentativa a mais.
+        // Quem não consegue a vez em 5 segundos é recusado sem tentar.
+        RateLimiter::for('identity', function (Request $request) {
+            $key = "identity:{$request->user()?->id}";
+
+            try {
+                $attempts = Cache::lock("{$key}:lock", 10)->block(5, fn (): int => RateLimiter::hit($key));
+            } catch (LockTimeoutException $exception) {
+                Log::channel('banking')->warning('[WARN] confirmação de identidade recusada por excesso de pedidos juntos', [
+                    'user_id' => $request->user()?->id,
+                    'exception' => $exception,
+                ]);
+                abort(429);
+            }
+
+            abort_if($attempts > config('banking.security.confirmation_attempts_per_minute'), 429);
+
+            return Limit::none();
         });
     }
 }

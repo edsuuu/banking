@@ -1,129 +1,37 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Wallet\Operations;
 
-use App\Exceptions\Wallet\InsufficientBalanceException;
-use App\Exceptions\Wallet\InvalidAmountException;
-use App\Exceptions\Wallet\TransactionTypeNotFoundException;
-use App\Models\TransactionType;
+use App\Domain\Ledger\Posting;
+use App\Models\LedgerTransaction;
 use App\Models\Wallet;
-use App\Models\WalletTransaction;
+use App\Services\Ledger\LedgerService;
 use App\Services\Wallet\Contracts\DepositServiceInterface;
-use Illuminate\Support\Facades\DB;
 
-class DepositService implements DepositServiceInterface
+final readonly class DepositService implements DepositServiceInterface
 {
-    public function deposit(
-        Wallet $wallet,
-        string $amount,
-        ?string $referenceType = null,
-        ?int $referenceId = null,
-        ?string $description = null,
-        array $metadata = []
-    ): WalletTransaction {
-        $this->validateAmount($amount);
+    public function __construct(private LedgerService $ledger) {}
 
-        $transactionType = TransactionType::findByCode('deposit');
-
-        if (! $transactionType) {
-            throw new TransactionTypeNotFoundException('deposit');
-        }
-
-        return DB::transaction(function () use ($wallet, $amount, $transactionType, $referenceType, $referenceId, $description, $metadata): WalletTransaction {
-            $wallet->lockForUpdate();
-
-            $currentBalance = $wallet->calculateAvailableBalance();
-            $newBalance = bcadd($currentBalance, $amount, 2);
-
-            return WalletTransaction::query()->create([
-                'wallet_id' => $wallet->id,
-                'transaction_type_id' => $transactionType->id,
-                'type' => $transactionType->code,
-                'amount' => $amount,
-                'balance_after' => $newBalance,
-                'reference_type' => $referenceType,
-                'reference_id' => $referenceId,
-                'description' => $description ?? 'Depósito',
-                'metadata' => $metadata,
-            ]);
-        });
-    }
-
-    public function addPendingBalance(
-        Wallet $wallet,
-        string $amount,
-        ?string $description = null
-    ): WalletTransaction {
-        $this->validateAmount($amount);
-
-        $transactionType = TransactionType::findByCode('deposit');
-
-        if (! $transactionType) {
-            throw new TransactionTypeNotFoundException('deposit');
-        }
-
-        return DB::transaction(function () use ($wallet, $amount, $transactionType, $description): WalletTransaction {
-            $wallet->lockForUpdate();
-
-            $currentBalance = $wallet->calculateAvailableBalance();
-            $newBalance = bcadd($currentBalance, $amount, 2);
-
-            return WalletTransaction::query()->create([
-                'wallet_id' => $wallet->id,
-                'transaction_type_id' => $transactionType->id,
-                'type' => $transactionType->code,
-                'amount' => $amount,
-                'balance_after' => $newBalance,
-                'description' => $description ?? 'Saldo pendente adicionado',
-                'metadata' => ['pending' => true],
-            ]);
-        });
-    }
-
-    public function releasePendingBalance(Wallet $wallet, string $amount): void
+    public function deposit(Wallet $wallet, int $cents, string $key, string $description = 'Depósito'): LedgerTransaction
     {
-        $this->validateAmount($amount);
-
-        $pendingBalance = $wallet->calculatePendingBalance();
-
-        if (bccomp($pendingBalance, $amount, 2) < 0) {
-            throw InsufficientBalanceException::forTransfer($amount, $pendingBalance);
-        }
-
-        DB::transaction(function () use ($wallet, $amount): void {
-            $wallet->lockForUpdate();
-
-            $pendingTransactions = $wallet->transactions()
-                ->whereJsonContains('metadata->pending', true)
-                ->orderBy('created_at')
-                ->get();
-
-            $remaining = $amount;
-
-            foreach ($pendingTransactions as $transaction) {
-                if (bccomp($remaining, '0', 2) <= 0) {
-                    break;
-                }
-
-                $metadata = $transaction->metadata ?? [];
-                $metadata['pending'] = false;
-                $metadata['released_at'] = now()->toIso8601String();
-
-                $transaction->update(['metadata' => $metadata]);
-
-                $remaining = bcsub($remaining, $transaction->amount, 2);
-            }
-        });
+        return $this->ledger->post("deposit:{$wallet->id}:{$key}", 'deposit', (new Posting)
+            ->debit('settlement', $cents, $description)
+            ->credit("customer:{$wallet->id}", $cents, $description));
     }
 
-    protected function validateAmount(string $amount): void
+    public function addPendingBalance(Wallet $wallet, int $cents, string $key, string $description = 'Depósito a liberar'): LedgerTransaction
     {
-        if (! is_numeric($amount)) {
-            throw InvalidAmountException::mustBeNumeric($amount);
-        }
+        return $this->ledger->post("pending-deposit:{$wallet->id}:{$key}", 'pending_deposit', (new Posting)
+            ->debit('settlement', $cents, $description)
+            ->credit("pending:{$wallet->id}", $cents, $description));
+    }
 
-        if (bccomp($amount, '0', 2) <= 0) {
-            throw InvalidAmountException::mustBePositive($amount);
-        }
+    public function releasePendingBalance(Wallet $wallet, int $cents, string $key): LedgerTransaction
+    {
+        return $this->ledger->post("pending-release:{$wallet->id}:{$key}", 'pending_release', (new Posting)
+            ->debit("pending:{$wallet->id}", $cents, 'Depósito liberado')
+            ->credit("customer:{$wallet->id}", $cents, 'Depósito liberado'));
     }
 }

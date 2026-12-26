@@ -1,111 +1,88 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Wallet;
 
-use App\Models\Business;
+use App\Models\BankAccount;
+use App\Models\LedgerEntry;
+use App\Models\LedgerTransaction;
 use App\Models\Wallet;
 use App\Models\WalletHold;
-use App\Models\WalletTransaction;
 use App\Models\WithdrawalRequest;
+use App\Services\Bank\RecentConfirmation;
 use App\Services\Wallet\Contracts\BalanceServiceInterface;
 use App\Services\Wallet\Contracts\DepositServiceInterface;
 use App\Services\Wallet\Contracts\HoldServiceInterface;
 use App\Services\Wallet\Contracts\TransferServiceInterface;
 use App\Services\Wallet\Contracts\WithdrawalServiceInterface;
 use App\Services\Wallet\Operations\RefundService;
-use Carbon\Carbon;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Collection;
+use DateTimeInterface;
+use Illuminate\Pagination\LengthAwarePaginator;
 
-class WalletService
+final readonly class WalletService
 {
     public function __construct(
-        protected DepositServiceInterface $depositService,
-        protected WithdrawalServiceInterface $withdrawalService,
-        protected TransferServiceInterface $transferService,
-        protected HoldServiceInterface $holdService,
-        protected BalanceServiceInterface $balanceService,
-        protected RefundService $refundService,
+        private DepositServiceInterface $depositService,
+        private WithdrawalServiceInterface $withdrawalService,
+        private TransferServiceInterface $transferService,
+        private HoldServiceInterface $holdService,
+        private BalanceServiceInterface $balanceService,
+        private RefundService $refundService,
     ) {}
 
-    public function getWallet(Business $business): Wallet
-    {
-        return $business->wallet ?? $this->createWallet($business);
-    }
-
-    public function createWallet(Business $business): Wallet
-    {
-        return Wallet::query()->create([
-            'business_id' => $business->id,
-        ]);
-    }
-
-    public function getAvailableBalance(Wallet $wallet): string
+    public function getAvailableBalance(Wallet $wallet): int
     {
         return $this->balanceService->getAvailableBalance($wallet);
     }
 
-    public function getPendingBalance(Wallet $wallet): string
+    public function getPendingBalance(Wallet $wallet): int
     {
         return $this->balanceService->getPendingBalance($wallet);
     }
 
-    public function getTotalBalance(Wallet $wallet): string
+    public function getHeldBalance(Wallet $wallet): int
+    {
+        return $this->balanceService->getHeldBalance($wallet);
+    }
+
+    public function getTotalBalance(Wallet $wallet): int
     {
         return $this->balanceService->getTotalBalance($wallet);
     }
 
-    public function getEffectiveBalance(Wallet $wallet): string
+    public function deposit(Wallet $wallet, int $cents, string $key, string $description = 'Depósito'): LedgerTransaction
     {
-        return $this->balanceService->getEffectiveBalance($wallet);
+        return $this->depositService->deposit($wallet, $cents, $key, $description);
     }
 
-    public function deposit(
-        Wallet $wallet,
-        string $amount,
-        ?string $referenceType = null,
-        ?int $referenceId = null,
-        ?string $description = null,
-        array $metadata = []
-    ): WalletTransaction {
-        return $this->depositService->deposit(
-            $wallet,
-            $amount,
-            $referenceType,
-            $referenceId,
-            $description,
-            $metadata
-        );
-    }
-
-    public function addPendingBalance(
-        Wallet $wallet,
-        string $amount,
-        ?string $description = null
-    ): WalletTransaction {
-        return $this->depositService->addPendingBalance($wallet, $amount, $description);
-    }
-
-    public function releasePendingBalance(Wallet $wallet, string $amount): void
+    public function addPendingBalance(Wallet $wallet, int $cents, string $key, string $description = 'Depósito a liberar'): LedgerTransaction
     {
-        $this->depositService->releasePendingBalance($wallet, $amount);
+        return $this->depositService->addPendingBalance($wallet, $cents, $key, $description);
+    }
+
+    public function releasePendingBalance(Wallet $wallet, int $cents, string $key): LedgerTransaction
+    {
+        return $this->depositService->releasePendingBalance($wallet, $cents, $key);
+    }
+
+    public function transfer(Wallet $from, Wallet $to, int $cents, string $key, RecentConfirmation $confirmation): LedgerTransaction
+    {
+        return $this->transferService->transfer($from, $to, $cents, $key, $confirmation);
     }
 
     public function requestWithdrawal(
         Wallet $wallet,
-        string $amount,
+        int $cents,
         int $withdrawalMethodId,
-        array $bankAccount
+        BankAccount $bankAccount,
+        string $key,
+        RecentConfirmation $confirmation
     ): WithdrawalRequest {
-        return $this->withdrawalService->requestWithdrawal(
-            $wallet,
-            $amount,
-            $withdrawalMethodId,
-            $bankAccount
-        );
+        return $this->withdrawalService->requestWithdrawal($wallet, $cents, $withdrawalMethodId, $bankAccount, $key, $confirmation);
     }
 
-    public function processWithdrawal(WithdrawalRequest $withdrawal): WalletTransaction
+    public function processWithdrawal(WithdrawalRequest $withdrawal): LedgerTransaction
     {
         return $this->withdrawalService->processWithdrawal($withdrawal);
     }
@@ -115,23 +92,14 @@ class WalletService
         $this->withdrawalService->cancelWithdrawal($withdrawal, $reason);
     }
 
-    public function transfer(
-        Wallet $from,
-        Wallet $to,
-        string $amount,
-        ?string $description = null,
-        array $metadata = []
-    ): void {
-        $this->transferService->transfer($from, $to, $amount, $description, $metadata);
+    public function rejectWithdrawal(WithdrawalRequest $withdrawal, string $reason): void
+    {
+        $this->withdrawalService->rejectWithdrawal($withdrawal, $reason);
     }
 
-    public function createHold(
-        Wallet $wallet,
-        string $amount,
-        string $reason,
-        ?Carbon $expiresAt = null
-    ): WalletHold {
-        return $this->holdService->createHold($wallet, $amount, $reason, $expiresAt);
+    public function createHold(Wallet $wallet, int $cents, string $reason, string $key, ?DateTimeInterface $expiresAt = null): WalletHold
+    {
+        return $this->holdService->createHold($wallet, $cents, $reason, $key, $expiresAt);
     }
 
     public function releaseHold(WalletHold $hold): void
@@ -144,27 +112,24 @@ class WalletService
         return $this->holdService->expireHolds();
     }
 
-    public function refund(WalletTransaction $originalTransaction, ?string $reason = null): WalletTransaction
+    public function refund(LedgerTransaction $original, string $reason): LedgerTransaction
     {
-        return $this->refundService->refund($originalTransaction, $reason);
+        return $this->refundService->refund($original, $reason);
     }
 
     /**
-     * @return LengthAwarePaginator<WalletTransaction>
+     * @return LengthAwarePaginator<int, LedgerEntry>
      */
-    public function getTransactionHistory(
-        Wallet $wallet,
-        array $filters = [],
-        int $perPage = 15
-    ): LengthAwarePaginator {
-        return $this->balanceService->getTransactionHistory($wallet, $filters, $perPage);
+    public function getTransactionHistory(Wallet $wallet, int $perPage = 15): LengthAwarePaginator
+    {
+        return $this->balanceService->getTransactionHistory($wallet, $perPage);
     }
 
     /**
-     * @return Collection<int, WithdrawalRequest>
+     * @return LengthAwarePaginator<int, WithdrawalRequest>
      */
-    public function getWithdrawalHistory(Wallet $wallet): Collection
+    public function getWithdrawalHistory(Wallet $wallet, int $perPage = 10): LengthAwarePaginator
     {
-        return $this->balanceService->getWithdrawalHistory($wallet);
+        return $this->balanceService->getWithdrawalHistory($wallet, $perPage);
     }
 }

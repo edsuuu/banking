@@ -1,0 +1,17 @@
+name: Ideia
+description: Sugerir uma melhoria
+labels: [enhancement]
+body:
+    - type: textarea
+      attributes:
+          label: Que problema isso resolve
+          description: Conte a situação antes da solução. Confira antes os limites conhecidos do README.
+      validations:
+          required: true
+    - type: textarea
+      attributes:
+          label: Como você imagina que funcione
+    - type: input
+      attributes:
+          label: Fonte
+          description: Se a regra vem de lei ou do Banco Central, o link do texto oficial

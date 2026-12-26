@@ -1,33 +1,31 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Wallet\Contracts;
 
+use App\Models\LedgerEntry;
 use App\Models\Wallet;
-use App\Models\WalletTransaction;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Collection;
+use App\Models\WithdrawalRequest;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 interface BalanceServiceInterface
 {
-    public function getAvailableBalance(Wallet $wallet): string;
+    public function getAvailableBalance(Wallet $wallet): int;
 
-    public function getPendingBalance(Wallet $wallet): string;
+    public function getPendingBalance(Wallet $wallet): int;
 
-    public function getTotalBalance(Wallet $wallet): string;
+    public function getHeldBalance(Wallet $wallet): int;
 
-    public function getEffectiveBalance(Wallet $wallet): string;
-
-    /**
-     * @return LengthAwarePaginator<WalletTransaction>
-     */
-    public function getTransactionHistory(
-        Wallet $wallet,
-        array $filters = [],
-        int $perPage = 15
-    ): LengthAwarePaginator;
+    public function getTotalBalance(Wallet $wallet): int;
 
     /**
-     * @return Collection<int, \App\Models\WithdrawalRequest>
+     * @return LengthAwarePaginator<int, LedgerEntry>
      */
-    public function getWithdrawalHistory(Wallet $wallet): Collection;
+    public function getTransactionHistory(Wallet $wallet, int $perPage = 15): LengthAwarePaginator;
+
+    /**
+     * @return LengthAwarePaginator<int, WithdrawalRequest>
+     */
+    public function getWithdrawalHistory(Wallet $wallet, int $perPage = 10): LengthAwarePaginator;
 }

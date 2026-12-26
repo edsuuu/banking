@@ -73,7 +73,7 @@ class Login extends Component
 
             RateLimiter::clear($this->throttleKey());
 
-            return redirect()->intended(route('dashboard'));
+            return redirect()->intended(route('account.index'));
 
         } catch (\Exception $e) {
             Log::channel('auth')->error('Login Authentication Error: ' . $e->getMessage(), [

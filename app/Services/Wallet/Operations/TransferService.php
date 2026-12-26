@@ -1,88 +1,42 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Wallet\Operations;
 
-use App\Exceptions\Wallet\InsufficientBalanceException;
-use App\Exceptions\Wallet\InvalidAmountException;
-use App\Exceptions\Wallet\TransactionTypeNotFoundException;
-use App\Models\TransactionType;
+use App\Domain\Ledger\Posting;
+use App\Exceptions\Wallet\WalletException;
+use App\Models\LedgerTransaction;
 use App\Models\Wallet;
-use App\Models\WalletTransaction;
+use App\Services\Bank\RecentConfirmation;
+use App\Services\Ledger\LedgerService;
+use App\Services\Pix\PixLimitService;
 use App\Services\Wallet\Contracts\TransferServiceInterface;
 use Illuminate\Support\Facades\DB;
 
-class TransferService implements TransferServiceInterface
+final readonly class TransferService implements TransferServiceInterface
 {
-    public function transfer(
-        Wallet $from,
-        Wallet $to,
-        string $amount,
-        ?string $description = null,
-        array $metadata = []
-    ): void {
-        $this->validateAmount($amount);
+    public function __construct(private LedgerService $ledger, private PixLimitService $pixLimits) {}
 
-        $effectiveBalance = $from->calculateEffectiveBalance();
-
-        if (bccomp($effectiveBalance, $amount, 2) < 0) {
-            throw InsufficientBalanceException::forTransfer($amount, $effectiveBalance);
-        }
-
-        $transferOutType = TransactionType::findByCode('transfer_out');
-        $transferInType = TransactionType::findByCode('transfer_in');
-
-        if (! $transferOutType) {
-            throw new TransactionTypeNotFoundException('transfer_out');
-        }
-
-        if (! $transferInType) {
-            throw new TransactionTypeNotFoundException('transfer_in');
-        }
-
-        DB::transaction(function () use ($from, $to, $amount, $description, $metadata, $transferOutType, $transferInType): void {
-            $from->lockForUpdate();
-            $to->lockForUpdate();
-
-            $fromCurrentBalance = $from->calculateAvailableBalance();
-            $newFromBalance = bcsub($fromCurrentBalance, $amount, 2);
-
-            WalletTransaction::query()->create([
-                'wallet_id' => $from->id,
-                'transaction_type_id' => $transferOutType->id,
-                'type' => $transferOutType->code,
-                'amount' => $amount,
-                'balance_after' => $newFromBalance,
-                'reference_type' => Wallet::class,
-                'reference_id' => $to->id,
-                'description' => $description ?? 'Transferência enviada',
-                'metadata' => $metadata,
-            ]);
-
-            $toCurrentBalance = $to->calculateAvailableBalance();
-            $newToBalance = bcadd($toCurrentBalance, $amount, 2);
-
-            WalletTransaction::query()->create([
-                'wallet_id' => $to->id,
-                'transaction_type_id' => $transferInType->id,
-                'type' => $transferInType->code,
-                'amount' => $amount,
-                'balance_after' => $newToBalance,
-                'reference_type' => Wallet::class,
-                'reference_id' => $from->id,
-                'description' => $description ?? 'Transferência recebida',
-                'metadata' => $metadata,
-            ]);
-        });
-    }
-
-    protected function validateAmount(string $amount): void
+    /**
+     * @throws WalletException
+     */
+    public function transfer(Wallet $from, Wallet $to, int $cents, string $key, RecentConfirmation $confirmation): LedgerTransaction
     {
-        if (! is_numeric($amount)) {
-            throw InvalidAmountException::mustBeNumeric($amount);
+        if ($from->is($to)) {
+            throw new WalletException('Essa é a sua própria conta. Informe a conta de outra pessoa.');
         }
 
-        if (bccomp($amount, '0', 2) <= 0) {
-            throw InvalidAmountException::mustBePositive($amount);
-        }
+        return DB::transaction(function () use ($from, $to, $cents, $key): LedgerTransaction {
+            $transaction = $this->ledger->post("transfer:{$from->id}:{$key}", 'transfer', (new Posting)
+                ->debit("customer:{$from->id}", $cents, "Transferência para {$to->business->holderName()}")
+                ->credit("customer:{$to->id}", $cents, "Transferência de {$from->business->holderName()}"));
+
+            if ($transaction->wasRecentlyCreated) {
+                $this->pixLimits->consumeTransfer($from, $to, $cents);
+            }
+
+            return $transaction;
+        }, LedgerService::DEADLOCK_ATTEMPTS);
     }
 }

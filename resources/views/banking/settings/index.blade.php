@@ -1,5 +1,3 @@
-<x-app-layout>
-    <flux:main>
-        <livewire:settings.index />
-    </flux:main>
+<x-app-layout title="Configurações">
+    <livewire:settings.index />
 </x-app-layout>

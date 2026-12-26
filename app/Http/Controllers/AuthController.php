@@ -95,7 +95,7 @@ class AuthController extends Controller
                 // Check if user has business
                 if ($user->business_id) {
                     Auth::login($user, true);
-                    return redirect()->intended(route('dashboard'));
+                    return redirect()->intended(route('account.index'));
                 }
                 
                 // Fallback to register if no business linked

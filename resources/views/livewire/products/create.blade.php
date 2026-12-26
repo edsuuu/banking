@@ -1,4 +1,4 @@
-<main class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_10px_40px_rgba(0,0,0,0.04)] overflow-hidden border border-slate-100">
+<div class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_10px_40px_rgba(0,0,0,0.04)] overflow-hidden border border-slate-100">
     <header class="h-24 flex items-center justify-between px-12 border-b border-slate-50 shrink-0">
         <div class="flex items-center gap-2 text-sm font-medium">
             <span class="material-symbols-outlined text-slate-400 text-lg">home</span>
@@ -134,4 +134,4 @@
     <footer class="px-12 py-6 text-center shrink-0">
         <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">© 2024 FinPay Blue Aesthetic</p>
     </footer>
-</main>
+</div>

@@ -53,7 +53,7 @@
             <div class="grid grid-cols-1 md:grid-cols-6 gap-6">
                 <div class="space-y-2 md:col-span-2">
                     <label class="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">CEP</label>
-                    <input wire:model.blur="zip_code" x-mask="99999-999" :disabled="!isEditing" :class="!isEditing ? 'bg-slate-100 cursor-not-allowed' : 'bg-white'" class="w-full border-slate-100 rounded-2xl px-5 py-3.5 text-sm font-semibold text-slate-700 focus:ring-primary focus:border-primary transition-all" type="text"/>
+                    <input wire:model.live.blur="zip_code" x-mask="99999-999" :disabled="!isEditing" :class="!isEditing ? 'bg-slate-100 cursor-not-allowed' : 'bg-white'" class="w-full border-slate-100 rounded-2xl px-5 py-3.5 text-sm font-semibold text-slate-700 focus:ring-primary focus:border-primary transition-all" type="text"/>
                     @error('zip_code') <span class="text-red-500 text-[10px] font-bold ml-1">{{ $message }}</span> @enderror
                 </div>
                 <div class="space-y-2 md:col-span-4">

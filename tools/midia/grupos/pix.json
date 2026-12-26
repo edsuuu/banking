@@ -1,0 +1,21 @@
+[
+    { "nome": "enviar-1-destino", "como": "teo@example.com", "confirma": true, "passos": [["ir", "/pix"]] },
+    { "nome": "enviar-1-erro", "como": "teo@example.com", "confirma": true, "passos": [["ir", "/pix"], ["preencher", "Chave Pix ou código copia e cola", "ninguem@example.com"], ["clicar", "Continuar"], ["esperar", "Não achamos essa chave"]] },
+    { "nome": "enviar-1-vazio", "como": "vazia@example.com", "confirma": true, "passos": [["ir", "/pix"]] },
+    { "nome": "enviar-2-valor", "como": "teo@example.com", "confirma": true, "passos": [["ir", "/pix"], ["preencher", "Chave Pix ou código copia e cola", "neta@example.com"], ["clicar", "Continuar"], ["esperar", "Quem recebe"]] },
+    { "nome": "enviar-2-erro", "como": "teo@example.com", "confirma": true, "passos": [["ir", "/pix"], ["preencher", "Chave Pix ou código copia e cola", "neta@example.com"], ["clicar", "Continuar"], ["esperar", "Quem recebe"], ["preencher", "Valor em reais", "9.000,00"], ["clicar", "Continuar"], ["esperar", "Saldo insuficiente"]] },
+    { "nome": "enviar-3-conferencia", "como": "teo@example.com", "confirma": true, "passos": [["ir", "/pix"], ["preencher", "Chave Pix ou código copia e cola", "neta@example.com"], ["clicar", "Continuar"], ["esperar", "Quem recebe"], ["preencher", "Valor em reais", "10,00"], ["preencher", "Mensagem (se quiser)", "Estacionamento"], ["clicar", "Continuar"], ["esperar", "Confira antes de enviar"]] },
+    { "nome": "enviar-4-enviado", "como": "iara@example.com", "confirma": true, "passos": [["ir", "/pix"], ["preencher", "Chave Pix ou código copia e cola", "rafael@vizinho.example.com"], ["clicar", "Continuar"], ["esperar", "Quem recebe"], ["preencher", "Valor em reais", "10,00"], ["clicar", "Continuar"], ["esperar", "Confira antes de enviar"], ["clicar", "Enviar Pix"], ["esperar", "Pix enviado"]] },
+    { "nome": "receber-sem-chave", "como": "vazia@example.com", "passos": [["ir", "/pix/receber"]] },
+    { "nome": "receber", "como": "teo@example.com", "passos": [["ir", "/pix/receber"]] },
+    { "nome": "receber-qr", "como": "teo@example.com", "passos": [["ir", "/pix/receber"], ["preencher", "Valor em reais (se quiser)", "42,50"], ["preencher", "Texto para quem paga (se quiser)", "Ingresso"], ["clicar", "Gerar código"], ["esperar", "Copia e cola"]] },
+    { "nome": "receber-de-fora", "como": "iara@example.com", "passos": [["ir", "/pix/receber"], ["preencher", "Valor do Pix, em reais", "80,00"], ["clicar", "Receber de outro banco"], ["esperar", "recebido de"]] },
+    { "nome": "chaves", "como": "teo@example.com", "passos": [["ir", "/pix/chaves"]] },
+    { "nome": "chaves-vazio", "como": "vazia@example.com", "passos": [["ir", "/pix/chaves"]] },
+    { "nome": "limites", "como": "teo@example.com", "passos": [["ir", "/pix/limites"]] },
+    { "nome": "limites-aumento", "como": "neta@example.com", "confirma": true, "passos": [["ir", "/pix/limites"], ["preencher", "Novo limite de dia, em reais", "9.000,00"], ["clicar", "Mudar limite"], ["esperar", "vale a partir de"]] },
+    { "nome": "devolver", "como": "teo@example.com", "confirma": true, "passos": [["ir", "/pix"], ["link", "Devolver"], ["esperar", "Pix original"]] },
+    { "nome": "comprovante-pix", "como": "teo@example.com", "confirma": true, "passos": [["ir", "/pix"], ["link", "Maria Aparecida"], ["esperar", "Identificador fim a fim"]] },
+    { "nome": "comprovante-devolucao", "como": "teo@example.com", "passos": [["ir", "/extrato"], ["link", "Devolução para Beatriz"], ["esperar", "Identificador da devolução"]] },
+    { "nome": "extrato-pix", "como": "teo@example.com", "passos": [["ir", "/extrato"]] }
+]

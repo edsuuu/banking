@@ -10,12 +10,12 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0">
 
-            <div class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/75 transition-opacity backdrop-blur-sm"
+            <div class="fixed inset-0 bg-ink/60"
                  aria-hidden="true"
                  wire:click="closeModal"></div>
 
             <div class="fixed inset-0 z-10 overflow-y-auto">
-                <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                <div class="flex min-h-full items-end justify-center p-3 text-center sm:items-center" wire:click.self="closeModal">
                     <div
                          x-show="show"
                          x-trap.noscroll="show"
@@ -28,7 +28,7 @@
                          wire:keydown.escape.window="closeModal">
 
 
-                        <div class="px-6 py-6 lg:px-8">
+                        <div>
                             @if($component)
                                 @livewire($component, $params, key($component))
                             @endif

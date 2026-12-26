@@ -1,0 +1,218 @@
+{
+    "titular": "Lia Monteiro",
+    "conta": "Agência 0001 · Conta 000001-9",
+    "lancamentos": [
+        {
+            "data": "2026-09-01",
+            "historico": "Salário",
+            "centavos": 320000,
+            "saldo": 320000,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": 320000
+                },
+                {
+                    "conta": "Fora do banco (simulação)",
+                    "centavos": -320000
+                }
+            ]
+        },
+        {
+            "data": "2026-09-03",
+            "historico": "Pix enviado para Padaria Boa Massa",
+            "centavos": -8640,
+            "saldo": 311360,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": -8640
+                },
+                {
+                    "conta": "Fora do banco (simulação)",
+                    "centavos": 8640
+                }
+            ]
+        },
+        {
+            "data": "2026-09-05",
+            "historico": "Empréstimo contratado, já sem o IOF",
+            "centavos": 293754,
+            "saldo": 605114,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": 293754
+                },
+                {
+                    "conta": "IOF a recolher",
+                    "centavos": 6246
+                },
+                {
+                    "conta": "Empréstimos a receber",
+                    "centavos": -300000
+                }
+            ]
+        },
+        {
+            "data": "2026-09-05",
+            "historico": "Transferência para Aluguel Aurora",
+            "centavos": -590000,
+            "saldo": 15114,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": -590000
+                },
+                {
+                    "conta": "Conta de Aluguel Aurora",
+                    "centavos": 590000
+                }
+            ]
+        },
+        {
+            "data": "2026-10-19",
+            "historico": "Projeto de tradução",
+            "centavos": 180000,
+            "saldo": 195114,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": 180000
+                },
+                {
+                    "conta": "Fora do banco (simulação)",
+                    "centavos": -180000
+                }
+            ]
+        },
+        {
+            "data": "2026-10-19",
+            "historico": "Parcela 1 do empréstimo EMP-000001",
+            "centavos": -30698,
+            "saldo": 164416,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": -30698
+                },
+                {
+                    "conta": "Empréstimos a receber",
+                    "centavos": 21259
+                },
+                {
+                    "conta": "Juros",
+                    "centavos": 8700
+                },
+                {
+                    "conta": "Multa e mora",
+                    "centavos": 739
+                }
+            ]
+        },
+        {
+            "data": "2026-10-19",
+            "historico": "Pix enviado para Rafael Moura",
+            "centavos": -154000,
+            "saldo": 10416,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": -154000
+                },
+                {
+                    "conta": "Fora do banco (simulação)",
+                    "centavos": 154000
+                }
+            ]
+        },
+        {
+            "data": "2026-11-16",
+            "historico": "Venda do carro",
+            "centavos": 950000,
+            "saldo": 960416,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": 950000
+                },
+                {
+                    "conta": "Fora do banco (simulação)",
+                    "centavos": -950000
+                }
+            ]
+        },
+        {
+            "data": "2026-11-16",
+            "historico": "Acordo ACO-000001, à vista",
+            "centavos": -30101,
+            "saldo": 930315,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": -30101
+                },
+                {
+                    "conta": "Acordos a receber",
+                    "centavos": 30101
+                }
+            ]
+        },
+        {
+            "data": "2026-11-16",
+            "historico": "Parcela 1 da cota 24, Reforma",
+            "centavos": -118000,
+            "saldo": 812315,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": -118000
+                },
+                {
+                    "conta": "Taxa de administração",
+                    "centavos": 15000
+                },
+                {
+                    "conta": "Fundo comum do consórcio",
+                    "centavos": 100000
+                },
+                {
+                    "conta": "Fundo de reserva do consórcio",
+                    "centavos": 3000
+                }
+            ]
+        },
+        {
+            "data": "2026-11-16",
+            "historico": "Lance da cota 24, Reforma",
+            "centavos": -708000,
+            "saldo": 104315,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": -708000
+                },
+                {
+                    "conta": "Valor retido de Lia Monteiro",
+                    "centavos": 708000
+                }
+            ]
+        },
+        {
+            "data": "2026-11-24",
+            "historico": "Carta de crédito da cota 24, Reforma",
+            "centavos": 1200000,
+            "saldo": 1304315,
+            "partidas": [
+                {
+                    "conta": "Conta de Lia Monteiro",
+                    "centavos": 1200000
+                },
+                {
+                    "conta": "Fundo comum do consórcio",
+                    "centavos": -1200000
+                }
+            ]
+        }
+    ]
+}

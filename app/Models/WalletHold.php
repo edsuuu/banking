@@ -1,61 +1,54 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-class WalletHold extends Model
+/**
+ * @property int $id
+ * @property int $wallet_id
+ * @property int|null $amount_cents
+ * @property int|null $ledger_transaction_id
+ * @property string $reason
+ * @property string $status
+ * @property Carbon|null $expires_at
+ * @property Wallet $wallet
+ */
+final class WalletHold extends Model
 {
-    /**
-     * @var array<int, string>
-     */
     protected $fillable = [
         'wallet_id',
-        'amount',
+        'amount', // Preenchida a partir de amount_cents; a verdade são os centavos
+        'amount_cents',
+        'ledger_transaction_id',
         'reason',
         'hold_status_id',
-        'status', // Mantido para compatibilidade
+        'status',
         'expires_at',
         'released_at',
     ];
 
     /**
-     * @var array<string, string>
+     * @return array<string, string>
      */
-    protected $casts = [
-        'amount' => 'decimal:2',
-        'expires_at' => 'datetime',
-        'released_at' => 'datetime',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'amount_cents' => 'integer',
+            'expires_at' => 'datetime',
+            'released_at' => 'datetime',
+        ];
+    }
 
+    /**
+     * @return BelongsTo<Wallet, $this>
+     */
     public function wallet(): BelongsTo
     {
         return $this->belongsTo(Wallet::class);
-    }
-
-    public function holdStatus(): BelongsTo
-    {
-        return $this->belongsTo(HoldStatus::class);
-    }
-
-    /**
-     * Verifica se o hold está ativo
-     */
-    public function isActive(): bool
-    {
-        return $this->holdStatus?->code === 'active' || $this->status === 'active';
-    }
-
-    /**
-     * Verifica se o hold expirou
-     */
-    public function isExpired(): bool
-    {
-        if ($this->expires_at === null) {
-            return false;
-        }
-
-        return $this->expires_at->isPast();
     }
 }

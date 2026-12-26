@@ -1,0 +1,9 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+parameters:
+    level: 8
+    paths:
+        - app
+    # A loja entra pela baseline. Quem reescrever um arquivo antigo pode corrigir o erro sem mexer nela.
+    reportUnmatchedIgnoredErrors: false

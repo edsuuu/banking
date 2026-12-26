@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings\Profile;
 
 use Livewire\Component;
+use App\Domain\Accounts\HolderFormat;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -56,6 +57,8 @@ class Index extends Component
 
     public function save()
     {
+        $phone = HolderFormat::phone((string) $this->phone);
+        $this->phone = $phone === '' ? null : $phone;
         $this->validate();
 
         try {

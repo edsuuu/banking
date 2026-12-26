@@ -1,6 +1,6 @@
 <div>
     <div class="w-full mx-auto flex  overflow-hidden gap-4 px-4">
-        <main class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_10px_40px_rgba(0,0,0,0.04)] overflow-hidden border border-slate-100">
+        <div class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_10px_40px_rgba(0,0,0,0.04)] overflow-hidden border border-slate-100">
             <header class="h-24 flex items-center justify-between px-12 border-b border-slate-50 shrink-0">
                 <div class="flex items-center gap-3 text-sm font-medium">
                     <span class="material-symbols-outlined text-primary text-xl">group</span>
@@ -60,7 +60,7 @@
                                 </div>
                             </td>
                             <td class="px-8 py-6">
-                                <span class="text-sm font-medium text-slate-500">ana.maria@gmail.com</span>
+                                <span class="text-sm font-medium text-slate-500">ana.maria@example.com</span>
                             </td>
                             <td class="px-8 py-6">
                                 <span class="text-sm font-black text-slate-800">R$ 1.250,00</span>
@@ -85,7 +85,7 @@
                                 </div>
                             </td>
                             <td class="px-8 py-6">
-                                <span class="text-sm font-medium text-slate-500">ricardo.c@outlook.com</span>
+                                <span class="text-sm font-medium text-slate-500">ricardo.c@example.com</span>
                             </td>
                             <td class="px-8 py-6">
                                 <span class="text-sm font-black text-slate-800">R$ 890,45</span>
@@ -110,7 +110,7 @@
                                 </div>
                             </td>
                             <td class="px-8 py-6">
-                                <span class="text-sm font-medium text-slate-500">beatriz.lima@yahoo.com</span>
+                                <span class="text-sm font-medium text-slate-500">beatriz.lima@example.com</span>
                             </td>
                             <td class="px-8 py-6">
                                 <span class="text-sm font-black text-slate-800">R$ 45,90</span>
@@ -135,7 +135,7 @@
                                 </div>
                             </td>
                             <td class="px-8 py-6">
-                                <span class="text-sm font-medium text-slate-500">felipe.p@gmail.com</span>
+                                <span class="text-sm font-medium text-slate-500">felipe.p@example.com</span>
                             </td>
                             <td class="px-8 py-6">
                                 <span class="text-sm font-black text-slate-800">R$ 2.450,00</span>
@@ -166,6 +166,6 @@
                     </div>
                 </div>
             </div>
-        </main>
+        </div>
     </div>
 </div>

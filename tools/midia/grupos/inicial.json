@@ -1,0 +1,4 @@
+[
+    { "nome": "extrato-largo", "como": "lia@example.com", "larguras": [768], "elemento": "[data-sheet]", "destino": "public/images/extrato-largo.png", "passos": [["ir", "/extrato"]] },
+    { "nome": "extrato-celular", "como": "lia@example.com", "larguras": [375], "elemento": "[data-sheet]", "altura": 556, "destino": "public/images/extrato-celular.png", "passos": [["ir", "/extrato"]] }
+]

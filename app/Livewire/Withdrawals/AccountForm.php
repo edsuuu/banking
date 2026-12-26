@@ -6,6 +6,7 @@ use App\Models\BankAccount;
 use App\Services\Integration\BrasilAPIService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -137,14 +138,16 @@ class AccountForm extends Component
             return;
         }
 
-        BankAccount::query()
-            ->where('business_id', $user->business->id)
-            ->update(['is_active' => false]);
+        // Antes de desativar as próprias: o id de outra pessoa responde 404 sem mudar nada.
+        $selected = BankAccount::query()->where('business_id', $user->business->id)->findOrFail($accountId);
 
-        BankAccount::query()
-            ->where('id', $accountId)
-            ->where('business_id', $user->business->id)
-            ->update(['is_active' => true]);
+        DB::transaction(function () use ($selected): void {
+            BankAccount::query()
+                ->where('business_id', $selected->business_id)
+                ->update(['is_active' => false]);
+
+            BankAccount::query()->whereKey($selected->id)->update(['is_active' => true]);
+        });
 
         $this->dispatch('account-updated');
         $this->dispatch('closeModal');
@@ -159,9 +162,9 @@ class AccountForm extends Component
         }
 
         BankAccount::query()
-            ->where('id', $accountId)
             ->where('business_id', $user->business->id)
             ->where('is_active', false)
+            ->findOrFail($accountId)
             ->delete();
 
         $this->loadData();
@@ -188,26 +191,31 @@ class AccountForm extends Component
             return;
         }
 
+        $businessId = $user->business->id;
+
         try {
-            BankAccount::query()
-                ->where('business_id', $user->business->id)
-                ->update(['is_active' => false]);
+            DB::transaction(function () use ($businessId): void {
+                BankAccount::query()
+                    ->where('business_id', $businessId)
+                    ->update(['is_active' => false]);
 
-            BankAccount::create([
-                'business_id' => $user->business->id,
-                'bank_code' => $this->selectedBankCode,
-                'bank_name' => $this->selectedBankName,
-                'agency' => $this->agency,
-                'account' => $this->account,
-                'account_type' => $this->accountType,
-                'holder_name' => $this->holderName,
-                'holder_document' => $this->holderDocument,
-                'pix_key_type' => $this->pixKeyType ?: null,
-                'pix_key' => $this->pixKey ?: null,
-                'is_active' => true,
-            ]);
+                BankAccount::create([
+                    'business_id' => $businessId,
+                    'bank_code' => $this->selectedBankCode,
+                    'bank_name' => $this->selectedBankName,
+                    'agency' => $this->agency,
+                    'account' => $this->account,
+                    'account_type' => $this->accountType,
+                    'holder_name' => $this->holderName,
+                    'holder_document' => $this->holderDocument,
+                    'pix_key_type' => $this->pixKeyType ?: null,
+                    'pix_key' => $this->pixKey ?: null,
+                    'is_active' => true,
+                ]);
+            });
 
-            $this->addError('selectedBankCode', 'Erro ao salvar conta. Tente novamente.');
+            $this->dispatch('account-updated');
+            $this->dispatch('closeModal');
         } catch (Exception $e) {
             Log::channel('daily')->error('Erro ao salvar conta bancária', [
                 'user_id' => $user->id,
@@ -216,6 +224,11 @@ class AccountForm extends Component
             ]);
             $this->addError('selectedBankCode', 'Erro ao salvar conta. Tente novamente.');
         }
+    }
+
+    public function close(): void
+    {
+        $this->dispatch('closeModal');
     }
 
     public function render(): View

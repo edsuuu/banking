@@ -1,100 +1,100 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Wallet\Operations;
 
+use App\Domain\Ledger\Posting;
+use App\Domain\Money;
 use App\Exceptions\Wallet\HoldException;
-use App\Exceptions\Wallet\InsufficientBalanceException;
-use App\Exceptions\Wallet\InvalidAmountException;
 use App\Models\HoldStatus;
 use App\Models\Wallet;
 use App\Models\WalletHold;
+use App\Services\Ledger\LedgerService;
 use App\Services\Wallet\Contracts\HoldServiceInterface;
-use Carbon\Carbon;
+use DateTimeInterface;
+use Illuminate\Support\Facades\DB;
 
-class HoldService implements HoldServiceInterface
+final readonly class HoldService implements HoldServiceInterface
 {
-    public function createHold(
-        Wallet $wallet,
-        string $amount,
-        string $reason,
-        ?Carbon $expiresAt = null
-    ): WalletHold {
-        $this->validateAmount($amount);
+    public function __construct(private LedgerService $ledger) {}
 
-        $effectiveBalance = $wallet->calculateEffectiveBalance();
+    public function createHold(Wallet $wallet, int $cents, string $reason, string $key, ?DateTimeInterface $expiresAt = null): WalletHold
+    {
+        return DB::transaction(function () use ($wallet, $cents, $reason, $key, $expiresAt): WalletHold {
+            $transaction = $this->ledger->post("hold-request:{$wallet->id}:{$key}", 'hold', (new Posting)
+                ->debit("customer:{$wallet->id}", $cents, $reason)
+                ->credit("held:{$wallet->id}", $cents, $reason));
 
-        if (bccomp($effectiveBalance, $amount, 2) < 0) {
-            throw InsufficientBalanceException::forHold($amount, $effectiveBalance);
-        }
+            if (! $transaction->wasRecentlyCreated) {
+                return WalletHold::query()->where('ledger_transaction_id', $transaction->id)->sole();
+            }
 
-        $activeStatus = HoldStatus::active();
-
-        return WalletHold::query()->create([
-            'wallet_id' => $wallet->id,
-            'amount' => $amount,
-            'reason' => $reason,
-            'hold_status_id' => $activeStatus?->id,
-            'status' => 'active',
-            'expires_at' => $expiresAt,
-        ]);
+            return WalletHold::query()->create([
+                'wallet_id' => $wallet->id,
+                'amount' => (new Money($cents))->toDecimal(),
+                'amount_cents' => $cents,
+                'ledger_transaction_id' => $transaction->id,
+                'reason' => $reason,
+                'hold_status_id' => HoldStatus::active()->id,
+                'status' => 'active',
+                'expires_at' => $expiresAt,
+            ]);
+        }, LedgerService::DEADLOCK_ATTEMPTS);
     }
 
+    /**
+     * @throws HoldException
+     */
     public function releaseHold(WalletHold $hold): void
     {
-        if (! $hold->isActive()) {
-            throw HoldException::notActive($hold->id);
-        }
-
-        $releasedStatus = HoldStatus::released();
-
-        $hold->update([
-            'hold_status_id' => $releasedStatus?->id,
-            'status' => 'released',
-            'released_at' => now(),
-        ]);
+        $this->finish($hold, HoldStatus::released());
     }
 
     public function expireHolds(): int
     {
-        $expiredStatus = HoldStatus::expired();
-
-        return WalletHold::query()
+        $overdue = WalletHold::query()
             ->where('status', 'active')
-            ->whereNotNull('expires_at')
+            ->whereNotNull('ledger_transaction_id')
             ->where('expires_at', '<', now())
-            ->update([
-                'hold_status_id' => $expiredStatus?->id,
-                'status' => 'expired',
-            ]);
-    }
-
-    public function releaseHoldsForAmount(Wallet $wallet, string $amount, string $reason): void
-    {
-        $holds = $wallet->activeHolds()
-            ->where('reason', $reason)
-            ->orderBy('created_at')
             ->get();
 
-        $remaining = $amount;
-
-        foreach ($holds as $hold) {
-            if (bccomp($remaining, '0', 2) <= 0) {
-                break;
-            }
-
-            $this->releaseHold($hold);
-            $remaining = bcsub($remaining, $hold->amount, 2);
+        foreach ($overdue as $hold) {
+            $this->finish($hold, HoldStatus::expired());
         }
+
+        return $overdue->count();
     }
 
-    protected function validateAmount(string $amount): void
+    /**
+     * @throws HoldException
+     */
+    private function finish(WalletHold $hold, HoldStatus $status): void
     {
-        if (! is_numeric($amount)) {
-            throw InvalidAmountException::mustBeNumeric($amount);
+        $cents = $hold->amount_cents;
+
+        if (is_null($cents) || is_null($hold->ledger_transaction_id)) {
+            throw HoldException::notActive($hold->id);
         }
 
-        if (bccomp($amount, '0', 2) <= 0) {
-            throw InvalidAmountException::mustBePositive($amount);
-        }
+        DB::transaction(function () use ($hold, $status, $cents): void {
+            $transaction = $this->ledger->post("hold:{$hold->id}:release", 'hold_release', (new Posting)
+                ->debit("held:{$hold->wallet_id}", $cents, $hold->reason)
+                ->credit("customer:{$hold->wallet_id}", $cents, $hold->reason), [], $hold->ledger_transaction_id);
+
+            if (! $transaction->wasRecentlyCreated) {
+                return;
+            }
+
+            $updated = WalletHold::query()->whereKey($hold->id)->where('status', 'active')->update([
+                'hold_status_id' => $status->id,
+                'status' => $status->code,
+                'released_at' => now(),
+            ]);
+
+            if ($updated !== 1) {
+                throw HoldException::notActive($hold->id);
+            }
+        }, LedgerService::DEADLOCK_ATTEMPTS);
     }
 }

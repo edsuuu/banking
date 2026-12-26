@@ -14,13 +14,13 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        if (User::where('email', 'admin@finpay.com')->doesntExist()) {
+        if (User::where('email', 'admin@example.com')->doesntExist()) {
             User::create([
                 'name' => 'Admin User',
-                'email' => 'admin@finpay.com',
+                'email' => 'admin@example.com',
                 'email_verified_at' => now(),
                 'password' => Hash::make('password'),
-                'document' => '000.000.000-00',
+                'document' => '123.456.789-09',
                 'terms' => true,
                 'remember_token' => Str::random(10),
             ]);

@@ -2,16 +2,17 @@
 
 namespace App\Livewire\Auth;
 
+use App\Domain\Accounts\HolderFormat;
 use App\Models\User;
 use App\Models\Business;
 use App\Models\Plan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class Register extends Component
@@ -23,40 +24,53 @@ class Register extends Component
     public string $password = '';
     public string $password_confirmation = '';
     public bool $terms = false;
-    public bool $isSocial = false;
-    public ?string $google_id = null;
 
     public function mount()
     {
-        if (session()->has('social_user')) {
-            $socialUser = session('social_user');
-            $this->name = $socialUser['name'] ?? '';
-            $this->email = $socialUser['email'] ?? '';
-            $this->google_id = $socialUser['google_id'] ?? null;
-            $this->isSocial = true;
-        }
+        $socialUser = $this->socialUser();
+        $this->name = $socialUser['name'] ?? '';
+        $this->email = $socialUser['email'] ?? '';
     }
 
     protected function rules()
     {
+        $socialUser = $this->socialUser();
+        $pendingUserId = is_null($socialUser) ? null : $this->pendingUser($socialUser)->value('id');
+
         $rules = [
             'name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s]+$/u', 'regex:/^\S+\s+\S+.*$/'],
-            'email' => 'required|email:dns,rfc|max:255|unique:users,email' . ($this->isSocial ? ',' . ($this->getExistingUserId() ?: 'NULL') : ''),
-            'document' => 'required|string|cpf_ou_cnpj|unique:users,document' . ($this->isSocial ? ',' . ($this->getExistingUserId() ?: 'NULL') : ''),
-            'phone' => 'required|string|celular_com_ddd|unique:users,phone' . ($this->isSocial ? ',' . ($this->getExistingUserId() ?: 'NULL') : ''),
+            'email' => ['required', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($pendingUserId)],
+            'document' => ['required', 'string', str_contains($this->document, '/') ? 'cnpj' : 'cpf', 'formato_cpf_ou_cnpj', Rule::unique('users', 'document')->ignore($pendingUserId)],
+            'phone' => ['required', 'string', 'celular_com_ddd', Rule::unique('users', 'phone')->ignore($pendingUserId)],
             'terms' => 'accepted',
         ];
 
-        if (!$this->isSocial) {
+        if (is_null($socialUser)) {
             $rules['password'] = 'required|string|min:8|max:100|confirmed';
         }
 
         return $rules;
     }
 
-    protected function getExistingUserId()
+    /**
+     * Quem veio do Google, com que e-mail e com que id, só a sessão diz: o navegador muda qualquer propriedade pública.
+     *
+     * @return array{google_id: string, name: ?string, email: ?string, provider: string}|null
+     */
+    private function socialUser(): ?array
     {
-        return User::where('email', $this->email)->value('id');
+        return session('social_user');
+    }
+
+    /**
+     * Só o usuário do e-mail que o Google confirmou, e só enquanto não tem negócio: com negócio, pode ter conta e dinheiro.
+     *
+     * @param  array{google_id: string, name: ?string, email: ?string, provider: string}  $socialUser
+     * @return Builder<User>
+     */
+    private function pendingUser(array $socialUser): Builder
+    {
+        return User::query()->where('email', $socialUser['email'])->whereNull('business_id');
     }
 
     protected function messages()
@@ -68,7 +82,9 @@ class Register extends Component
             'email.email' => 'Digite um e-mail válido.',
             'email.unique' => 'Este e-mail já está em uso.',
             'document.required' => 'O CPF ou CNPJ é obrigatório.',
-            'document.cpf_ou_cnpj' => 'O documento informado é inválido.',
+            'document.cpf' => 'O documento informado é inválido.',
+            'document.cnpj' => 'O documento informado é inválido.',
+            'document.formato_cpf_ou_cnpj' => 'O documento informado é inválido.',
             'document.unique' => 'Este documento já está em uso.',
             'phone.required' => 'O telefone é obrigatório.',
             'phone.celular_com_ddd' => 'O telefone informado é inválido.',
@@ -94,6 +110,14 @@ class Register extends Component
 
     public function register()
     {
+        $socialUser = $this->socialUser();
+
+        if (! is_null($socialUser)) {
+            $this->email = (string) $socialUser['email'];
+        }
+
+        $this->document = HolderFormat::document($this->document);
+        $this->phone = HolderFormat::phone($this->phone);
         $this->validate();
 
         DB::beginTransaction();
@@ -101,15 +125,12 @@ class Register extends Component
         try {
             $plan = Plan::query()->where('slug', 'starter')->first();
 
-            $documentDigits = preg_replace('/[^0-9]/', '', $this->document);
-            $isCnpj = strlen($documentDigits) === 14;
-
             $businessData = [
                 'plan_id' => $plan?->id,
                 'trading_name' => explode(' ', $this->name)[0] . ' Business',
             ];
 
-            if ($isCnpj) {
+            if (str_contains($this->document, '/')) {
                 $businessData['tax_id'] = $this->document;
                 $businessData['legal_name'] = $this->name;
             }
@@ -118,7 +139,7 @@ class Register extends Component
 
             $userData = [
                 'business_id' => $business->id,
-                'google_id' => $this->google_id,
+                'google_id' => $socialUser['google_id'] ?? null,
                 'name' => $this->name,
                 'email' => $this->email,
                 'document' => $this->document,
@@ -126,18 +147,14 @@ class Register extends Component
                 'terms' => $this->terms,
             ];
 
-            if ($this->isSocial) {
-                $user = User::where('email', $this->email)->first();
-                if ($user) {
-                    $user->update($userData);
-                } else {
-                    $userData['password'] = Hash::make(Str::random(16));
-                    $user = User::query()->create($userData);
-                }
-            } else {
-                $userData['password'] = Hash::make($this->password);
-                $user = User::query()->create($userData);
+            $completed = is_null($socialUser) ? 0 : $this->pendingUser($socialUser)->update($userData);
+
+            if ($completed === 0) {
+                $userData['password'] = Hash::make(is_null($socialUser) ? $this->password : Str::random(16));
+                User::query()->create($userData);
             }
+
+            $user = User::query()->where('email', $this->email)->sole();
 
             DB::commit();
 
@@ -145,7 +162,7 @@ class Register extends Component
 
             session()->forget('social_user');
 
-            return redirect()->intended(route('dashboard'));
+            return redirect()->intended(route('account.index'));
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -162,6 +179,6 @@ class Register extends Component
 
     public function render()
     {
-        return view('livewire.auth.register');
+        return view('livewire.auth.register', ['isSocial' => ! is_null($this->socialUser())]);
     }
 }

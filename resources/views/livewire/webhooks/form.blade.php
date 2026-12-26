@@ -1,5 +1,5 @@
 <div class="mx-auto flex h-[92vh] overflow-hidden gap-4 px-4 relative">
-    <main class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_30px_100px_rgba(29,78,216,0.15)] overflow-hidden border border-blue-50 relative z-10">
+    <div class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_30px_100px_rgba(29,78,216,0.15)] overflow-hidden border border-blue-50 relative z-10">
         <header class="h-24 flex items-center justify-between px-12 border-b border-slate-50 shrink-0">
             <div class="flex items-center gap-4">
                 <button wire:click="$dispatch('closeModal')" class="w-10 h-10 flex items-center justify-center bg-slate-50 hover:bg-slate-100 rounded-full transition-all text-slate-400">
@@ -129,5 +129,5 @@
                 </button>
             </div>
         </footer>
-    </main>
+    </div>
 </div>

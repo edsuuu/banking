@@ -1,6 +1,6 @@
 <div>
     <div class="w-full mx-auto flex overflow-hidden gap-4 px-4">
-        <main class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_10px_40px_rgba(0,0,0,0.04)] overflow-hidden border border-slate-100">
+        <div class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_10px_40px_rgba(0,0,0,0.04)] overflow-hidden border border-slate-100">
             <header class="h-24 flex items-center justify-between px-12 border-b border-slate-50 shrink-0">
                 <div class="flex items-center gap-3 text-sm font-medium">
                     <span class="material-symbols-outlined text-primary text-xl">webhook</span>
@@ -243,6 +243,6 @@
                     </button>
                 </div>
             </div>
-        </main>
+        </div>
     </div>
 </div>

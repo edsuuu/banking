@@ -1,35 +1,48 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
-class Wallet extends Model
+/**
+ * @property int $id
+ * @property int $business_id
+ * @property string|null $branch
+ * @property string|null $number
+ * @property Carbon|null $opened_at
+ * @property Business $business
+ */
+final class Wallet extends Model
 {
-    /**
-     * @var array<int, string>
-     */
     protected $fillable = [
         'business_id',
     ];
 
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'opened_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Business, $this>
+     */
     public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class);
     }
 
     /**
-     * @return HasMany<WalletTransaction>
-     */
-    public function transactions(): HasMany
-    {
-        return $this->hasMany(WalletTransaction::class)->orderByDesc('created_at');
-    }
-
-    /**
-     * @return HasMany<WalletHold>
+     * @return HasMany<WalletHold, $this>
      */
     public function holds(): HasMany
     {
@@ -37,73 +50,15 @@ class Wallet extends Model
     }
 
     /**
-     * @return HasMany<WalletHold>
-     */
-    public function activeHolds(): HasMany
-    {
-        return $this->holds()->where('status', 'active');
-    }
-
-    /**
-     * @return HasMany<WithdrawalRequest>
+     * @return HasMany<WithdrawalRequest, $this>
      */
     public function withdrawalRequests(): HasMany
     {
-        return $this->hasMany(WithdrawalRequest::class)->orderByDesc('created_at');
+        return $this->hasMany(WithdrawalRequest::class);
     }
 
-    /**
-     * Calcula o saldo disponível a partir das transações (append-only)
-     */
-    public function calculateAvailableBalance(): string
+    public function isOpen(): bool
     {
-        $credits = $this->transactions()
-            ->whereHas('transactionType', fn ($q) => $q->where('direction', 'credit'))
-            ->sum('amount');
-
-        $debits = $this->transactions()
-            ->whereHas('transactionType', fn ($q) => $q->where('direction', 'debit'))
-            ->sum('amount');
-
-        return bcsub((string) $credits, (string) $debits, 2);
-    }
-
-    /**
-     * Calcula o saldo pendente (transações marcadas como pending)
-     */
-    public function calculatePendingBalance(): string
-    {
-        return (string) $this->transactions()
-            ->whereJsonContains('metadata->pending', true)
-            ->sum('amount');
-    }
-
-    /**
-     * Calcula o total bloqueado em holds ativos
-     */
-    public function calculateHoldsTotal(): string
-    {
-        return (string) $this->activeHolds()->sum('amount');
-    }
-
-    /**
-     * Calcula o saldo efetivo (disponível - holds ativos)
-     */
-    public function calculateEffectiveBalance(): string
-    {
-        $available = $this->calculateAvailableBalance();
-        $holds = $this->calculateHoldsTotal();
-
-        return bcsub($available, $holds, 2);
-    }
-
-    /**
-     * Retorna o saldo atual após a última transação
-     */
-    public function getLastBalanceAttribute(): string
-    {
-        $lastTransaction = $this->transactions()->latest()->first();
-
-        return $lastTransaction?->balance_after ?? '0.00';
+        return ! is_null($this->opened_at);
     }
 }

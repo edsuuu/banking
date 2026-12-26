@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Checklist de teste do banking</title>
+    <style>
+        body { margin: 0 auto; max-width: 52rem; padding: 2rem 1rem; background: #f6f1e7; color: #0b1f4b; font: 1rem/1.5 system-ui, sans-serif; }
+        h1 { font: 600 2rem/1.2 Georgia, serif; }
+        h2 { margin: 2rem 0 .5rem; font-size: 1.125rem; }
+        ul { margin: 0; padding: 0; border: 1px solid #cfc5b0; border-radius: 10px; background: #fcfaf5; list-style: none; }
+        li + li { border-top: 1px solid #cfc5b0; }
+        label { display: grid; grid-template-columns: auto 3.5rem 1fr; gap: .75rem; padding: .75rem 1rem; cursor: pointer; }
+        input { width: 1.25rem; height: 1.25rem; margin: .125rem 0 0; accent-color: #1d4ed8; }
+        input:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+        small { display: block; color: #3a4a72; overflow-wrap: anywhere; }
+        .tipo { font-weight: 600; }
+        .feliz { color: #1f6b45; }
+        .falha { color: #a3271f; }
+        .borda { color: #7a4f00; }
+    </style>
+</head>
+<body>
+    <h1>Checklist de teste do banking</h1>
+    <p>Cada ponto diz qual teste o cobre. Marque o que você conferiu com os próprios olhos: a marca fica só neste navegador.</p>
+    <p role="status" id="total">57 pontos</p>
+    <section aria-labelledby="g0">
+        <h2 id="g0">Base e conta</h2>
+        <ul>
+            <li><label><input type="checkbox" id="p1"><span class="tipo feliz">feliz</span><span>Registrar com e-mail @example.com, sem internet, e abrir a conta com agência 0001 e dígito válido<small>OpenAccountTest, fio.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p2"><span class="tipo falha">falha</span><span>CEP fora do ar: a pessoa digita o endereço e abre do mesmo jeito<small>OpenAccountScreenTest, fio.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p3"><span class="tipo falha">falha</span><span>Cadastro incompleto ou sem aceite não abre conta<small>OpenAccountTest, OpenAccountScreenTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p4"><span class="tipo borda">borda</span><span>Clique duplo e 20 pedidos juntos dão uma conta e um número<small>OpenAccountScreenTest, AccountRaceTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p5"><span class="tipo borda">borda</span><span>Sem conta aberta, nenhuma das 51 ações lança nada<small>ActionMatrixTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p6"><span class="tipo feliz">feliz</span><span>As telas da loja abrem, e webhook, categoria, 2FA, sessão e conta do saque respondem ao clique<small>PagesTest, legado.spec.ts</small></span></label></li>
+        </ul>
+    </section>
+    <section aria-labelledby="g1">
+        <h2 id="g1">Livro-caixa</h2>
+        <ul>
+            <li><label><input type="checkbox" id="p7"><span class="tipo feliz">feliz</span><span>Todo lançamento fecha em zero e o bank:audit sai com 0<small>BankAuditTest, jornada.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p8"><span class="tipo falha">falha</span><span>O bank:audit acusa cada tipo de violação plantada<small>BankAuditTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p9"><span class="tipo falha">falha</span><span>UPDATE e DELETE em lançamento, saldo negativo e partida zero são recusados pelo banco<small>LedgerConstraintsTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p10"><span class="tipo falha">falha</span><span>Chave vazia não entra em nenhuma das 18 operações<small>EmptyKeyTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p11"><span class="tipo borda">borda</span><span>40 processos nos últimos R$ 100,00: um passa<small>LedgerRaceTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p12"><span class="tipo borda">borda</span><span>A mesma chave em 40 processos move uma vez; com outros dados é recusada<small>LedgerRaceTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p13"><span class="tipo borda">borda</span><span>40 processos por 60 segundos fazendo de tudo, sem erro e com os livros fechados<small>MixedRaceTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p14"><span class="tipo borda">borda</span><span>Processo morto depois de cada escrita: ou aconteceu tudo, ou nada<small>InterruptionTest</small></span></label></li>
+        </ul>
+    </section>
+    <section aria-labelledby="g2">
+        <h2 id="g2">Extrato</h2>
+        <ul>
+            <li><label><input type="checkbox" id="p15"><span class="tipo feliz">feliz</span><span>Inicial + entradas − saídas = final, em cada período<small>StatementServiceTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p16"><span class="tipo feliz">feliz</span><span>CSV com os números da tela, e impressão sem menu<small>base.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p17"><span class="tipo feliz">feliz</span><span>Comprovante com código de autenticação que muda se o valor mudar<small>ReceiptTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p18"><span class="tipo falha">falha</span><span>Comprovante de outra conta responde 404<small>ReceiptTest, IsolationTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p19"><span class="tipo borda">borda</span><span>400 linhas e nome longo em 375 px, sem rolar para o lado<small>base.spec.ts</small></span></label></li>
+        </ul>
+    </section>
+    <section aria-labelledby="g3">
+        <h2 id="g3">Entrada, saída e transferência</h2>
+        <ul>
+            <li><label><input type="checkbox" id="p20"><span class="tipo feliz">feliz</span><span>Depósito credita; saque retém, liquida, é recusado ou volta<small>WithdrawalScreenTest, fio.spec.ts, jornada.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p21"><span class="tipo feliz">feliz</span><span>Transferência mostra o nome antes, e os dois lados veem no extrato<small>TransferScreenTest, fio.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p22"><span class="tipo falha">falha</span><span>Conta inexistente, a própria, valor zero, negativo ou acima do saldo<small>TransferScreenTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p23"><span class="tipo falha">falha</span><span>Confirmação vencida não move dinheiro em nenhuma das 7 ações protegidas<small>ActionMatrixTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p24"><span class="tipo falha">falha</span><span>Simulador desligado: 404 nas 6 ações dele<small>ActionMatrixTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p25"><span class="tipo borda">borda</span><span>Sexta tentativa de senha ou código no mesmo minuto é recusada, mesmo certa<small>ConfirmIdentityTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p26"><span class="tipo borda">borda</span><span>40 saques juntos nunca retêm mais que o saldo; 30 disputas do mesmo saque têm um fim só<small>AccountRaceTest</small></span></label></li>
+        </ul>
+    </section>
+    <section aria-labelledby="g4">
+        <h2 id="g4">Pix</h2>
+        <ul>
+            <li><label><input type="checkbox" id="p27"><span class="tipo feliz">feliz</span><span>Enviar por chave, pagar por copia e cola com QR, receber e devolver parte<small>pix.spec.ts, jornada.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p28"><span class="tipo feliz">feliz</span><span>O código gerado é igual ao exemplo do manual, letra por letra<small>BrCodeTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p29"><span class="tipo falha">falha</span><span>Código adulterado, chave inexistente e chave própria são recusados<small>BrCodeTest, SendScreenTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p30"><span class="tipo falha">falha</span><span>Devolver sem saldo, depois de 90 dias ou o Pix de outra pessoa<small>PixRefundTest, IsolationTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p31"><span class="tipo borda">borda</span><span>40 Pix de R$ 100,00 com limite de R$ 500,00: passam 5<small>PixTest (corrida)</small></span></label></li>
+            <li><label><input type="checkbox" id="p32"><span class="tipo borda">borda</span><span>Virada das 20h, da meia-noite e das 6h; aumento só vale depois de 24 horas<small>PixLimitTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p33"><span class="tipo borda">borda</span><span>20 devoluções juntas não passam do valor recebido<small>PixTest (corrida)</small></span></label></li>
+        </ul>
+    </section>
+    <section aria-labelledby="g5">
+        <h2 id="g5">Empréstimo e acordo</h2>
+        <ul>
+            <li><label><input type="checkbox" id="p34"><span class="tipo feliz">feliz</span><span>Price e SAC iguais às tabelas feitas fora do sistema, ao centavo<small>AmortizationScheduleTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p35"><span class="tipo feliz">feliz</span><span>Contratar, pagar com atraso, aceitar acordo e cumprir<small>LoanServiceTest, AgreementServiceTest, jornada.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p36"><span class="tipo falha">falha</span><span>Quem está em atraso, passou do limite ou é empresa não contrata<small>LoanServiceTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p37"><span class="tipo falha">falha</span><span>Acordo sem saldo para a entrada não lança nada<small>AgreementServiceTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p38"><span class="tipo borda">borda</span><span>Pedido repetido depois da meia-noite devolve o contrato já feito<small>LoanServiceTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p39"><span class="tipo borda">borda</span><span>60 dias de uma vez dão o mesmo que um a um; o mesmo dia duas vezes não cobra de novo<small>LoansDailyRoutineTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p40"><span class="tipo borda">borda</span><span>A quebra acontece no dia certo, uma vez só, e abate na ordem fixada<small>AgreementBreakTest, DebtsTest (corrida)</small></span></label></li>
+        </ul>
+    </section>
+    <section aria-labelledby="g6">
+        <h2 id="g6">Consórcio</h2>
+        <ul>
+            <li><label><input type="checkbox" id="p41"><span class="tipo feliz">feliz</span><span>Entrar, pagar, dar lance e acompanhar a assembleia; a ordem se refaz com a semente<small>consortium.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p42"><span class="tipo feliz">feliz</span><span>Grupo até o fim, com lance todo mês e sem nenhum lance<small>GroupUntilTheEndTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p43"><span class="tipo falha">falha</span><span>Cota em atraso não concorre; fundo que não cobre a carta não contempla<small>AssemblyServiceTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p44"><span class="tipo borda">borda</span><span>Última cota disputada por 20 pessoas: uma leva<small>ConsortiumTest (corrida)</small></span></label></li>
+            <li><label><input type="checkbox" id="p45"><span class="tipo borda">borda</span><span>Assembleia do mesmo mês em 20 processos contempla uma vez<small>ConsortiumTest (corrida)</small></span></label></li>
+            <li><label><input type="checkbox" id="p46"><span class="tipo borda">borda</span><span>Quem para de pagar antes ou depois de contemplado não deixa o fundo aberto<small>GroupUntilTheEndTest</small></span></label></li>
+        </ul>
+    </section>
+    <section aria-labelledby="g7">
+        <h2 id="g7">Geral</h2>
+        <ul>
+            <li><label><input type="checkbox" id="p47"><span class="tipo feliz">feliz</span><span>Cada tela em 375, 768 e 1440 px, sem rolar para o lado<small>todos os .spec.ts, tools/midia/prints.mjs</small></span></label></li>
+            <li><label><input type="checkbox" id="p48"><span class="tipo feliz">feliz</span><span>Só pelo teclado, com foco visível e contraste AA<small>base.spec.ts, acessibilidade.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p49"><span class="tipo falha">falha</span><span>Trocar o identificador por um de outra pessoa responde 404<small>IsolationTest</small></span></label></li>
+            <li><label><input type="checkbox" id="p50"><span class="tipo falha">falha</span><span>Servidor fora do ar: a tela avisa e guarda o que foi digitado<small>base.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p51"><span class="tipo falha">falha</span><span>Pedido para outro servidor reprova o teste<small>apoio/navegador.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p52"><span class="tipo borda">borda</span><span>Com movimento reduzido, nada anima<small>base.spec.ts, site.spec.ts</small></span></label></li>
+            <li><label><input type="checkbox" id="p53"><span class="tipo borda">borda</span><span>Rotina do dia interrompida várias vezes termina igual à que nunca parou<small>InterruptionTest</small></span></label></li>
+        </ul>
+    </section>
+    <section aria-labelledby="g8">
+        <h2 id="g8">Só com uma pessoa</h2>
+        <ul>
+            <li><label><input type="checkbox" id="p54"><span class="tipo feliz">feliz</span><span>Entrar, criar conta e confirmar identidade pelo Google com credenciais reais<small>Não automatizado</small></span></label></li>
+            <li><label><input type="checkbox" id="p55"><span class="tipo feliz">feliz</span><span>Ler o QR com a câmera do celular<small>Não automatizado: o teste usa o leitor do Chrome</small></span></label></li>
+            <li><label><input type="checkbox" id="p56"><span class="tipo borda">borda</span><span>Ouvir o envio de Pix num leitor de tela<small>Não automatizado</small></span></label></li>
+            <li><label><input type="checkbox" id="p57"><span class="tipo borda">borda</span><span>Imprimir extrato e comprovante em papel<small>Não automatizado: o teste confere só a folha na tela</small></span></label></li>
+        </ul>
+    </section>
+    <script>
+        const boxes = [...document.querySelectorAll('input')];
+        const count = () => { document.querySelector('#total').textContent = `${boxes.filter((box) => box.checked).length} de ${boxes.length} pontos marcados`; };
+
+        boxes.forEach((box) => {
+            box.checked = localStorage.getItem(`banking:${box.id}`) === '1';
+            box.addEventListener('change', () => { localStorage.setItem(`banking:${box.id}`, box.checked ? '1' : '0'); count(); });
+        });
+        count();
+    </script>
+</body>
+</html>

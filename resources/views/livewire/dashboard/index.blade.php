@@ -1,6 +1,6 @@
 <div>
     <div class="w-full mx-auto flex overflow-hidden gap-4 px-4">
-        <main
+        <div
             class="flex-1 flex flex-col bg-white main-container-rounded shadow-[0_10px_40px_rgba(0,0,0,0.04)] overflow-hidden border border-slate-100">
             <header class="h-24 flex items-center justify-between px-12 border-b border-slate-50 shrink-0">
                 <div class="flex items-center gap-3 text-sm font-medium">
@@ -102,7 +102,7 @@
                                 <div class="flex items-center gap-4">
                                     <div
                                         class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-blue-600 shadow-sm">
-                                        <span class="material-symbols-outlined fill-icon">photos</span>
+                                        <span class="material-symbols-outlined fill-icon">qr_code_2</span>
                                     </div>
                                     <div>
                                         <p class="font-bold text-slate-800">Pagamento Pix</p>
@@ -185,6 +185,6 @@
                     </div>
                 </div>
             </div>
-        </main>
+        </div>
     </div>
 </div>

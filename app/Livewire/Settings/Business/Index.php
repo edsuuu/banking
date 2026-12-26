@@ -3,12 +3,14 @@
 namespace App\Livewire\Settings\Business;
 
 use Livewire\Component;
+use App\Domain\Accounts\HolderFormat;
 use App\Models\Business;
 use App\Models\Address;
 use App\Services\AddressService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class Index extends Component
 {
@@ -64,7 +66,7 @@ class Index extends Component
     public function updatedZipCode($value)
     {
         if (strlen(preg_replace('/[^0-9]/', '', $value)) === 8) {
-            $addressService = new AddressService();
+            $addressService = app(AddressService::class);
             $data = $addressService->handle($value);
 
             if ($data) {
@@ -89,6 +91,7 @@ class Index extends Component
 
     public function save()
     {
+        $this->tax_id = HolderFormat::document((string) $this->tax_id);
         $this->validate();
 
         DB::beginTransaction();
@@ -155,7 +158,7 @@ class Index extends Component
     protected function rules()
     {
         return [
-            'tax_id' => 'required|string|cnpj',
+            'tax_id' => ['required', 'string', 'cnpj', Rule::unique('businesses', 'tax_id')->ignore(Auth::user()?->business_id)],
             'legal_name' => 'required|string|max:255',
             'trading_name' => 'required|string|max:255',
             'zip_code' => 'required|string',
@@ -170,6 +173,7 @@ class Index extends Component
     {
         return [
             'tax_id.cnpj' => 'O CNPJ informado é inválido.',
+            'tax_id.unique' => 'Este CNPJ já está em uso.',
             'tax_id.required' => 'O CNPJ é obrigatório.',
         ];
     }
