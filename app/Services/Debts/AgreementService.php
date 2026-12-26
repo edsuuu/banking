@@ -44,6 +44,8 @@ final readonly class AgreementService
         $today = $this->businessDate->today();
 
         return DB::transaction(function () use ($loan, $quote, $today): DebtAgreement {
+            // Gravar a proposta trava o empréstimo e depois as parcelas. O pagamento, que trava ao contrário, espera antes na conta do cliente.
+            LedgerAccount::query()->where('code', "customer:{$loan->wallet_id}")->lockForUpdate()->value('id');
             $agreement = DebtAgreement::query()->create([
                 'loan_id' => $loan->id,
                 'status' => AgreementStatus::Proposed,
