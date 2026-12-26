@@ -19,7 +19,7 @@ final class BusinessAddressTest extends TestCase
     public function test_leaving_the_zip_code_field_fills_the_address(): void
     {
         $this->seed();
-        $this->actingAs(User::query()->firstOrFail());
+        $this->actingAs(User::query()->oldest('id')->firstOrFail());
         Http::fake(['brasilapi.com.br/*' => Http::response([
             'cep' => '01001000',
             'street' => 'Praça da Sé',

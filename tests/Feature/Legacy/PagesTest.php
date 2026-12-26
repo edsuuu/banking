@@ -29,7 +29,7 @@ final class PagesTest extends TestCase
     #[DataProvider('userPages')]
     public function test_user_page_responds(string $uri): void
     {
-        $this->actingAs(User::query()->firstOrFail())
+        $this->actingAs(User::query()->oldest('id')->firstOrFail())
             ->withSession(['auth.password_confirmed_at' => time()])
             ->get($uri)
             ->assertOk();

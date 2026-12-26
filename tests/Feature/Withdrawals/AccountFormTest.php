@@ -24,7 +24,7 @@ final class AccountFormTest extends TestCase
 
         Http::fake();
         $this->seed();
-        $this->actingAs(User::query()->firstOrFail());
+        $this->actingAs(User::query()->oldest('id')->firstOrFail());
     }
 
     public function test_finds_a_bank_by_code_or_name_without_any_http_request(): void
