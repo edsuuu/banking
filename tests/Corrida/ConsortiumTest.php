@@ -9,6 +9,7 @@ use App\Models\ConsortiumAssembly;
 use App\Models\ConsortiumBid;
 use App\Models\ConsortiumGroup;
 use App\Models\ConsortiumQuota;
+use App\Models\LedgerAccount;
 use App\Models\LedgerTransaction;
 use App\Services\Consortium\ConsortiumService;
 use Illuminate\Support\Facades\DB;
@@ -97,6 +98,29 @@ final class ConsortiumTest extends RaceTestCase
 
         $this->assertSame(['outcome' => 'realizada'], $result);
         $this->assertSame(2, ConsortiumBid::query()->where('status', BidStatus::Lost)->count());
+        $this->assertLedgerCloses();
+    }
+
+    /**
+     * As contas do banco nascem entre as dos clientes. Se a trava dos clientes percorrer a tabela, a assembleia para numa
+     * conta que não usa, segurando as dos clientes.
+     */
+    public function test_the_assembly_does_not_wait_for_a_bank_account_it_does_not_use(): void
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            $this->markTestSkipped('O SQLite aceita uma escrita por vez: não há ordem de trava para conferir.');
+        }
+
+        $group = $this->groupDueToday(6);
+        $this->payAll($group);
+
+        $results = DB::transaction(function () use ($group): array {
+            LedgerAccount::query()->where('code', 'loans_receivable')->lockForUpdate()->sole();
+
+            return $this->race(HoldAssembly::class, 1, ['group_id' => $group->id, 'cancel_bid_id' => null]);
+        });
+
+        $this->assertSame(['realizada' => 1], $this->outcomes($results));
         $this->assertLedgerCloses();
     }
 
