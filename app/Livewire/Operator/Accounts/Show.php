@@ -16,6 +16,7 @@ use App\Models\AuditEvent;
 use App\Models\Wallet;
 use App\Services\Audit\AuditEventPresenter;
 use App\Services\Audit\AuditTrail;
+use App\Services\Bank\OperatorDecision;
 use App\Services\Blocks\AccountBlockService;
 use App\Services\Wallet\WalletService;
 use Illuminate\Contracts\View\View;
@@ -107,7 +108,7 @@ final class Show extends Component
      */
     private function noteRules(): array
     {
-        return ['required', 'string', 'min:'.AccountBlockService::NOTE_MIN, 'max:'.AccountBlockService::NOTE_MAX];
+        return ['required', 'string', 'min:'.OperatorDecision::NOTE_MIN, 'max:'.OperatorDecision::NOTE_MAX];
     }
 
     private function wallet(): Wallet

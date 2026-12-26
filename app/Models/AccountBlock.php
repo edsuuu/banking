@@ -39,6 +39,8 @@ final class AccountBlock extends Model
         'internal_note',
         'amount_cents',
         'pending_cents',
+        'origin_type',
+        'origin_id',
         'created_by',
     ];
 
@@ -74,7 +76,7 @@ final class AccountBlock extends Model
 
     public function publicReason(): string
     {
-        return (string) config("blocks.reasons.{$this->reason_code}", 'conferência do banco');
+        return (string) (config("blocks.reasons.{$this->reason_code}") ?? config("blocks.case_reasons.{$this->reason_code}", 'conferência do banco'));
     }
 
     /**

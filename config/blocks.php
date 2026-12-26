@@ -11,6 +11,11 @@ return [
         'holder_request' => 'pedido de quem é dono da conta',
     ],
 
+    // Só um caso aberto usa: não aparece para o operador escolher.
+    'case_reasons' => [
+        'contested_pix' => 'contestação de um Pix que você recebeu',
+    ],
+
     /*
      * O que cada bloqueio faz com um débito na conta do cliente, pelo tipo do lançamento. Tipo que não está em lista
      * nenhuma é saída voluntária e é recusado: lançamento novo nasce barrado, não liberado.

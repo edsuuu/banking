@@ -16,26 +16,26 @@ use App\Models\LedgerAccount;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Services\Audit\AuditTrail;
+use App\Services\Bank\OperatorDecision;
 use App\Services\Bank\RecentConfirmation;
 use App\Services\Ledger\LedgerService;
 use App\Services\Wallet\Contracts\BalanceServiceInterface;
 use App\Services\Wallet\Contracts\HoldServiceInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use JsonException;
 
 final readonly class AccountBlockService
 {
-    public const int NOTE_MIN = 10;
-
-    public const int NOTE_MAX = 500;
-
     public function __construct(
         private LedgerService $ledger,
         private HoldServiceInterface $holdService,
         private BalanceServiceInterface $balanceService,
         private AuditTrail $trail,
+        private OperatorDecision $decision,
     ) {}
 
     /**
@@ -53,8 +53,8 @@ final readonly class AccountBlockService
         User $operator,
         RecentConfirmation $confirmation
     ): AccountBlock {
-        $this->assertNotOwn($wallet, $operator);
-        $note = $this->note($note);
+        $this->decision->assertNotParty($operator, $wallet);
+        $note = $this->decision->note($note);
 
         if (! array_key_exists($reasonCode, config('blocks.reasons'))) {
             throw new BlockException('Escolha o motivo que a pessoa vai ler.');
@@ -97,8 +97,8 @@ final readonly class AccountBlockService
      */
     public function release(AccountBlock $block, string $note, User $operator, RecentConfirmation $confirmation): void
     {
-        $this->assertNotOwn($block->wallet, $operator);
-        $note = $this->note($note);
+        $this->decision->assertNotParty($operator, $block->wallet);
+        $note = $this->decision->note($note);
 
         if (! is_null($block->origin_type)) {
             throw new BlockException('Este bloqueio nasceu de um caso. Ele sai pelo resultado do caso, não por aqui.');
@@ -106,30 +106,67 @@ final readonly class AccountBlockService
 
         DB::transaction(function () use ($block, $note, $operator): void {
             $this->lock($block->wallet_id);
-
-            $updated = AccountBlock::query()->whereKey($block->id)->where('status', BlockStatus::Active)->update([
-                'status' => BlockStatus::Released,
-                'released_by' => $operator->id,
-                'released_at' => now(),
-                'release_note' => $note,
-            ]);
-
-            if ($updated !== 1) {
-                throw new BlockException('Este bloqueio já foi encerrado.');
-            }
-
-            $block->refresh();
-
-            foreach ($block->holds()->oldest('wallet_holds.id')->get() as $hold) {
-                $this->holdService->releaseHold($hold);
-            }
+            $heldCents = $this->close($block, $note, $operator);
 
             $this->trail->record(AuditAction::BlockReleased, $operator, $block, $block->wallet_id, $note,
-                before: ['status' => BlockStatus::Active->value, 'held_cents' => $block->heldCents()],
+                before: ['status' => BlockStatus::Active->value, 'held_cents' => $heldCents],
                 after: ['status' => BlockStatus::Released->value, 'held_cents' => 0],
             );
-            $this->log('[INFO] bloqueio encerrado', $block);
         }, LedgerService::DEADLOCK_ATTEMPTS);
+    }
+
+    /**
+     * Bloqueio de valor que nasce de um caso. Quem chama já travou as contas da carteira e grava o evento do caso, que é
+     * o último passo da transação dele.
+     *
+     * @throws WalletException
+     */
+    public function openForCase(Model $case, Wallet $wallet, string $reasonCode, string $note, int $amountCents): AccountBlock
+    {
+        $block = AccountBlock::query()->create([
+            'wallet_id' => $wallet->id,
+            'type' => BlockType::Amount,
+            'status' => BlockStatus::Active,
+            'reason_code' => $reasonCode,
+            'internal_note' => $note,
+            'amount_cents' => $amountCents,
+            'pending_cents' => $amountCents,
+            'origin_type' => Str::snake(class_basename($case)),
+            'origin_id' => $case->getKey(),
+        ]);
+        $this->hold($block);
+        $this->log('[INFO] conta bloqueada por um caso', $block);
+
+        return $block;
+    }
+
+    /**
+     * O fim do bloqueio, nas mesmas condições de openForCase(). Devolve o que estava separado e voltou para o saldo.
+     *
+     * @throws WalletException
+     */
+    public function close(AccountBlock $block, string $note, ?User $operator): int
+    {
+        $updated = AccountBlock::query()->whereKey($block->id)->where('status', BlockStatus::Active)->update([
+            'status' => BlockStatus::Released,
+            'released_by' => $operator?->id,
+            'released_at' => now(),
+            'release_note' => $note,
+        ]);
+
+        if ($updated !== 1) {
+            throw new BlockException('Este bloqueio já foi encerrado.');
+        }
+
+        $block->refresh();
+
+        foreach ($block->holds()->oldest('wallet_holds.id')->get() as $hold) {
+            $this->holdService->releaseHold($hold);
+        }
+
+        $this->log('[INFO] bloqueio encerrado', $block);
+
+        return $block->heldCents();
     }
 
     /**
@@ -189,30 +226,6 @@ final readonly class AccountBlockService
             ->whereIn('kind', [AccountKind::Customer, AccountKind::Held])
             ->oldest('id')
             ->pluck('id'));
-    }
-
-    /**
-     * @throws BlockException
-     */
-    private function assertNotOwn(Wallet $wallet, User $operator): void
-    {
-        if ($wallet->business_id === $operator->business_id) {
-            throw new BlockException('Você não decide nada sobre a sua própria conta. Peça a outro operador.');
-        }
-    }
-
-    /**
-     * @throws BlockException
-     */
-    private function note(string $note): string
-    {
-        $note = mb_trim($note);
-
-        if (mb_strlen($note) < self::NOTE_MIN || mb_strlen($note) > self::NOTE_MAX) {
-            throw new BlockException('Escreva o motivo da decisão, com '.self::NOTE_MIN.' a '.self::NOTE_MAX.' caracteres.');
-        }
-
-        return $note;
     }
 
     /**
