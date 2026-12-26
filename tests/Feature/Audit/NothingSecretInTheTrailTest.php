@@ -6,19 +6,34 @@ namespace Tests\Feature\Audit;
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Audit\AuditAction;
+use App\Domain\Pix\MedSituation;
+use App\Domain\Pix\PixKey;
+use App\Domain\Pix\PixKeyType;
+use App\Domain\Pix\PixOrigin;
+use App\Exceptions\Fraud\OperationDeniedException;
+use App\Exceptions\Fraud\OperationHeldException;
 use App\Livewire\Cards\Index;
 use App\Livewire\Operator\Accounts\Show;
 use App\Livewire\Settings\Security\Password;
 use App\Livewire\Settings\Security\TwoFactor;
 use App\Models\AccountBlock;
 use App\Models\AuditEvent;
+use App\Models\FraudReview;
+use App\Models\PixPayment;
 use App\Models\User;
+use App\Services\Fraud\FraudReviewService;
+use App\Services\Pix\PixDirectoryService;
+use App\Services\Pix\PixKeyService;
+use App\Services\Pix\PixMedService;
+use App\Services\Pix\PixPaymentService;
+use App\Services\Wallet\WalletService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\Concerns\ReadsLogs;
 use Tests\Concerns\WithHolders;
+use Tests\Concerns\WithOperators;
 use Tests\TestCase;
 
 final class NothingSecretInTheTrailTest extends TestCase
@@ -26,6 +41,7 @@ final class NothingSecretInTheTrailTest extends TestCase
     use ReadsLogs;
     use RefreshDatabase;
     use WithHolders;
+    use WithOperators;
 
     private const string LONG_NUMBER = '/(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/';
 
@@ -73,16 +89,69 @@ final class NothingSecretInTheTrailTest extends TestCase
             ->set('merchant', 'Mercado')->call('authorizePurchase')->assertHasNoErrors()
             ->call('block')->call('unblock')->assertHasNoErrors();
 
+        $secrets = [...$secrets, '529.982.247-25', $this->riskAndContestation($marina)];
+
         $events = AuditEvent::query()->oldest('id')->get();
-        $this->assertEqualsCanonicalizing(array_column(AuditAction::cases(), 'value'), $events->pluck('event')->unique()->all(), 'Ação nova na trilha entra nesta jornada.');
+        $this->assertEqualsCanonicalizing(array_column(AuditAction::cases(), 'value'), $events->pluck('event')->unique()->values()->all(), 'Ação nova na trilha entra nesta jornada.');
 
         $trail = json_encode($events->map(fn (AuditEvent $event): array => $event->getAttributes())->all(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $this->assertStringContainsString('[número removido]', $trail);
         $this->assertHasNoSecret($trail, array_filter($secrets));
 
-        foreach (['audit', 'operator', 'banking', 'cards'] as $channel) {
+        foreach (['audit', 'operator', 'banking', 'cards', 'fraud'] as $channel) {
             $this->assertHasNoSecret(json_encode($this->logged($channel), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), array_filter($secrets));
         }
+    }
+
+    /**
+     * O cliente conta a história com documento e cartão, e a chave Pix de quem recebe é um documento.
+     *
+     * @return string o documento de quem recebe
+     */
+    private function riskAndContestation(User $marina): string
+    {
+        config(['fraud.screening' => true]);
+        $this->travelTo(today()->setTime(14, 0));
+        [$from, $bruno, $operator] = [$this->walletOf($marina), $this->holderWithAccount('Bruno Dias'), $this->operator()];
+        app(WalletService::class)->deposit($from, 5000000, 'saldo');
+        $key = PixKey::fromStored(app(PixKeyService::class)->register($this->walletOf($bruno), PixKeyType::Cpf)->key);
+        $registrationId = app(PixDirectoryService::class)->find($key)?->registrationId;
+        $send = fn (int $cents, string $request): PixPayment => app(PixPaymentService::class)->send($from, $key, $registrationId, $cents, PixOrigin::Key, $request, $this->justConfirmed(), 'Para o 529.982.247-25');
+        $hold = function (string $request) use ($from, $bruno): FraudReview {
+            config(['fraud.hold_at' => 0]);
+
+            try {
+                app(WalletService::class)->transfer($from, $this->walletOf($bruno), 1000, $request, $this->justConfirmed());
+                $this->fail('A transferência deveria ficar em conferência.');
+            } catch (OperationHeldException) {
+                config(['fraud.hold_at' => 60]);
+                $this->travel(20)->minutes();
+
+                return FraudReview::query()->latest('id')->firstOrFail();
+            }
+        };
+
+        $reviews = app(FraudReviewService::class);
+        $reviews->approve($hold('aprovada'), 'Titular 529.982.247-25 confirmou o envio', $operator, $this->justConfirmed());
+        $reviews->reject($hold('rejeitada'), 'Titular não reconhece o cartão 4111 1111 1111 1111', $operator, $this->justConfirmed());
+        $reviews->expire($hold('vencida'));
+
+        $contests = app(PixMedService::class);
+        $story = 'Pediram o CPF 529.982.247-25 e o cartão 4111 1111 1111 1111';
+        $contests->accept($contests->open($from, $send(1000, 'golpe-1'), MedSituation::Scam, $story, $marina), 'Golpe confirmado com o titular', $operator, $this->justConfirmed());
+        $this->travel(20)->minutes();
+        config(['fraud.screening' => false]);
+        $contests->cancel($from, $contests->open($from, $send(1000, 'golpe-2'), MedSituation::Other, $story, $marina), $marina);
+        config(['fraud.screening' => true]);
+
+        try {
+            $send(1000, 'negada');
+            $this->fail('O destino marcado deveria recusar.');
+        } catch (OperationDeniedException) {
+            config(['fraud.screening' => false]);
+        }
+
+        return $bruno->document;
     }
 
     /**

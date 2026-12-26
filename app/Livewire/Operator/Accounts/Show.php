@@ -69,7 +69,7 @@ final class Show extends Component
         $this->validate([
             'type' => ['required', Rule::enum(BlockType::class)],
             'reason' => ['required', Rule::in(array_keys(config('blocks.reasons')))],
-            'note' => $this->noteRules(),
+            'note' => OperatorDecision::NOTE_RULES,
         ], attributes: ['type' => 'tipo', 'reason' => 'motivo que a pessoa lê', 'note' => 'motivo da decisão']);
         $this->limitActions('note');
 
@@ -92,7 +92,7 @@ final class Show extends Component
 
         $this->done = '';
         $field = "releaseNotes.{$blockId}";
-        $this->validate([$field => $this->noteRules()], attributes: [$field => 'motivo da decisão']);
+        $this->validate([$field => OperatorDecision::NOTE_RULES], attributes: [$field => 'motivo da decisão']);
         $this->limitActions($field);
 
         $block = AccountBlock::query()->where('wallet_id', $this->walletId)->findOrFail($blockId);
@@ -101,14 +101,6 @@ final class Show extends Component
 
         unset($this->releaseNotes[$blockId]);
         $this->done = 'Bloqueio encerrado. O que ele separava voltou para o saldo.';
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function noteRules(): array
-    {
-        return ['required', 'string', 'min:'.OperatorDecision::NOTE_MIN, 'max:'.OperatorDecision::NOTE_MAX];
     }
 
     private function wallet(): Wallet

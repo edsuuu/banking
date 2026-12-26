@@ -7,9 +7,11 @@ namespace Tests\Feature\Bank;
 use App\Domain\Access\UserRole;
 use App\Domain\Blocks\BlockType;
 use App\Domain\Loans\AmortizationSystem;
+use App\Domain\Pix\MedSituation;
 use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixKeyType;
 use App\Domain\Pix\PixOrigin;
+use App\Exceptions\Fraud\OperationHeldException;
 use App\Livewire\Account;
 use App\Livewire\Cards;
 use App\Livewire\Consortium;
@@ -24,8 +26,10 @@ use App\Livewire\Withdrawals;
 use App\Models\BankAccount;
 use App\Models\ConsortiumGroup;
 use App\Models\DebtAgreement;
+use App\Models\FraudReview;
 use App\Models\LoanInstallment;
 use App\Models\PixKeyRegistration;
+use App\Models\PixPayment;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawalMethod;
@@ -35,6 +39,7 @@ use App\Services\Cards\CardService;
 use App\Services\Consortium\ConsortiumService;
 use App\Services\Pix\PixDirectoryService;
 use App\Services\Pix\PixKeyService;
+use App\Services\Pix\PixMedService;
 use App\Services\Pix\PixPaymentService;
 use App\Services\Wallet\WalletService;
 use Closure;
@@ -243,6 +248,11 @@ final class ActionMatrixTest extends TestCase
             'código Pix: gerar' => [Pix\Receive::class, 'generate', self::READ],
             'Pix de fora' => [Pix\ReceiveFromOutside::class, 'receive', self::SIMULATOR],
             'devolução' => [Pix\Refund::class, 'refund', self::CONFIRMED],
+            'contestação: situação' => [Pix\Contest::class, 'choose', self::READ],
+            'contestação: relato' => [Pix\Contest::class, 'review', self::READ],
+            'contestação: voltar' => [Pix\Contest::class, 'back', self::READ],
+            'contestação: abrir' => [Pix\Contest::class, 'open', self::MONEY],
+            'contestação: desistir' => [Pix\Contest::class, 'giveUp', self::MONEY],
             'saque: pedir' => [Withdrawals\Form::class, 'submit', self::CONFIRMED],
             'saque: tudo' => [Withdrawals\Form::class, 'withdrawEverything', self::READ],
             'saque: fechar' => [Withdrawals\Form::class, 'close', self::READ],
@@ -286,6 +296,12 @@ final class ActionMatrixTest extends TestCase
             'fatura: pagar' => [Cards\Invoice::class, 'pay', self::CONFIRMED],
             'operador: bloquear' => [Operator\Accounts\Show::class, 'block', self::OPERATOR],
             'operador: desbloquear' => [Operator\Accounts\Show::class, 'releaseBlock', self::OPERATOR],
+            'operador: ver análise' => [Operator\Reviews\Index::class, 'open', self::READ],
+            'operador: aprovar' => [Operator\Reviews\Index::class, 'approve', self::OPERATOR],
+            'operador: rejeitar' => [Operator\Reviews\Index::class, 'reject', self::OPERATOR],
+            'operador: ver contestação' => [Operator\Contestations\Index::class, 'open', self::READ],
+            'operador: aceitar contestação' => [Operator\Contestations\Index::class, 'accept', self::OPERATOR],
+            'operador: não aceitar contestação' => [Operator\Contestations\Index::class, 'reject', self::OPERATOR],
         ];
     }
 
@@ -379,6 +395,9 @@ final class ActionMatrixTest extends TestCase
             'cartão: bloquear', 'cartão: desbloquear', 'cartão: receber crédito', 'cartão: comprar', 'cartão: loja confirma', 'cartão: loja cancela', 'cartão: loja estorna', 'fatura: pagar' => $this->cardScreen($name),
             'operador: bloquear' => [$this->operatorScreen()->set('note', self::NOTE), []],
             'operador: desbloquear' => $this->blockedAccount(),
+            'contestação: situação', 'contestação: relato', 'contestação: voltar', 'contestação: abrir', 'contestação: desistir' => $this->contestScreen($name),
+            'operador: ver análise', 'operador: aprovar', 'operador: rejeitar' => $this->queue(Operator\Reviews\Index::class, $this->heldTransfer(), isOpening: $name === 'operador: ver análise'),
+            'operador: ver contestação', 'operador: aceitar contestação', 'operador: não aceitar contestação' => $this->queue(Operator\Contestations\Index::class, $this->contestedPix(), isOpening: $name === 'operador: ver contestação'),
             default => $this->fail("Ação sem cenário: {$name}."),
         };
     }
@@ -496,6 +515,61 @@ final class ActionMatrixTest extends TestCase
         $payment = app(PixPaymentService::class)->send($this->walletOf($this->bruno), $destination, $directory->find($destination)?->registrationId, 5000, PixOrigin::Key, 'recebido', $this->confirmation());
 
         return [$this->screen(Pix\Refund::class, ['payment' => $payment->id])->set('amount', '10,00'), []];
+    }
+
+    private function pixOfMarina(): PixPayment
+    {
+        $destination = PixKey::fromStored($this->keyOf($this->bruno)->key);
+
+        return app(PixPaymentService::class)->send($this->walletOf($this->marina), $destination, app(PixDirectoryService::class)->find($destination)?->registrationId, 5000, PixOrigin::Key, 'golpe', $this->confirmation());
+    }
+
+    private function contestedPix(): int
+    {
+        return app(PixMedService::class)->open($this->walletOf($this->marina), $this->pixOfMarina(), MedSituation::Scam, '', $this->marina)->id;
+    }
+
+    /**
+     * @return array{Testable, list<int|string>}
+     */
+    private function contestScreen(string $name): array
+    {
+        if ($name === 'contestação: desistir') {
+            $this->contestedPix();
+
+            return [$this->screen(Pix\Contest::class, ['payment' => (int) PixPayment::query()->value('id')]), []];
+        }
+
+        $screen = $this->screen(Pix\Contest::class, ['payment' => $this->pixOfMarina()->id])->set('situation', MedSituation::Scam->value);
+
+        return [match ($name) {
+            'contestação: situação' => $screen,
+            'contestação: abrir' => $screen->call('choose')->call('review'),
+            default => $screen->call('choose'),
+        }, []];
+    }
+
+    private function heldTransfer(): int
+    {
+        config(['fraud.screening' => true]);
+
+        try {
+            app(WalletService::class)->transfer($this->walletOf($this->marina), $this->walletOf($this->bruno), 250000, 'segurada', $this->confirmation());
+            $this->fail('A transferência deveria ficar em conferência.');
+        } catch (OperationHeldException) {
+            return FraudReview::query()->sole()->id;
+        }
+    }
+
+    /**
+     * @param  class-string<Component>  $component
+     * @return array{Testable, list<int|string>}
+     */
+    private function queue(string $component, int $caseId, bool $isOpening): array
+    {
+        $screen = Livewire::actingAs($this->operator())->test($component);
+
+        return $isOpening ? [$screen, [$caseId]] : [$screen->call('open', $caseId)->set('note', self::NOTE), []];
     }
 
     private function bankAccount(bool $isActive = true): BankAccount

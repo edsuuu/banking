@@ -64,7 +64,7 @@ final class OperatorScreensTest extends TestCase
             $visited++;
         }
 
-        $this->assertSame(4, $visited);
+        $this->assertSame(6, $visited);
         auth()->logout();
         $this->get('/operador')->assertRedirect(route('login'));
     }
@@ -95,6 +95,8 @@ final class OperatorScreensTest extends TestCase
             'contas' => [Operator\Accounts\Index::class],
             'conta' => [Operator\Accounts\Show::class],
             'auditoria' => [Operator\Audit\Index::class],
+            'análises' => [Operator\Reviews\Index::class],
+            'contestações' => [Operator\Contestations\Index::class],
         ];
     }
 
@@ -259,7 +261,7 @@ final class OperatorScreensTest extends TestCase
         app(BidService::class)->place(app(ConsortiumService::class)->join($wallet, $group, 6), 1, 'lance');
 
         $parts = $wallets->getHeldByReason($wallet);
-        $this->assertSame(['withdrawals' => 0, 'bids' => ConsortiumBid::query()->sole()->amount_cents, 'blocks' => 47000, 'others' => 1100], $parts);
+        $this->assertSame(['withdrawals' => 0, 'bids' => ConsortiumBid::query()->sole()->amount_cents, 'blocks' => 47000, 'reviews' => 0, 'others' => 1100], $parts);
         $this->assertSame($wallets->getHeldBalance($wallet), array_sum($parts));
         $this->assertSame(['lances', 'bloqueios', 'outros'], array_keys(Livewire::actingAs($this->marina)->test(Account\Index::class)->viewData('heldParts')));
     }

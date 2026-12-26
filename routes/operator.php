@@ -9,9 +9,10 @@ Route::prefix('operador')->name('operator.')->group(function (): void {
     Route::view('/', 'banking.operator.dashboard')->name('dashboard');
     Route::view('/contas', 'banking.operator.accounts.index')->name('accounts.index');
     // Decidir pede confirmação recente. Pedir já na entrada evita perder o que foi escrito no formulário.
-    Route::view('/contas/{wallet}', 'banking.operator.accounts.show')
-        ->where('wallet', '[0-9]{1,18}')
-        ->middleware(RequirePassword::using(null, config('banking.security.confirmation_minutes') * 60))
-        ->name('accounts.show');
+    Route::middleware(RequirePassword::using(null, config('banking.security.confirmation_minutes') * 60))->group(function (): void {
+        Route::view('/contas/{wallet}', 'banking.operator.accounts.show')->where('wallet', '[0-9]{1,18}')->name('accounts.show');
+        Route::view('/analises', 'banking.operator.reviews')->name('reviews.index');
+        Route::view('/contestacoes', 'banking.operator.contestations')->name('contestations.index');
+    });
     Route::view('/auditoria', 'banking.operator.audit')->name('audit');
 });

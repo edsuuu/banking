@@ -17,6 +17,8 @@ final class OperatorDecision
 
     public const int NOTE_MAX = 500;
 
+    public const array NOTE_RULES = ['required', 'string', 'min:'.self::NOTE_MIN, 'max:'.self::NOTE_MAX];
+
     /**
      * @throws BlockException
      */

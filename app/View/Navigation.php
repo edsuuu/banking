@@ -37,6 +37,8 @@ final class Navigation
 
     private const array OPERATION = [
         ['operator.dashboard', 'Painel', 'monitoring', ''],
+        ['operator.reviews.index', 'Análises', 'policy', ''],
+        ['operator.contestations.index', 'Contestações', 'gavel', ''],
         ['operator.accounts.index', 'Contas', 'manage_accounts', ''],
         ['operator.audit', 'Auditoria', 'fact_check', ''],
     ];

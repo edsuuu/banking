@@ -5,8 +5,22 @@
         {{ $isHealthy ? 'Livro-caixa somando zero' : 'O banco precisa de atenção: rode php artisan bank:audit' }}, {{ $routine }}, {{ $auditEvents }} {{ $auditEvents === 1 ? 'evento' : 'eventos' }} na trilha.
     </x-bank.notice>
 
-    <section aria-labelledby="counters-title">
-        <h2 id="counters-title" class="sr-only">Contadores</h2>
+    <section aria-labelledby="queues-title">
+        <h2 id="queues-title" class="mb-3 text-lg font-bold">Esperando decisão</h2>
+        <ul class="grid gap-4 md:grid-cols-3">
+            @foreach($queues as $queue)
+                <li class="sheet flex flex-col gap-1 px-4 py-4">
+                    <p class="text-sm font-semibold text-ink-soft">{{ $queue['label'] }}</p>
+                    <p class="figure text-2xl font-semibold">{{ $queue['value'] }}</p>
+                    <p class="text-sm text-ink-soft">{{ $queue['detail'] }}</p>
+                    @if($queue['url'])<a wire:navigate href="{{ $queue['url'] }}" class="inline-flex min-h-11 items-center self-start font-semibold text-action underline underline-offset-4">Abrir a fila<span class="sr-only"> de {{ mb_strtolower($queue['label']) }}</span></a>@endif
+                </li>
+            @endforeach
+        </ul>
+    </section>
+
+    <section class="mt-10" aria-labelledby="counters-title">
+        <h2 id="counters-title" class="mb-3 text-lg font-bold">Bloqueios de conta</h2>
         <dl class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             @foreach($counters as $counter)
                 <div class="sheet flex flex-col gap-1 px-4 py-4">
