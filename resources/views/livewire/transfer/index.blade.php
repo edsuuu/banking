@@ -40,7 +40,7 @@
         </div>
     @elseif($step === 'held')
         <div wire:key="step-held" class="mt-8">
-            <x-bank.held :amount="$reviewedAmount" :to="$destinationName" :answer-by="$answerBy">
+            <x-bank.held limit="Se foi entre pessoas e à noite, o limite noturno usado não volta." :amount="$reviewedAmount" :to="$destinationName" :answer-by="$answerBy">
                 <x-bank.button variant="secondary" wire:click="startOver">Fazer outra</x-bank.button>
             </x-bank.held>
         </div>
