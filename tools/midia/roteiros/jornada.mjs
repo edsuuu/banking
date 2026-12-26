@@ -35,13 +35,14 @@ export default {
         await filme.click(button('Abrir minha conta'));
         await page.waitForURL('**/conta');
         await filme.pause(1500);
-        await deposit('1.200,00');
+        // Pix e transferência de até R$ 1.000,00 cabem no limite noturno: o vídeo sai a qualquer hora.
+        await deposit('1.050,00');
 
         await menu('Pix');
         await type('Chave Pix ou código copia e cola', 'rafael@vizinho.example.com');
         await filme.click(button('Continuar'));
         await page.getByText('Quem recebe').waitFor();
-        await type('Valor em reais', '1.050,00');
+        await type('Valor em reais', '1.000,00');
         await filme.click(button('Continuar'));
         await page.getByText('Confira antes de enviar').waitFor();
         await filme.pause(1500);
@@ -52,7 +53,7 @@ export default {
         await filme.pause(2200);
 
         await menu('Empréstimos');
-        await type('Quanto você precisa', '3.000,00');
+        await type('Quanto você precisa', '1.000,00');
         await filme.click(button('Simular'));
         await page.getByText('Parcela a parcela').waitFor();
         await filme.pause(1800);
@@ -63,7 +64,7 @@ export default {
 
         await menu('Transferir');
         await type('Conta com dígito', '000005-1');
-        await type('Valor em reais', '3.000,00');
+        await type('Valor em reais', '1.000,00');
         await filme.click(button('Continuar'));
         await page.getByText('Confira antes de enviar').waitFor();
         await filme.click(button('Confirmar transferência'));

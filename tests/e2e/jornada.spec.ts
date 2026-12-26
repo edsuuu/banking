@@ -4,7 +4,6 @@ import { Passos } from '../../tools/midia/Passos.mjs';
 import { expect, Navegador, test } from './apoio/navegador';
 
 const OUTSIDE_KEY = 'rafael@vizinho.example.com';
-const JOAO = '000001-9';
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
@@ -35,20 +34,15 @@ async function advance(page: Page, days: string): Promise<void> {
     await expect(page.getByText(/Hoje, no banco, é/)).toBeVisible({ timeout: 120_000 });
 }
 
-/** Transfere tudo o que há: sem saldo, o que vence depois fica em atraso. */
+/** Pede o saque de tudo o que há: sem saldo, o que vence depois fica em atraso. O saque não segue o limite noturno, e o teste passa a qualquer hora. */
 async function emptyAccount(page: Page): Promise<void> {
-    await page.goto('/conta');
-    const available = (await page.getByTestId('available').innerText()).replace(/[^\d,]/g, '');
-    await run(
-        page,
-        ['ir', '/transferir'],
-        ['preencher', 'Conta com dígito', JOAO],
-        ['preencher', 'Valor em reais', available],
-        ['clicar', 'Continuar'],
-        ['esperar', 'Confira antes de enviar'],
-        ['clicar', 'Confirmar transferência'],
-        ['esperar', 'Transferência feita'],
-    );
+    await page.goto('/withdrawals');
+    await page.getByRole('button', { name: 'Novo Saque' }).first().click();
+    const modal = page.getByRole('dialog');
+    await modal.getByRole('button', { name: 'Sacar tudo' }).click();
+    await expect(modal.getByLabel('Valor do Saque')).not.toHaveValue('');
+    await modal.getByRole('button', { name: 'Solicitar Saque' }).click();
+    await expect(modal).toBeHidden();
     await page.goto('/conta');
     await expect(page.getByTestId('available')).toContainText('R$ 0,00');
 }
