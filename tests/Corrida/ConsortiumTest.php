@@ -86,11 +86,26 @@ final class ConsortiumTest extends RaceTestCase
     }
 
     /**
+     * Os lances perdidos voltam na ordem em que foram dados, e o primeiro cliente é o último da fila.
+     */
+    public function test_the_assembly_waits_for_the_first_customer_without_holding_another_account(): void
+    {
+        $group = $this->groupDueToday(6, bids: [1, 0]);
+        $this->payAll($group);
+
+        $result = $this->waitingFor("customer:{$group->quotas->min('wallet_id')}", HoldAssembly::class, ['group_id' => $group->id, 'cancel_bid_id' => null]);
+
+        $this->assertSame(['outcome' => 'realizada'], $result);
+        $this->assertSame(2, ConsortiumBid::query()->where('status', BidStatus::Lost)->count());
+        $this->assertLedgerCloses();
+    }
+
+    /**
      * O lance ou é cancelado ou vence, nunca os dois: o dinheiro sai da retenção uma vez.
      */
     public function test_cancelling_a_bid_during_the_assembly_moves_the_money_once(): void
     {
-        $group = $this->groupDueToday(5, bids: true);
+        $group = $this->groupDueToday(5, bids: [0]);
         $this->payAll($group);
         $bid = ConsortiumBid::query()->sole();
 
@@ -107,14 +122,16 @@ final class ConsortiumTest extends RaceTestCase
     /**
      * Os processos da corrida usam o relógio real, então quem muda de data é o grupo: a parcela 1 já venceu e
      * a assembleia pode acontecer.
+     *
+     * @param  list<int>  $bids  posição de quem dá lance, na ordem
      */
-    private function groupDueToday(int $people, bool $bids = false): ConsortiumGroup
+    private function groupDueToday(int $people, array $bids = []): ConsortiumGroup
     {
         $group = $this->openGroup(max(6, $people), firstDueDate: today()->addDays(20)->toDateString());
         $quotas = $this->fill($group, $people);
 
-        if ($bids) {
-            $this->bid($quotas[0], 1);
+        foreach ($bids as $position) {
+            $this->bid($quotas[$position], 1);
         }
 
         DB::table('consortium_groups')->update(['first_due_date' => today()->subDays(5)]);

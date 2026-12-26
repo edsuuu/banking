@@ -84,7 +84,7 @@ final class LedgerService
         }
     }
 
-    // Saldos antes das partidas e sempre em ordem de id: a chave estrangeira da partida trava a conta
+    // Saldos antes das partidas e sempre na ordem de accountIds: a chave estrangeira da partida trava a conta
     // no MySQL, e em outra ordem dois lançamentos cruzados se travam.
     private function writeEntries(LedgerTransaction $transaction, Posting $posting): void
     {
@@ -105,6 +105,9 @@ final class LedgerService
     }
 
     /**
+     * Contas de cliente primeiro, depois as do banco, cada grupo em ordem de id. É a ordem em que todos travam: quem
+     * faz mais de um lançamento na mesma transação trava antes a conta do cliente.
+     *
      * @param  list<string>  $codes
      * @return array<string, int>
      *
@@ -113,7 +116,7 @@ final class LedgerService
     private function accountIds(array $codes): array
     {
         sort($codes);
-        $accountIds = [];
+        $customers = $bank = [];
 
         foreach ($codes as $code) {
             $kind = AccountKind::fromCode($code);
@@ -126,12 +129,17 @@ final class LedgerService
                 throw new AccountNotOpenException($code);
             }
 
-            $accountIds[$code] = $account->id;
+            if ($kind->belongsToCustomer()) {
+                $customers[$code] = $account->id;
+            } else {
+                $bank[$code] = $account->id;
+            }
         }
 
-        asort($accountIds);
+        asort($customers);
+        asort($bank);
 
-        return $accountIds;
+        return [...$customers, ...$bank];
     }
 
     // A decisão mora no WHERE: ler o saldo, decidir no PHP e gravar perde dinheiro quando dois processos leem juntos.

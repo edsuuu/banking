@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Corrida;
 
+use App\Models\LedgerAccount;
 use Illuminate\Support\Facades\DB;
 use JsonException;
 use Symfony\Component\Process\InputStream;
@@ -84,6 +85,35 @@ abstract class RaceTestCase extends TestCase
                 $worker->stop(0);
             }
         }
+    }
+
+    /**
+     * Segura a conta de um cliente, solta um processo que precisa dela e confere que ele espera sem segurar nenhuma
+     * outra. Quem espera segurando outra conta se trava com quem a pediu.
+     *
+     * @param  class-string<Scenario>  $scenario
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
+     *
+     * @throws JsonException
+     */
+    protected function waitingFor(string $code, string $scenario, array $arguments): array
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            $this->markTestSkipped('O SQLite aceita uma escrita por vez: não há ordem de trava para conferir.');
+        }
+
+        $worker = DB::transaction(function () use ($code, $scenario, $arguments): Process {
+            LedgerAccount::query()->where('code', $code)->lockForUpdate()->sole();
+            [$worker] = $this->start($scenario, 1, $arguments);
+            sleep(2);
+            $this->assertTrue($worker->isRunning());
+            LedgerAccount::query()->lock('for update nowait')->get();
+
+            return $worker;
+        });
+
+        return $this->readResult($worker);
     }
 
     /**

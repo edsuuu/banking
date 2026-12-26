@@ -17,6 +17,7 @@ use App\Models\ConsortiumBid;
 use App\Models\ConsortiumGroup;
 use App\Models\ConsortiumInstallment;
 use App\Models\ConsortiumQuota;
+use App\Models\LedgerAccount;
 use App\Services\Bank\BusinessDate;
 use App\Services\Ledger\LedgerService;
 use Illuminate\Database\Eloquent\Builder;
@@ -54,6 +55,7 @@ final readonly class AssemblyService
             }
 
             $quotas = $this->quotasOf($group, $number);
+            $this->lockCustomers($quotas);
             $competing = $quotas->filter(fn (ConsortiumQuota $quota): bool => ! $quota->isContemplated());
             $late = $quotas->filter($this->isLate(...));
             $seed = bin2hex(random_bytes(16));
@@ -91,6 +93,18 @@ final readonly class AssemblyService
             ->withExists(['installments as is_late' => fn (Builder $query): Builder => $query->whereNull('ledger_transaction_id')->where('number', '<=', $number)])
             ->withSum(['installments as paid_fund_cents' => fn (Builder $query): Builder => $query->whereNotNull('ledger_transaction_id')], 'fund_cents')
             ->get();
+    }
+
+    /**
+     * A assembleia lança na ordem do sorteio e dos lances. Travar antes todos os clientes, em ordem de id, é o que
+     * impede que ela e uma transferência entre dois deles se travem.
+     *
+     * @param  Collection<int, ConsortiumQuota>  $quotas
+     */
+    private function lockCustomers(Collection $quotas): void
+    {
+        $ids = LedgerAccount::query()->whereIn('wallet_id', $quotas->pluck('wallet_id'))->pluck('id');
+        LedgerAccount::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->pluck('id');
     }
 
     private function isLate(ConsortiumQuota $quota): bool

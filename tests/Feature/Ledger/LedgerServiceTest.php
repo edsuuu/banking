@@ -57,6 +57,13 @@ final class LedgerServiceTest extends TestCase
         $this->assertSame([7500, 2500], [$this->balance($this->ana), $this->balance($this->bruno)]);
     }
 
+    public function test_the_customer_comes_before_the_bank_even_when_opened_later(): void
+    {
+        $deposit = $this->ledger->post('deposito-1', 'deposit', (new Posting)->debit('settlement', 100, 'Depósito')->credit($this->bruno, 100, 'Depósito'));
+
+        $this->assertSame([$this->bruno, 'settlement'], $deposit->entries->sortBy('id')->map(fn (LedgerEntry $entry): string => $entry->account->code)->values()->all());
+    }
+
     public function test_repeating_the_same_key_returns_the_original_and_moves_nothing(): void
     {
         $original = $this->transfer('transferencia-1', 2500);

@@ -14,6 +14,7 @@ use App\Exceptions\Debts\DebtException;
 use App\Exceptions\Wallet\WalletException;
 use App\Models\DebtAgreement;
 use App\Models\DebtAgreementInstallment;
+use App\Models\LedgerAccount;
 use App\Models\LedgerTransaction;
 use App\Models\Loan;
 use App\Models\LoanInstallment;
@@ -82,6 +83,8 @@ final readonly class AgreementService
 
             $quote = $agreement->quoteOn($this->businessDate->today());
             $name = $agreement->identifier();
+            // O primeiro lançamento só mexe em contas do banco. Sem travar antes a do cliente, o aceite e uma contratação se travam.
+            LedgerAccount::query()->where('code', "customer:{$agreement->loan->wallet_id}")->lockForUpdate()->value('id');
             $acceptance = $this->ledger->post("agreement:{$agreement->id}:accept", 'agreement_acceptance', $this->posting([
                 'agreements_receivable' => -$quote->totalCents(),
                 'loans_receivable' => $quote->amortizationCents,

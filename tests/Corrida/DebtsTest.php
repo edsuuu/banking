@@ -49,6 +49,16 @@ final class DebtsTest extends RaceTestCase
         $this->assertLedgerCloses();
     }
 
+    public function test_accepting_waits_for_the_customer_without_holding_another_account(): void
+    {
+        $agreement = $this->proposeInInstallments($this->loan);
+
+        $result = $this->waitingFor("customer:{$this->loan->wallet_id}", AcceptAgreement::class, ['agreement_ids' => [$agreement->id]]);
+
+        $this->assertSame(['outcome' => 'aceitou'], $result);
+        $this->assertLedgerCloses();
+    }
+
     public function test_the_debt_is_paid_or_renegotiated_but_never_both(): void
     {
         $agreement = $this->proposeInInstallments($this->loan);
