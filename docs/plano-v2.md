@@ -593,11 +593,11 @@ Fase 2
 Fase 3
 - [x] Regras, pontos e limiares em `config/fraud.php` e na tela Parâmetros
 - [x] Segurar, aprovar, rejeitar, vencer; fila do operador
-- [ ] Triagem medida contra a jornada de navegador que já existe
+- [x] Triagem medida contra a jornada de navegador que já existe
 - [x] Pix contestado: pedido, bloqueio, captura, análise, devolução total, parcial e sem saldo
 - [x] Parâmetros do Pix contestado com a fonte do Banco Central
-- [ ] Corrida com a triagem ligada, nos três bancos
-- [ ] Prints olhados; decisões em `docs/decisoes/V3.md`
+- [x] Corrida com a triagem ligada, nos três bancos
+- [x] Prints olhados; decisões em `docs/decisoes/V3.md`
 
 Fase 4
 - [ ] Contestação de compra, com os quatro desfechos
