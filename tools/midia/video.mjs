@@ -126,7 +126,7 @@ try {
 }
 
 const { default: roteiro } = await import(`./roteiros/${name}.mjs`);
-const folder = await mkdtemp('/private/tmp/banking-video-');
+const folder = await mkdtemp('/tmp/banking-video-');
 const produto = await Produto.open();
 const output = `docs/evidencias/video/${name}.mp4`;
 
