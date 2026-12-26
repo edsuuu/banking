@@ -1,12 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Livewire\Settings\Security;
 
+use App\Domain\Audit\AuditAction;
 use App\Livewire\Concerns\ConfirmsIdentity;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
+use Throwable;
 
 class Password extends Component
 {
@@ -38,7 +44,7 @@ class Password extends Component
         ];
     }
 
-    public function updatePassword()
+    public function updatePassword(AuditTrail $trail)
     {
         $this->validate();
 
@@ -47,19 +53,20 @@ class Password extends Component
         }
 
         try {
-            Auth::user()->update([
-                'password' => Hash::make($this->password),
-            ]);
+            DB::transaction(function () use ($trail): void {
+                Auth::user()->update(['password' => Hash::make($this->password)]);
+                $trail->record(AuditAction::PasswordChanged, Auth::user(), Auth::user());
+            });
 
             $this->reset(['password', 'password_confirmation']);
             
             $this->dispatch('password-updated');
             session()->flash('status', 'Sua senha foi atualizada com sucesso!');
 
-        } catch (\Exception $e) {
-            Log::channel('auth')->error('Password Update Error: ' . $e->getMessage(), [
+        } catch (Throwable $exception) {
+            Log::channel('auth')->error('[ERRO] troca de senha falhou', [
                 'user_id' => Auth::id(),
-                'exception' => $e
+                'exception' => $exception,
             ]);
             $this->addError('password', 'Ocorreu um erro ao atualizar sua senha.');
         }
