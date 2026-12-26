@@ -21,8 +21,8 @@ final class OperatorSeeder extends Seeder
             'business_id' => Business::query()->create(['trading_name' => 'Olga Ferraz'])->id,
             'name' => 'Olga Ferraz',
             'email' => 'operadora@example.com',
-            'document' => '444.555.666-19',
-            'phone' => '(11) 97777-0003',
+            'document' => '321.654.986-00',
+            'phone' => '(11) 97777-0040',
         ]);
 
         Artisan::call('bank:operator', ['email' => 'operadora@example.com']);
