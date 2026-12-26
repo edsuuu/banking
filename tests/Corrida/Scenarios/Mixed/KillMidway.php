@@ -7,6 +7,9 @@ namespace Tests\Corrida\Scenarios\Mixed;
 use App\Domain\Loans\AmortizationSystem;
 use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixOrigin;
+use App\Models\Card;
+use App\Models\CardInvoice;
+use App\Models\CardPurchase;
 use App\Models\ConsortiumBid;
 use App\Models\ConsortiumGroup;
 use App\Models\ConsortiumInstallment;
@@ -20,6 +23,10 @@ use App\Models\WithdrawalMethod;
 use App\Models\WithdrawalRequest;
 use App\Services\Accounts\OpenAccount;
 use App\Services\Bank\RecentConfirmation;
+use App\Services\Cards\CardInvoiceService;
+use App\Services\Cards\CardPurchaseService;
+use App\Services\Cards\CardRefundService;
+use App\Services\Cards\CardService;
 use App\Services\Consortium\AssemblyService;
 use App\Services\Consortium\BidService;
 use App\Services\Consortium\ConsortiumService;
@@ -91,6 +98,14 @@ final class KillMidway implements Scenario
             'lance' => app(BidService::class)->place(ConsortiumQuota::query()->findOrFail($targetId), 1, 'morte'),
             'cancelar lance' => app(BidService::class)->cancel(ConsortiumBid::query()->findOrFail($targetId)),
             'assembleia' => app(AssemblyService::class)->hold(ConsortiumGroup::query()->findOrFail($targetId)) ?? throw new RuntimeException('Não era dia de assembleia.'),
+            'pedir cartão' => app(CardService::class)->order(Wallet::query()->findOrFail($otherId), User::query()->firstOrFail()),
+            'comprar no cartão' => app(CardPurchaseService::class)->authorize(Card::query()->findOrFail($targetId), 'Mercado da Vila', 1000, 1, 'morte'),
+            'confirmar compra' => app(CardPurchaseService::class)->capture(CardPurchase::query()->findOrFail($targetId)),
+            'cancelar compra' => app(CardPurchaseService::class)->cancel(CardPurchase::query()->findOrFail($targetId)),
+            'estornar compra' => app(CardRefundService::class)->refund(CardPurchase::query()->findOrFail($targetId), 15000, 'morte'),
+            'pagar fatura' => app(CardInvoiceService::class)->pay(CardInvoice::query()->findOrFail($targetId), $confirmation),
+            'receber crédito' => app(CardInvoiceService::class)->receiveCredit(Card::query()->findOrFail($targetId), 'morte'),
+            'bloquear cartão' => app(CardService::class)->block(Card::query()->findOrFail($targetId), User::query()->firstOrFail()),
             'rotina do dia' => Artisan::call('bank:run-day') === 0 ?: throw new RuntimeException(Artisan::output()),
             default => throw new RuntimeException("Operação desconhecida: {$operation}."),
         };

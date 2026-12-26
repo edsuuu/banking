@@ -15,6 +15,9 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawalMethod;
 use App\Services\Bank\BusinessDate;
+use App\Services\Cards\CardInvoiceService;
+use App\Services\Cards\CardPurchaseService;
+use App\Services\Cards\CardRefundService;
 use App\Services\Consortium\BidService;
 use App\Services\Consortium\ConsortiumService;
 use App\Services\Ledger\LedgerService;
@@ -38,7 +41,7 @@ use RecursiveIteratorIterator;
 use ReflectionClass;
 use ReflectionMethod;
 use Tests\Concerns\WithDatabaseSnapshot;
-use Tests\Feature\Loans\WithLoans;
+use Tests\Feature\Cards\WithCards;
 use Tests\TestCase;
 
 /**
@@ -47,8 +50,8 @@ use Tests\TestCase;
 final class EmptyKeyTest extends TestCase
 {
     use RefreshDatabase;
+    use WithCards;
     use WithDatabaseSnapshot;
-    use WithLoans;
 
     private const array OPERATIONS = [
         LedgerService::class.'::post',
@@ -69,6 +72,9 @@ final class EmptyKeyTest extends TestCase
         PixPaymentService::class.'::receive',
         PixRefundService::class.'::refund',
         BidService::class.'::place',
+        CardPurchaseService::class.'::authorize',
+        CardRefundService::class.'::refund',
+        CardInvoiceService::class.'::receiveCredit',
     ];
 
     private User $marina;
@@ -152,8 +158,10 @@ final class EmptyKeyTest extends TestCase
             'contract' => fn () => $service->contract($wallet, AmortizationSystem::Price, 100000, 2, $key, $this->confirmation()),
             'send' => $this->pix($service, $wallet, $key),
             'receive' => fn () => $service->receive($wallet, app(PixDirectoryService::class)->external('rafael@vizinho.example.com') ?? $this->fail('Sem banco de fora.'), 100, $key),
-            'refund' => $this->refundOf($service, $wallet, $key),
+            'refund' => $class === CardRefundService::class ? $this->cardRefundOf($key) : $this->refundOf($service, $wallet, $key),
             'place' => $this->bidOf($service, $wallet, $key),
+            'authorize' => $this->purchase($key),
+            'receiveCredit' => $this->cardCredit($key),
             default => $this->fail("Operação sem cenário: {$operation}."),
         };
     }
@@ -207,5 +215,30 @@ final class EmptyKeyTest extends TestCase
         $quota = $consortium->join($wallet, ConsortiumGroup::query()->findOrFail($group->id), 6);
 
         return fn () => $service->place($quota, 1, $key);
+    }
+
+    private function purchase(string $key): Closure
+    {
+        $card = $this->cardOf($this->marina);
+
+        return fn () => $this->authorizePurchase($card, 1000, 1, $key);
+    }
+
+    private function cardRefundOf(string $key): Closure
+    {
+        $purchase = $this->buy($this->cardOf($this->marina), 1000);
+
+        return fn () => $this->refundPurchase($purchase, 1000, $key);
+    }
+
+    private function cardCredit(string $key): Closure
+    {
+        $card = $this->cardOf($this->marina);
+        $purchase = $this->buy($card, 1000);
+        $this->advance(6);
+        app(CardInvoiceService::class)->pay($this->invoice($card, 1), $this->confirmation());
+        $this->refundPurchase($purchase, 1000);
+
+        return fn () => app(CardInvoiceService::class)->receiveCredit($card, $key);
     }
 }

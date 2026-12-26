@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Corrida;
+
+use App\Domain\Cards\PurchaseStatus;
+use App\Models\Card;
+use App\Models\CardPurchase;
+use App\Models\User;
+use App\Services\Cards\CardInvoiceService;
+use Tests\Concerns\WithBankInvariants;
+use Tests\Corrida\Scenarios\Cards\UseCard;
+use Tests\Feature\Cards\WithCards;
+
+final class CardsTest extends RaceTestCase
+{
+    use WithBankInvariants;
+    use WithCards;
+
+    private const int PROCESSES = 40;
+
+    private User $marina;
+
+    private Card $card;
+
+    /**
+     * Limite de R$ 5.000,00.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->marina = $this->holderWithAccount('Marina Costa', 1_000_000);
+        $this->card = $this->cardOf($this->marina);
+    }
+
+    protected function assertPostConditions(): void
+    {
+        $this->assertBankInvariants();
+    }
+
+    public function test_forty_purchases_never_pass_the_limit(): void
+    {
+        $results = $this->use(['comprar'], $this->card->id, 30000);
+
+        $this->assertEquals(['authorized' => 16, 'sem limite' => 24], $this->outcomes($results));
+        $this->assertSame([480000, 40], [$this->used($this->card), CardPurchase::query()->count()]);
+    }
+
+    public function test_the_same_purchase_in_forty_processes_is_one(): void
+    {
+        $results = $this->use(['comprar'], $this->card->id, 30000, array_fill(0, self::PROCESSES, 'mesma'));
+
+        $this->assertCount(1, array_unique(array_column($results, 'id')));
+        $this->assertSame([30000, 1], [$this->used($this->card), CardPurchase::query()->count()]);
+    }
+
+    public function test_capturing_and_cancelling_together_leave_one_state(): void
+    {
+        $purchase = $this->authorizePurchase($this->card, 30000, 3);
+
+        $outcomes = $this->outcomes($this->use(['confirmar', 'cancelar'], $purchase->id));
+
+        $this->assertEquals($purchase->refresh()->status === PurchaseStatus::Captured
+            ? ['confirmar' => 20, 'cancelar recusado' => 20]
+            : ['cancelar' => 20, 'confirmar recusado' => 20], $outcomes);
+        $this->assertSame($purchase->status === PurchaseStatus::Captured ? 30000 : 0, $this->used($this->card));
+    }
+
+    public function test_forty_partial_refunds_never_pass_the_amount_of_the_purchase(): void
+    {
+        $purchase = $this->buy($this->card, 10000, 3);
+
+        $outcomes = $this->outcomes($this->use(['estornar'], $purchase->id, 1500));
+
+        $this->assertEquals(['estornar' => 6, 'estornar recusado' => 34], $outcomes);
+        $this->assertSame([9000, 1000], [$purchase->refresh()->returned_cents, $this->used($this->card)]);
+    }
+
+    public function test_paying_the_same_invoice_in_forty_processes_takes_the_money_once(): void
+    {
+        $this->buy($this->card, 10000);
+        $this->advance(31);
+
+        $results = $this->use(['pagar'], $this->invoice($this->card, 1)->id);
+
+        $this->assertCount(1, array_unique(array_column($results, 'id')));
+        $this->assertSame([990000, 0], [$this->cents($this->marina), $this->used($this->card)]);
+    }
+
+    public function test_the_credit_is_received_once_even_with_forty_keys(): void
+    {
+        $purchase = $this->buy($this->card, 10000);
+        $this->advance(31);
+        app(CardInvoiceService::class)->pay($this->invoice($this->card, 1), $this->confirmation());
+        $this->refundPurchase($purchase, 10000);
+
+        $this->assertEquals(['receber' => 1, 'receber recusado' => 39], $this->outcomes($this->use(['receber'], $this->card->id)));
+        $this->assertSame([1_000_000, 0], [$this->cents($this->marina), $this->used($this->card)]);
+    }
+
+    /**
+     * @param  list<string>  $operations
+     * @param  list<string>|null  $keys
+     * @return list<array<string, mixed>>
+     */
+    private function use(array $operations, int $targetId, int $cents = 0, ?array $keys = null): array
+    {
+        return $this->race(UseCard::class, self::PROCESSES, [
+            'operations' => $operations,
+            'target_id' => $targetId,
+            'cents' => $cents,
+            'keys' => $keys ?? array_map(fn (int $index): string => "chave-{$index}", range(1, self::PROCESSES)),
+        ]);
+    }
+}

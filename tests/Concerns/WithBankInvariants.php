@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Concerns;
 
+use App\Domain\Cards\InvoiceItemKind;
+use App\Domain\Cards\InvoiceStatus;
+use App\Domain\Cards\PurchaseStatus;
 use App\Domain\Consortium\BidStatus;
 use App\Domain\Debts\AgreementStatus;
 use App\Domain\Loans\InstallmentStatus;
@@ -27,10 +30,15 @@ trait WithBankInvariants
         $this->assertOneRecordPerTransaction('agreement_installment', DB::table('debt_agreement_installments'), 'ledger_transaction_id');
         $this->assertOneRecordPerTransaction('consortium_bid', DB::table('consortium_bids'), 'hold_transaction_id');
         $this->assertOneRecordPerTransaction('consortium_installment', DB::table('consortium_installments')->whereNull('consortium_bid_id'), 'ledger_transaction_id');
+        $this->assertOneRecordPerTransaction('card_purchase', DB::table('card_purchases'), 'capture_transaction_id');
+        $this->assertOneRecordPerTransaction('card_refund', DB::table('card_refunds'), 'ledger_transaction_id');
+        $this->assertOneRecordPerTransaction('card_invoice_payment', DB::table('card_invoices'), 'paid_transaction_id');
+        $this->assertOneRecordPerTransaction('card_credit_cashout', DB::table('card_invoice_items')->where('kind', InvoiceItemKind::CreditReceived->value), 'ledger_transaction_id');
 
         $this->assertHeldMatchesWhatIsWaiting();
         $this->assertRefundsMatch();
         $this->assertReceivablesMatch();
+        $this->assertCardsMatch();
 
         foreach (DB::table('consortium_groups')->whereNotNull('closed_on')->pluck('id') as $groupId) {
             $this->assertSame(0, $this->balanceOfAccount("consortium_fund:{$groupId}"), "o fundo comum do grupo encerrado {$groupId} sobrou");
@@ -76,6 +84,32 @@ trait WithBankInvariants
 
         $this->assertSame((int) $loans, -$this->balanceOfAccount('loans_receivable'), 'o a receber de empréstimo não é o que falta nas parcelas');
         $this->assertSame((int) $agreements, -$this->balanceOfAccount('agreements_receivable'), 'o a receber de acordo não é o que falta nas parcelas');
+    }
+
+    private function assertCardsMatch(): void
+    {
+        foreach (DB::table('cards')->get() as $card) {
+            $balance = $this->balanceOfAccount("card_receivable:{$card->id}");
+            $purchases = DB::table('card_purchases')->where('card_id', $card->id);
+            $authorized = (int) (clone $purchases)->where('status', PurchaseStatus::Authorized->value)->sum('amount_cents');
+            $items = DB::table('card_invoice_items')->join('card_invoices', 'card_invoices.id', '=', 'card_invoice_items.card_invoice_id')->where('card_id', $card->id);
+
+            $this->assertSame($authorized - $balance, (int) $card->used_cents, "cartão {$card->id}: o limite em uso não é o autorizado mais o que se deve");
+            $this->assertLessThanOrEqual((int) $card->limit_cents, (int) $card->used_cents, "cartão {$card->id}: o uso passou do limite");
+            $this->assertSame(-$balance, (int) (clone $items)->sum('amount_cents'), "cartão {$card->id}: a soma das faturas não é o que se deve");
+            $this->assertSame(1, DB::table('card_invoices')->where('card_id', $card->id)->where('status', InvoiceStatus::Open->value)->count(), "cartão {$card->id}: tem de haver uma fatura aberta, e uma só");
+            $this->assertSame(0, (int) (clone $items)->where('card_invoices.status', InvoiceStatus::Paid->value)->sum('amount_cents'), "cartão {$card->id}: fatura paga não soma zero");
+
+            foreach ((clone $purchases)->get() as $purchase) {
+                $refunded = (int) DB::table('card_refunds')->where('card_purchase_id', $purchase->id)->sum('amount_cents');
+                $billed = (int) DB::table('card_invoice_items')->where('card_purchase_id', $purchase->id)->sum('amount_cents');
+                $isCaptured = $purchase->status === PurchaseStatus::Captured->value;
+
+                $this->assertSame($refunded, (int) $purchase->returned_cents, "compra {$purchase->id}: a soma dos estornos não é a guardada");
+                $this->assertLessThanOrEqual((int) $purchase->amount_cents, $refunded, "compra {$purchase->id}: estornou mais do que custou");
+                $this->assertSame($isCaptured ? $purchase->amount_cents - $refunded : 0, $billed, "compra {$purchase->id}: as linhas não somam o que ela custa");
+            }
+        }
     }
 
     private function balanceOfAccount(string $code): int

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Corrida;
 
+use App\Domain\Cards\PurchaseStatus;
+use App\Models\Card;
+use App\Models\CardInvoice;
+use App\Models\CardPurchase;
 use App\Models\ConsortiumGroup;
 use App\Models\ConsortiumInstallment;
 use App\Models\ConsortiumQuota;
@@ -14,6 +18,8 @@ use App\Models\PixPayment;
 use App\Models\Wallet;
 use App\Models\WithdrawalRequest;
 use App\Services\Bank\BusinessDate;
+use App\Services\Cards\CardInvoiceService;
+use App\Services\Cards\CardRefundService;
 use App\Services\Consortium\BidService;
 use App\Services\Consortium\ConsortiumService;
 use App\Services\Debts\AgreementService;
@@ -43,13 +49,14 @@ final class InterruptionTest extends RaceTestCase
         'abrir conta', 'depósito', 'transferência', 'Pix interno', 'Pix para fora', 'Pix de fora', 'devolução',
         'pedir saque', 'liquidar saque', 'cancelar saque', 'recusar saque', 'contratar empréstimo', 'pagar empréstimo',
         'aceitar acordo', 'pagar acordo', 'entrar no consórcio', 'pagar consórcio', 'lance', 'cancelar lance', 'assembleia',
+        'pedir cartão', 'comprar no cartão', 'confirmar compra', 'cancelar compra', 'estornar compra', 'pagar fatura', 'receber crédito', 'bloquear cartão',
     ];
 
     #[DataProvider('operations')]
     public function test_killed_after_any_write_the_operation_leaves_nothing(string $operation): void
     {
         $wallets = $this->bankWorld();
-        $arguments = ['operation' => $operation, 'wallet_id' => $wallets[0], 'other_id' => $wallets[1], 'target_id' => $this->target($operation, $wallets)];
+        $arguments = ['operation' => $operation, 'wallet_id' => $wallets[0], 'other_id' => $operation === 'pedir cartão' ? $wallets[8] : $wallets[1], 'target_id' => $this->target($operation, $wallets)];
         $before = $this->snapshot();
 
         $kills = $this->killUntilItFinishes($arguments, step: 1, afterEachKill: function (int $killAfter) use ($before, $operation): void {
@@ -179,6 +186,10 @@ final class InterruptionTest extends RaceTestCase
             'parcelas' => $count('loan_installments', 'status'),
             'acordos' => $count('debt_agreements', 'status'),
             'assembleias' => DB::table('consortium_assemblies')->count(),
+            'faturas' => $count('card_invoices', 'status'),
+            'compras' => $count('card_purchases', 'status'),
+            'linhas de fatura' => $count('card_invoice_items', 'kind'),
+            'limite em uso' => (int) DB::table('cards')->sum('used_cents'),
             'dia' => (string) DB::table('bank_settings')->value('last_run_date'),
         ];
     }
@@ -219,6 +230,11 @@ final class InterruptionTest extends RaceTestCase
             'lance' => ConsortiumQuota::query()->where('wallet_id', $wallets[0])->firstOrFail()->id,
             'cancelar lance' => app(BidService::class)->place(ConsortiumQuota::query()->where('wallet_id', $wallets[0])->firstOrFail(), 1, 'antes')->id,
             'assembleia' => $this->groupOnAssemblyDay()->id,
+            'comprar no cartão', 'bloquear cartão' => $this->cardOf($wallets[0])->id,
+            'confirmar compra', 'cancelar compra' => $this->purchaseOf($wallets[0], PurchaseStatus::Authorized)->id,
+            'estornar compra' => $this->purchaseOf($wallets[0], PurchaseStatus::Captured)->id,
+            'pagar fatura' => $this->closedInvoice($wallets[0])->id,
+            'receber crédito' => $this->cardInCredit($wallets[0])->id,
             default => 0,
         };
     }
@@ -278,5 +294,31 @@ final class InterruptionTest extends RaceTestCase
         app(BusinessDate::class)->advance(40);
 
         return ConsortiumGroup::query()->where('name', 'Longo')->sole();
+    }
+
+    private function cardOf(int $walletId): Card
+    {
+        return Card::query()->where('wallet_id', $walletId)->sole();
+    }
+
+    private function purchaseOf(int $walletId, PurchaseStatus $status): CardPurchase
+    {
+        return $this->cardOf($walletId)->purchases()->where('status', $status)->sole();
+    }
+
+    private function closedInvoice(int $walletId): CardInvoice
+    {
+        app(BusinessDate::class)->advance(31);
+        $this->artisan('bank:run-day')->assertExitCode(0);
+
+        return $this->cardOf($walletId)->invoices()->where('number', 1)->sole();
+    }
+
+    private function cardInCredit(int $walletId): Card
+    {
+        app(CardInvoiceService::class)->pay($this->closedInvoice($walletId), $this->recentConfirmation());
+        app(CardRefundService::class)->refund($this->purchaseOf($walletId, PurchaseStatus::Captured), 30000, 'antes');
+
+        return $this->cardOf($walletId);
     }
 }

@@ -17,7 +17,7 @@ trait ReadsLogs
     {
         $this->logFolder = sys_get_temp_dir().'/banking-log-'.bin2hex(random_bytes(6));
 
-        foreach (['banking', 'operator', 'audit'] as $channel) {
+        foreach (['banking', 'cards', 'operator', 'audit'] as $channel) {
             config(["logging.channels.{$channel}.driver" => 'single', "logging.channels.{$channel}.level" => 'debug', "logging.channels.{$channel}.path" => "{$this->logFolder}/{$channel}.log"]);
             Log::forgetChannel($channel);
         }

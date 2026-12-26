@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Blocks;
 
 use App\Domain\Blocks\BlockType;
+use App\Domain\Cards\DeclineReason;
 use App\Domain\Loans\AmortizationSystem;
 use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixKeyType;
@@ -18,6 +19,8 @@ use App\Models\User;
 use App\Models\WithdrawalMethod;
 use App\Models\WithdrawalRequest;
 use App\Services\Bank\BusinessDate;
+use App\Services\Cards\CardInvoiceService;
+use App\Services\Cards\CardPurchaseService;
 use App\Services\Consortium\BidService;
 use App\Services\Consortium\ConsortiumService;
 use App\Services\Debts\AgreementService;
@@ -33,6 +36,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\WithBankInvariants;
 use Tests\Concerns\WithOperators;
+use Tests\Feature\Cards\WithCards;
 use Tests\Feature\Debts\WithAgreements;
 use Tests\TestCase;
 
@@ -44,6 +48,7 @@ final class BlockMatrixTest extends TestCase
     use RefreshDatabase;
     use WithAgreements;
     use WithBankInvariants;
+    use WithCards;
     use WithOperators;
 
     private const string INCOMING = 'entra';
@@ -71,6 +76,10 @@ final class BlockMatrixTest extends TestCase
         'banco liquida saque já pedido' => self::ALWAYS,
         'cancelar saque já pedido' => self::ALWAYS,
         'cancelar lance já dado' => self::ALWAYS,
+        'pagar fatura do cartão' => self::DEBT,
+        'loja confirma compra já autorizada' => self::ALWAYS,
+        'loja estorna compra' => self::INCOMING,
+        'receber crédito do cartão' => self::INCOMING,
     ];
 
     private const array AUTOMATIC_DEBITS = ['parcela de empréstimo', 'parcela de acordo', 'parcela de consórcio'];
@@ -136,6 +145,21 @@ final class BlockMatrixTest extends TestCase
         foreach (['account.index', 'statement.index'] as $route) {
             $this->actingAs($this->marina->refresh())->get(route($route))->assertOk();
         }
+    }
+
+    /**
+     * A compra não passa pelo livro-caixa: a recusa é uma compra gravada como recusada.
+     */
+    #[DataProvider('blocks')]
+    public function test_a_card_purchase_follows_the_row_of_what_goes_out(string $block): void
+    {
+        $card = $this->cardOf($this->marina);
+        $this->blockMarina($block);
+
+        $purchase = $this->authorizePurchase($card, 1000);
+
+        $this->assertSame(in_array(self::OUTGOING, self::BLOCKS[$block], true) ? null : DeclineReason::AccountBlocked, $purchase->decline_reason);
+        $this->assertBankInvariants();
     }
 
     /**
@@ -256,6 +280,10 @@ final class BlockMatrixTest extends TestCase
             'banco liquida saque já pedido' => $this->finishing(fn (WithdrawalRequest $request) => $wallets->processWithdrawal($request)),
             'cancelar saque já pedido' => $this->finishing(fn (WithdrawalRequest $request) => $wallets->cancelWithdrawal($request, 'mudei de ideia')),
             'cancelar lance já dado' => $this->cancelledBid(),
+            'pagar fatura do cartão' => $this->cardInvoicePayment(),
+            'loja confirma compra já autorizada' => $this->cardCapture(),
+            'loja estorna compra' => $this->cardRefund(),
+            'receber crédito do cartão' => $this->cardCredit(),
             default => $this->fail("Operação sem cenário: {$operation}."),
         };
     }
@@ -373,6 +401,38 @@ final class BlockMatrixTest extends TestCase
         $installment->update(['due_date' => $tomorrow]);
 
         return fn (): bool => ! is_null($installment->refresh()->ledger_transaction_id);
+    }
+
+    private function cardInvoicePayment(): Closure
+    {
+        $card = $this->cardOf($this->marina);
+        $this->buy($card, 1000);
+        $this->advance(6);
+
+        return fn () => app(CardInvoiceService::class)->pay($this->invoice($card, 1), $this->confirmation());
+    }
+
+    private function cardCapture(): Closure
+    {
+        $purchase = $this->authorizePurchase($this->cardOf($this->marina), 1000);
+
+        return fn () => app(CardPurchaseService::class)->capture($purchase);
+    }
+
+    private function cardRefund(): Closure
+    {
+        $purchase = $this->buy($this->cardOf($this->marina), 1000);
+
+        return fn () => $this->refundPurchase($purchase, 1000, 'estorna');
+    }
+
+    private function cardCredit(): Closure
+    {
+        $this->cardInvoicePayment()();
+        $card = $this->cardOf($this->marina);
+        $this->refundPurchase($card->purchases()->sole(), 1000);
+
+        return fn () => app(CardInvoiceService::class)->receiveCredit($card, 'recebe');
     }
 
     private function ledgerCount(): int

@@ -41,6 +41,7 @@ final class MixedRaceTest extends RaceTestCase
         $expected = [
             'transfer', 'pix', 'pix_refund', 'withdrawal_hold', 'withdrawal', 'withdrawal_release', 'loan_disbursement',
             'loan_installment', 'agreement_acceptance', 'consortium_installment', 'consortium_bid', 'consortium_bid_release',
+            'card_purchase', 'card_refund', 'card_invoice_payment',
         ];
 
         $this->assertSame([], array_values(array_diff($expected, $kinds)), 'faltou acontecer: '.json_encode(array_column($results, 'done')));

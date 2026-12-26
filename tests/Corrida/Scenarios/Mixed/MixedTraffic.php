@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Corrida\Scenarios\Mixed;
 
+use App\Domain\Cards\CardStatus;
+use App\Domain\Cards\InvoiceStatus;
+use App\Domain\Cards\PurchaseStatus;
 use App\Domain\Consortium\BidStatus;
 use App\Domain\Debts\AgreementStatus;
 use App\Domain\Loans\AmortizationSystem;
@@ -14,6 +17,9 @@ use App\Domain\Pix\PixOrigin;
 use App\Exceptions\Ledger\IdempotencyConflictException;
 use App\Exceptions\Wallet\WalletException;
 use App\Models\BankAccount;
+use App\Models\Card;
+use App\Models\CardInvoice;
+use App\Models\CardPurchase;
 use App\Models\ConsortiumBid;
 use App\Models\ConsortiumInstallment;
 use App\Models\ConsortiumQuota;
@@ -21,11 +27,16 @@ use App\Models\DebtAgreement;
 use App\Models\LoanInstallment;
 use App\Models\PixKeyRegistration;
 use App\Models\PixPayment;
+use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawalMethod;
 use App\Models\WithdrawalRequest;
 use App\Services\Bank\BusinessDate;
 use App\Services\Bank\RecentConfirmation;
+use App\Services\Cards\CardInvoiceService;
+use App\Services\Cards\CardPurchaseService;
+use App\Services\Cards\CardRefundService;
+use App\Services\Cards\CardService;
 use App\Services\Consortium\BidService;
 use App\Services\Consortium\ConsortiumService;
 use App\Services\Debts\AgreementService;
@@ -53,6 +64,7 @@ final class MixedTraffic implements Scenario
     private const array OPERATIONS = [
         'transfer', 'transfer', 'pixSend', 'pixSend', 'pixReceive', 'refund', 'refund', 'withdraw', 'finishWithdrawal',
         'finishWithdrawal', 'payLoan', 'contractLoan', 'agreement', 'payAgreement', 'payConsortium', 'bid', 'cancelBid', 'deposit',
+        'buyOnCard', 'buyOnCard', 'decidePurchase', 'decidePurchase', 'refundPurchase', 'payCardInvoice', 'payCardInvoice', 'receiveCardCredit', 'toggleCard',
     ];
 
     /** @var list<int> */
@@ -72,6 +84,10 @@ final class MixedTraffic implements Scenario
         private readonly AgreementSimulator $agreementSimulator,
         private readonly ConsortiumService $consortium,
         private readonly BidService $bids,
+        private readonly CardService $cards,
+        private readonly CardPurchaseService $purchases,
+        private readonly CardRefundService $cardRefunds,
+        private readonly CardInvoiceService $cardInvoices,
         private readonly BusinessDate $businessDate,
     ) {}
 
@@ -317,6 +333,71 @@ final class MixedTraffic implements Scenario
         }
 
         $this->bids->cancel($bid);
+
+        return true;
+    }
+
+    // A chave compartilhada leva sempre os mesmos dados, então o cartão e o valor saem da semente.
+    private function buyOnCard(int $seed): bool
+    {
+        $cards = Card::query()->oldest('id')->get();
+        $purchase = $this->purchases->authorize($cards[$seed % count($cards)], 'Mercado da Vila', 1000 + $seed % 50000, 1 + $seed % 5, $this->key);
+
+        return $purchase->status !== PurchaseStatus::Declined;
+    }
+
+    private function decidePurchase(int $seed): bool
+    {
+        $purchase = CardPurchase::query()->where('status', PurchaseStatus::Authorized)->inRandomOrder()->first();
+
+        if (is_null($purchase)) {
+            return false;
+        }
+
+        $seed % 4 === 0 ? $this->purchases->cancel($purchase) : $this->purchases->capture($purchase);
+
+        return true;
+    }
+
+    private function refundPurchase(int $seed): bool
+    {
+        $purchase = CardPurchase::query()->where('status', PurchaseStatus::Captured)->whereColumn('returned_cents', '<', 'amount_cents')->inRandomOrder()->first();
+
+        if (is_null($purchase)) {
+            return false;
+        }
+
+        $this->cardRefunds->refund($purchase, random_int(1, $purchase->refundableCents() + 50), 'w'.bin2hex(random_bytes(6)));
+
+        return true;
+    }
+
+    private function payCardInvoice(int $seed): bool
+    {
+        $invoice = CardInvoice::query()->whereIn('status', [InvoiceStatus::Closed, InvoiceStatus::Overdue])->inRandomOrder()->first();
+
+        if (is_null($invoice)) {
+            return false;
+        }
+
+        $this->cardInvoices->pay($invoice, $this->confirmation());
+
+        return true;
+    }
+
+    private function receiveCardCredit(int $seed): bool
+    {
+        $this->cardInvoices->receiveCredit(Card::query()->inRandomOrder()->firstOrFail(), $this->key);
+
+        return true;
+    }
+
+    private function toggleCard(int $seed): bool
+    {
+        $card = Card::query()->inRandomOrder()->firstOrFail();
+        $holder = User::query()->where('business_id', $card->wallet->business_id)->firstOrFail();
+
+        $card->status === CardStatus::Active ? $this->cards->block($card, $holder) : $this->cards->unblock($card, $holder, $this->confirmation());
 
         return true;
     }
