@@ -26,7 +26,7 @@ use RuntimeException;
 
 /**
  * Quem deve ao banco, com história de verdade: contrata no passado e vive cada dia até hoje. Roda depois do
- * StatementSeeder, pela ordem do nome, para não mudar o número das contas dele. A senha de todos é "password".
+ * StatementSeeder, pela ordem do nome, porque gasta no mercado criado lá. A senha de todos é "password".
  */
 final class UnpaidLoansSeeder extends Seeder
 {
