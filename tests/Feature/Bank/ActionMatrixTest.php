@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Bank;
 
+use App\Domain\Access\UserRole;
+use App\Domain\Blocks\BlockType;
 use App\Domain\Loans\AmortizationSystem;
 use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixKeyType;
@@ -12,6 +14,7 @@ use App\Livewire\Account;
 use App\Livewire\Consortium;
 use App\Livewire\Debts;
 use App\Livewire\Loans;
+use App\Livewire\Operator;
 use App\Livewire\Pix;
 use App\Livewire\Simulator;
 use App\Livewire\Statement;
@@ -44,6 +47,7 @@ use RecursiveIteratorIterator;
 use ReflectionClass;
 use ReflectionMethod;
 use Tests\Concerns\WithDatabaseSnapshot;
+use Tests\Concerns\WithOperators;
 use Tests\Feature\Debts\WithAgreements;
 use Tests\TestCase;
 
@@ -56,6 +60,7 @@ final class ActionMatrixTest extends TestCase
     use RefreshDatabase;
     use WithAgreements;
     use WithDatabaseSnapshot;
+    use WithOperators;
 
     /** Saída de dinheiro, ou o botão dela: exige confirmação recente. */
     private const string CONFIRMED = 'confirmada';
@@ -68,6 +73,9 @@ final class ActionMatrixTest extends TestCase
 
     /** Grava algo que não é lançamento. */
     private const string CHANGE = 'grava';
+
+    /** Decisão de quem trabalha no banco: exige o papel e confirmação recente. */
+    private const string OPERATOR = 'operador';
 
     private const string READ = 'leitura';
 
@@ -176,6 +184,32 @@ final class ActionMatrixTest extends TestCase
         $this->assertSame($everything, $this->snapshot());
     }
 
+    #[DataProvider('operatorActions')]
+    public function test_to_a_customer_the_action_of_the_operator_does_not_exist(string $name): void
+    {
+        [, $method] = self::actions()[$name];
+        [$screen, $arguments] = $this->prepare($name);
+        $this->actingAs($this->bruno);
+        $everything = $this->snapshot();
+
+        $screen->call($method, ...$arguments)->assertStatus(404);
+
+        $this->assertSame($everything, $this->snapshot());
+    }
+
+    #[DataProvider('operatorActions')]
+    public function test_who_lost_the_role_with_the_screen_open_is_refused_on_the_next_click(string $name): void
+    {
+        [, $method] = self::actions()[$name];
+        [$screen, $arguments] = $this->prepare($name);
+        User::query()->where('role', UserRole::Operator)->update(['role' => UserRole::Customer]);
+        $everything = $this->snapshot();
+
+        $screen->call($method, ...$arguments)->assertStatus(404);
+
+        $this->assertSame($everything, $this->snapshot());
+    }
+
     /**
      * @return array<string, array{class-string<Component>, string, string}>
      */
@@ -233,6 +267,8 @@ final class ActionMatrixTest extends TestCase
             'consórcio: lance' => [Consortium\QuotaShow::class, 'bid', self::MONEY],
             'consórcio: cancelar lance' => [Consortium\QuotaShow::class, 'cancelBid', self::MONEY],
             'consórcio: assembleia' => [Consortium\HoldAssembly::class, 'hold', self::SIMULATOR],
+            'operador: bloquear' => [Operator\Accounts\Show::class, 'block', self::OPERATOR],
+            'operador: desbloquear' => [Operator\Accounts\Show::class, 'releaseBlock', self::OPERATOR],
         ];
     }
 
@@ -249,7 +285,15 @@ final class ActionMatrixTest extends TestCase
      */
     public static function confirmedActions(): array
     {
-        return self::named(fn (array $entry): bool => $entry[2] === self::CONFIRMED);
+        return self::named(fn (array $entry): bool => in_array($entry[2], [self::CONFIRMED, self::OPERATOR], true));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function operatorActions(): array
+    {
+        return self::named(fn (array $entry): bool => $entry[2] === self::OPERATOR);
     }
 
     /**
@@ -314,6 +358,8 @@ final class ActionMatrixTest extends TestCase
             'consórcio: lance' => [$this->screen(Consortium\QuotaShow::class, ['quota' => $this->quota()])->set('installments', '1'), []],
             'consórcio: cancelar lance' => [$this->screen(Consortium\QuotaShow::class, ['quota' => $this->quota()])->set('installments', '1')->call('bid'), []],
             'consórcio: assembleia' => $this->assemblyButton(),
+            'operador: bloquear' => [$this->operatorScreen()->set('note', self::NOTE), []],
+            'operador: desbloquear' => $this->blockedAccount(),
             default => $this->fail("Ação sem cenário: {$name}."),
         };
     }
@@ -325,6 +371,21 @@ final class ActionMatrixTest extends TestCase
     private function screen(string $component, array $parameters = []): Testable
     {
         return Livewire::actingAs($this->marina)->test($component, $parameters);
+    }
+
+    private function operatorScreen(): Testable
+    {
+        return Livewire::actingAs($this->operator())->test(Operator\Accounts\Show::class, ['wallet' => $this->walletOf($this->marina)->id]);
+    }
+
+    /**
+     * @return array{Testable, list<int|string>}
+     */
+    private function blockedAccount(): array
+    {
+        $block = $this->block($this->marina, BlockType::Outbound);
+
+        return [$this->operatorScreen()->set("releaseNotes.{$block->id}", self::NOTE), [$block->id]];
     }
 
     /**

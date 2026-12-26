@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Pix;
 
+use App\Domain\Accounts\HolderFormat;
+
 /**
  * Um lado do Pix, como a outra parte pode ver. O CPF inteiro nunca sai daqui.
  */
@@ -26,7 +28,7 @@ final readonly class PixParty
         public ?int $registrationId = null,
     ) {
         $this->isCompany = str_contains($document, '/');
-        $this->document = $this->isCompany ? $document : (string) preg_replace('/^\d{3}\.(\d{3}\.\d{3})-\d{2}$/', '***.$1-**', $document);
+        $this->document = HolderFormat::maskedDocument($document);
     }
 
     public function accountCode(): string

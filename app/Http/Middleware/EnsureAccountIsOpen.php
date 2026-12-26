@@ -18,8 +18,10 @@ final class EnsureAccountIsOpen
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (is_null($request->user()?->openWallet())) {
-            return redirect()->route('account.open');
+        $user = $request->user();
+
+        if (is_null($user?->openWallet())) {
+            return redirect()->route($user?->isOperator() === true ? 'operator.dashboard' : 'account.open');
         }
 
         return $next($request);

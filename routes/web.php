@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FileController;
 use App\Http\Middleware\EnsureAccountIsOpen;
+use App\Http\Middleware\EnsureOperator;
 use Illuminate\Auth\Middleware\RequirePassword;
 
 Route::view('/', 'banking.welcome')->name('welcome');
@@ -47,5 +48,7 @@ Route::middleware(['auth', EnsureAccountIsOpen::class])->group(function () {
         require $file;
     }
 });
+
+Route::middleware(['auth', EnsureOperator::class])->group(__DIR__.'/operator.php');
 
 Route::post('logout', [AuthController::class, 'logout'])->name('logout');

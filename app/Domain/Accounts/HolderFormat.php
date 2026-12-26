@@ -22,6 +22,14 @@ final class HolderFormat
         );
     }
 
+    /**
+     * CNPJ é público. O CPF aparece só com o meio.
+     */
+    public static function maskedDocument(string $document): string
+    {
+        return (string) preg_replace('/^\d{3}\.(\d{3}\.\d{3})-\d{2}$/', '***.$1-**', $document);
+    }
+
     public static function phone(string $input): string
     {
         return (string) preg_replace('/^(\d{2})(\d{4,5})(\d{4})$/', '($1) $2-$3', (string) preg_replace('/\D/', '', $input));

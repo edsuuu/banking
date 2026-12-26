@@ -35,16 +35,20 @@ final class AppLayout extends Component
     public function render(): View
     {
         $user = Auth::user() ?? abort(401);
-        $bankLinks = $this->navigation->bank();
-        $shopLinks = $this->navigation->shop();
-        $barLinks = $this->navigation->bar();
+        $operationLinks = $user->isOperator() ? $this->navigation->operation() : [];
+        // Operador sem conta aberta não tem o que fazer no banco nem na loja.
+        $isOnlyOperator = $operationLinks !== [] && is_null($user->openWallet());
+        $bankLinks = $isOnlyOperator ? [] : $this->navigation->bank();
+        $shopLinks = $isOnlyOperator ? [] : $this->navigation->shop();
+        $barLinks = $isOnlyOperator ? $operationLinks : $this->navigation->bar();
 
         return view('layouts.app', [
             'bankLinks' => $bankLinks,
             'shopLinks' => $shopLinks,
+            'operationLinks' => $operationLinks,
             'isInShop' => $this->hasActive($shopLinks),
             'barLinks' => $barLinks,
-            'isInMenu' => ! $this->hasActive($barLinks) && ($this->hasActive([...$bankLinks, ...$shopLinks]) || request()->routeIs('settings.*')),
+            'isInMenu' => ! $this->hasActive($barLinks) && ($this->hasActive([...$bankLinks, ...$shopLinks, ...$operationLinks]) || request()->routeIs('settings.*')),
             'userName' => $user->name,
             'userInitials' => implode('', $this->initials($user)),
         ]);

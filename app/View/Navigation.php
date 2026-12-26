@@ -34,6 +34,12 @@ final class Navigation
         ['webhooks.index', 'Webhooks', 'webhook', ''],
     ];
 
+    private const array OPERATION = [
+        ['operator.dashboard', 'Painel', 'monitoring', ''],
+        ['operator.accounts.index', 'Contas', 'manage_accounts', ''],
+        ['operator.audit', 'Auditoria', 'fact_check', ''],
+    ];
+
     private const array BAR = ['account.index', 'statement.index', 'transfer.index', 'pix.index'];
 
     /**
@@ -50,6 +56,14 @@ final class Navigation
     public function shop(): array
     {
         return $this->links(self::SHOP);
+    }
+
+    /**
+     * @return list<array{route: string, label: string, icon: string, description: string, url: string, isActive: bool}>
+     */
+    public function operation(): array
+    {
+        return $this->links(self::OPERATION);
     }
 
     /**

@@ -1,0 +1,40 @@
+<div class="max-w-6xl">
+    <x-bank.header title="Painel da operação">O que está esperando alguém do banco</x-bank.header>
+
+    <x-bank.notice :tone="$isHealthy ? 'ok' : 'error'" class="mb-8">
+        {{ $isHealthy ? 'Livro-caixa somando zero' : 'O banco precisa de atenção: rode php artisan bank:audit' }}, {{ $routine }}, {{ $auditEvents }} {{ $auditEvents === 1 ? 'evento' : 'eventos' }} na trilha.
+    </x-bank.notice>
+
+    <section aria-labelledby="counters-title">
+        <h2 id="counters-title" class="sr-only">Contadores</h2>
+        <dl class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            @foreach($counters as $counter)
+                <div class="sheet flex flex-col gap-1 px-4 py-4">
+                    <dt class="text-sm font-semibold text-ink-soft">{{ $counter['label'] }}</dt>
+                    <dd class="figure text-2xl font-semibold [overflow-wrap:anywhere]">{{ $counter['value'] }}</dd>
+                </div>
+            @endforeach
+        </dl>
+    </section>
+
+    <section class="mt-10" aria-labelledby="oldest-title">
+        <h2 id="oldest-title" class="mb-3 text-lg font-bold">Bloqueios mais antigos</h2>
+        <div class="sheet overflow-hidden">
+            @if($oldest === [])
+                <x-bank.empty title="Nenhuma conta bloqueada">Quando um operador bloquear uma conta, ela aparece aqui até ser liberada.</x-bank.empty>
+            @else
+                <ul class="divide-y divide-rule">
+                    @foreach($oldest as $block)
+                        <li>
+                            <a wire:navigate href="{{ $block['url'] }}" class="grid gap-x-6 gap-y-1 px-4 py-4 hover:bg-action/5 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-baseline">
+                                <span class="min-w-0"><span class="font-semibold [overflow-wrap:anywhere]">{{ $block['holder'] }}</span> <span class="figure whitespace-nowrap text-sm text-ink-soft">{{ $block['number'] }}</span></span>
+                                <span class="text-sm">{{ $block['type'] }}<span class="block text-ink-soft">{{ $block['reason'] }}</span></span>
+                                <span class="figure text-sm text-ink-soft">desde {{ $block['since'] }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    </section>
+</div>
