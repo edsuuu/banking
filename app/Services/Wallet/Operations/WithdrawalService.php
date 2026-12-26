@@ -113,6 +113,10 @@ final readonly class WithdrawalService implements WithdrawalServiceInterface
         }
 
         return DB::transaction(function () use ($withdrawal, $status, $step, $kind, $destination, $memo, $reason, $cents): LedgerTransaction {
+            // Fila de quem disputa o mesmo saque. Quem garante é o UPDATE abaixo; sem a fila, cada disputa perdida desfaz
+            // a chave que os outros esperam, e no MySQL eles se travam até esgotar as tentativas.
+            WithdrawalRequest::query()->whereKey($withdrawal->id)->lockForUpdate()->value('id');
+
             $transaction = $this->ledger->post("withdrawal:{$withdrawal->id}:{$step}", $kind, (new Posting)
                 ->debit("held:{$withdrawal->wallet_id}", $cents, $memo)
                 ->credit($destination, $cents, $memo), [], $step === 'return' ? $withdrawal->ledger_transaction_id : null);
