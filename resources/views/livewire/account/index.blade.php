@@ -8,16 +8,18 @@
         <p class="figure text-sm text-ink-soft">Agência {{ $wallet->branch }} · Conta {{ $wallet->number }}</p>
     </header>
 
-    @foreach($blocks as $block)
-        <x-bank.notice wire:key="block-{{ $block['id'] }}" tone="warn" class="mt-6 max-w-3xl">
-            <p class="font-bold">{{ $block['type'] }} desde <span class="figure">{{ $block['since'] }}</span>. Motivo: {{ $block['reason'] }}.</p>
-            @if($block['amount'])
-                <p class="mt-1 text-ink">Valor bloqueado: <b class="figure whitespace-nowrap">{{ $block['amount'] }}</b>. Já separado: <b class="figure whitespace-nowrap">{{ $block['held'] }}</b>.@if($block['pending']) O que entrar completa os <b class="figure whitespace-nowrap">{{ $block['pending'] }}</b> que faltam.@endif</p>
-            @endif
-            <p class="mt-1 text-ink"><b>O que parou:</b> {{ $block['stops'] }}</p>
-            <p class="mt-1 text-ink"><b>O que continua:</b> {{ $block['keeps'] }}</p>
+    @if($blockNotice)
+        <x-bank.notice tone="warn" class="mt-6 max-w-3xl">
+            @foreach($blockNotice['items'] as $block)
+                <p wire:key="block-{{ $block['id'] }}" class="font-bold">{{ $block['type'] }} desde <span class="figure">{{ $block['since'] }}</span>. Motivo: {{ $block['reason'] }}.</p>
+                @if($block['amount'])
+                    <p class="mb-1 text-ink">Valor bloqueado: <b class="figure whitespace-nowrap">{{ $block['amount'] }}</b>. Já separado: <b class="figure whitespace-nowrap">{{ $block['held'] }}</b>.@if($block['pending']) O que entrar completa os <b class="figure whitespace-nowrap">{{ $block['pending'] }}</b> que faltam, e até lá nada sai da conta.@endif</p>
+                @endif
+            @endforeach
+            <p class="mt-1 text-ink"><b>O que parou:</b> {{ $blockNotice['stops'] }}</p>
+            <p class="mt-1 text-ink"><b>O que continua:</b> {{ $blockNotice['keeps'] }}</p>
         </x-bank.notice>
-    @endforeach
+    @endif
 
     <section aria-label="Saldo" class="mt-8">
         <p class="font-semibold text-ink-soft">Saldo disponível</p>
@@ -25,7 +27,7 @@
             <x-bank.balance :cents="$availableCents" :text="$available" data-testid="available" />
         </div>
         <dl class="mt-4 flex flex-wrap gap-x-10 gap-y-2 text-sm">
-            <div class="flex items-baseline gap-2"><dt class="text-ink-soft">Retido</dt><dd><span class="figure font-semibold">{{ $held }}</span>@if($heldParts !== [])<span class="text-ink-soft"> em @foreach($heldParts as $reason => $value){{ $reason }} <span class="figure whitespace-nowrap">{{ $value }}</span>{{ $loop->last ? '' : ', ' }}@endforeach</span>@endif</dd></div>
+            <div class="flex items-baseline gap-2"><dt class="text-ink-soft">Retido</dt><dd><span class="figure font-semibold">{{ $held }}</span>@if($heldParts !== [])<span class="text-ink-soft"> (@foreach($heldParts as $reason => $value){{ $reason }} <span class="figure whitespace-nowrap">{{ $value }}</span>{{ $loop->last ? '' : ', ' }}@endforeach)</span>@endif</dd></div>
             <div class="flex items-baseline gap-2"><dt class="text-ink-soft">A liberar</dt><dd class="figure font-semibold">{{ $pending }}</dd></div>
         </dl>
         <nav aria-label="Atalhos da conta" class="mt-6 flex flex-wrap gap-2">

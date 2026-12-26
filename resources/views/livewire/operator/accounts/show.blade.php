@@ -8,7 +8,7 @@
         <x-bank.notice tone="ok" class="mb-6">{{ $done }}</x-bank.notice>
     @endif
 
-    <div class="grid items-start gap-x-8 gap-y-10 md:grid-cols-2 xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
+    <div class="grid items-start gap-x-8 gap-y-10 md:grid-cols-2 md:grid-rows-[auto_1fr] xl:grid-rows-none xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
         <section aria-labelledby="data-title">
             <h2 id="data-title" class="mb-3 text-lg font-bold">Dados e saldo</h2>
             <dl class="sheet divide-y divide-rule px-4 py-2 text-sm">

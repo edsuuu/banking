@@ -27,7 +27,7 @@
                     @foreach($oldest as $block)
                         <li>
                             <a wire:navigate href="{{ $block['url'] }}" class="grid gap-x-6 gap-y-1 px-4 py-4 hover:bg-action/5 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-baseline">
-                                <span class="min-w-0"><span class="font-semibold [overflow-wrap:anywhere]">{{ $block['holder'] }}</span> <span class="figure whitespace-nowrap text-sm text-ink-soft">{{ $block['number'] }}</span></span>
+                                <span class="min-w-0"><span class="font-semibold [overflow-wrap:anywhere]">{{ $block['holder'] }}</span> <span class="figure ml-2 whitespace-nowrap text-sm text-ink-soft">{{ $block['number'] }}</span></span>
                                 <span class="text-sm">{{ $block['type'] }}<span class="block text-ink-soft">{{ $block['reason'] }}</span></span>
                                 <span class="figure text-sm text-ink-soft">desde {{ $block['since'] }}</span>
                             </a>

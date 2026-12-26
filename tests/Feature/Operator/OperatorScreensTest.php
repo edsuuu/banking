@@ -211,23 +211,38 @@ final class OperatorScreensTest extends TestCase
     }
 
     #[DataProvider('blockTypes')]
-    public function test_the_blocked_person_reads_everything_but_the_internal_note(BlockType $type, ?int $cents): void
+    public function test_the_blocked_person_reads_everything_but_the_internal_note(BlockType $type, ?int $cents, BlockType $effect): void
     {
         $this->travelTo('2026-12-26 10:00');
         $this->block($this->marina, $type, $cents, $this->olga);
 
         $this->actingAs($this->marina)->get('/conta')->assertOk()
             ->assertSee($type->label())->assertSee('26/12/2026')->assertSee('conferência de segurança')
-            ->assertSee($type->stops())->assertSee($type->keeps())
+            ->assertSee($effect->stops())->assertSee($effect->keeps())
             ->assertDontSee(self::NOTE)->assertDontSee('Olga')->assertDontSee($this->olga->email);
     }
 
     /**
-     * @return array<string, array{BlockType, int|null}>
+     * @return array<string, array{BlockType, int|null, BlockType}>
      */
     public static function blockTypes(): array
     {
-        return ['total' => [BlockType::Total, null], 'saída' => [BlockType::Outbound, null], 'valor' => [BlockType::Amount, 40000]];
+        return [
+            'total' => [BlockType::Total, null, BlockType::Total],
+            'saída' => [BlockType::Outbound, null, BlockType::Outbound],
+            'valor inteiro' => [BlockType::Amount, 10000, BlockType::Amount],
+            'valor com parte faltando' => [BlockType::Amount, 40000, BlockType::Total],
+        ];
+    }
+
+    public function test_with_two_blocks_one_notice_does_not_deny_the_other(): void
+    {
+        $this->block($this->marina, BlockType::Amount, 10000, $this->olga);
+        $this->block($this->marina, BlockType::Outbound, operator: $this->olga);
+
+        Livewire::actingAs($this->marina)->test(Account\Index::class)
+            ->assertSee(BlockType::Outbound->stops())->assertDontSee(BlockType::Amount->keeps())
+            ->assertSee('Bloqueio de valor')->assertSee('Bloqueio de saída');
     }
 
     public function test_the_held_balance_is_split_by_reason_and_the_parts_add_up(): void

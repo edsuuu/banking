@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Account;
 
 use App\Domain\Blocks\BlockStatus;
+use App\Domain\Blocks\BlockType;
 use App\Domain\Money;
 use App\Livewire\Concerns\MovesMoney;
 use App\Models\AccountBlock;
@@ -22,29 +23,35 @@ final class Index extends Component
     public function refreshBalance(): void {}
 
     /**
-     * Só o que a pessoa pode ler: a nota interna e o nome do operador não saem daqui.
+     * Só o que a pessoa pode ler: a nota interna e o nome do operador não saem daqui. Com mais de um bloqueio, o que
+     * parou e o que continua são os do mais forte, para um aviso não desmentir o outro.
      *
-     * @return list<array{id: int, type: string, since: string, reason: string, stops: string, keeps: string, amount: string|null, held: string, pending: string|null}>
+     * @return array{items: list<array{id: int, type: string, since: string, reason: string, amount: string|null, held: string, pending: string|null}>, stops: string, keeps: string}|null
      */
-    private function blocks(Wallet $wallet): array
+    private function blockNotice(Wallet $wallet): ?array
     {
-        return array_values(AccountBlock::query()
-            ->where('wallet_id', $wallet->id)
-            ->where('status', BlockStatus::Active)
-            ->oldest('id')
-            ->get()
-            ->map(fn (AccountBlock $block): array => [
+        $blocks = AccountBlock::query()->where('wallet_id', $wallet->id)->where('status', BlockStatus::Active)->oldest('id')->get();
+        $effects = $blocks->map(fn (AccountBlock $block): BlockType => $block->effect());
+        // Os casos do enum vão do mais forte para o mais fraco.
+        $strongest = array_find(BlockType::cases(), fn (BlockType $type): bool => $effects->contains($type));
+
+        if (is_null($strongest)) {
+            return null;
+        }
+
+        return [
+            'items' => array_values($blocks->map(fn (AccountBlock $block): array => [
                 'id' => $block->id,
                 'type' => $block->type->label(),
                 'since' => $block->created_at->format('d/m/Y'),
                 'reason' => $block->publicReason(),
-                'stops' => $block->type->stops(),
-                'keeps' => $block->type->keeps(),
                 'amount' => is_null($block->amount_cents) ? null : Money::label($block->amount_cents),
                 'held' => Money::label($block->heldCents()),
                 'pending' => $block->pending_cents > 0 ? Money::label($block->pending_cents) : null,
-            ])
-            ->all());
+            ])->all()),
+            'stops' => $strongest->stops(),
+            'keeps' => $strongest->keeps(),
+        ];
     }
 
     /**
@@ -74,7 +81,7 @@ final class Index extends Component
             'available' => Money::label($walletService->getAvailableBalance($wallet)),
             'held' => Money::label($walletService->getHeldBalance($wallet)),
             'heldParts' => $this->heldParts($wallet, $walletService),
-            'blocks' => $this->blocks($wallet),
+            'blockNotice' => $this->blockNotice($wallet),
             'pending' => Money::label($walletService->getPendingBalance($wallet)),
             'entries' => $walletService->getTransactionHistory($wallet, perPage: 6)->items(),
         ]);

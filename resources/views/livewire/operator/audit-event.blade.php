@@ -1,12 +1,14 @@
 <details wire:key="event-{{ $event['id'] }}">
-    <summary @class(['grid min-h-11 cursor-pointer gap-x-6 gap-y-0.5 px-4 py-3 hover:bg-action/5', 'md:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)_6.5rem_1.5rem] md:items-baseline' => $isWide])>
-        <span class="figure text-sm text-ink-soft">{{ $event['when'] }}</span>
-        <span class="text-sm [overflow-wrap:anywhere]">{{ $event['who'] }}</span>
-        <span class="font-semibold">{{ $event['what'] }}</span>
-        @if($isWide)
-            <span class="figure text-sm">{{ $event['account'] ?? 'Sem conta' }}</span>
-            <x-bank.icon name="expand_more" class="summary-arrow hidden text-xl md:block" />
-        @endif
+    <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-3 hover:bg-action/5">
+        <span @class(['grid min-w-0 grow gap-x-6 gap-y-0.5', 'md:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)_6.5rem] md:items-baseline' => $isWide])>
+            <span class="figure text-sm text-ink-soft">{{ $event['when'] }}</span>
+            <span class="text-sm [overflow-wrap:anywhere]">{{ $event['who'] }}</span>
+            <span class="font-semibold">{{ $event['what'] }}</span>
+            @if($isWide)
+                <span class="figure text-sm">{{ $event['account'] ?? 'Sem conta' }}</span>
+            @endif
+        </span>
+        <x-bank.icon name="expand_more" class="summary-arrow shrink-0 text-xl" />
     </summary>
     <dl @class(['grid gap-x-8 gap-y-3 border-t border-rule bg-paper px-4 py-4 text-sm', 'md:grid-cols-2' => $isWide])>
         @if($event['reason'])

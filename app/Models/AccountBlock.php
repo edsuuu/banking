@@ -77,6 +77,14 @@ final class AccountBlock extends Model
         return (string) config("blocks.reasons.{$this->reason_code}", 'conferência do banco');
     }
 
+    /**
+     * O que o bloqueio faz agora: enquanto falta separar, o de valor segura tudo, como o total.
+     */
+    public function effect(): BlockType
+    {
+        return $this->type === BlockType::Amount && $this->pending_cents > 0 ? BlockType::Total : $this->type;
+    }
+
     public function heldCents(): int
     {
         return (int) $this->amount_cents - $this->pending_cents;

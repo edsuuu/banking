@@ -95,6 +95,7 @@ final class Index extends Component
         return view('livewire.operator.audit.index', [
             'events' => $events,
             'rows' => $presenter->rows($events->getCollection()),
+            'isFiltering' => $this->event.$this->account.$this->from.$this->to !== '',
             'actions' => AuditAction::cases(),
         ]);
     }

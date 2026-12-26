@@ -17,20 +17,23 @@
         </x-bank.notice>
     @endif
 
-    <form wire:submit class="mb-6 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Filtros">
-        <div>
-            <label for="event" class="mb-1.5 block text-sm font-semibold">Evento</label>
-            <select id="event" wire:model.live="event" class="field-input">
-                <option value="">Todos</option>
-                @foreach($actions as $action)
-                    <option value="{{ $action->value }}">{{ $action->label() }}</option>
-                @endforeach
-            </select>
-        </div>
-        <x-bank.field name="account" label="Conta com dígito" modifiers=".live.debounce.400ms" maxlength="20" autocomplete="off" />
-        <x-bank.field name="from" label="De" type="date" modifiers=".live.debounce.500ms" />
-        <x-bank.field name="to" label="Até" type="date" modifiers=".live.debounce.500ms" />
-    </form>
+    <div x-data="{ open: @js($isFiltering) }" class="mb-6">
+        <button type="button" class="button button-secondary w-full md:hidden" aria-controls="filters" x-bind:aria-expanded="open" x-on:click="open = ! open"><x-bank.icon name="tune" class="text-xl" />Filtros</button>
+        <form id="filters" wire:submit x-bind:class="{ 'max-md:hidden': ! open }" class="grid items-end gap-4 max-md:mt-4 max-md:hidden md:grid-cols-2 lg:grid-cols-4" aria-label="Filtros">
+            <div>
+                <label for="event" class="mb-1.5 block text-sm font-semibold">Evento</label>
+                <select id="event" wire:model.live="event" class="field-input">
+                    <option value="">Todos</option>
+                    @foreach($actions as $action)
+                        <option value="{{ $action->value }}">{{ $action->label() }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <x-bank.field name="account" label="Conta com dígito" modifiers=".live.debounce.400ms" maxlength="20" autocomplete="off" />
+            <x-bank.field name="from" label="De" type="date" modifiers=".live.debounce.500ms" />
+            <x-bank.field name="to" label="Até" type="date" modifiers=".live.debounce.500ms" />
+        </form>
+    </div>
 
     <p wire:loading.delay role="status" class="mb-3 text-sm font-semibold text-ink-soft">Buscando eventos...</p>
     <section class="sheet overflow-hidden" aria-label="Eventos" data-sheet wire:loading.delay.class="opacity-50">

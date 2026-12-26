@@ -31,10 +31,10 @@ final class BlockGuard
             ->where('status', BlockStatus::Active)
             ->sharedLock()
             ->get()
-            ->first(fn (AccountBlock $block): bool => match ($block->type) {
+            ->first(fn (AccountBlock $block): bool => match ($block->effect()) {
                 BlockType::Total => true,
                 BlockType::Outbound => ! $isDebt,
-                BlockType::Amount => $block->pending_cents > 0,
+                BlockType::Amount => false,
             });
 
         if (is_null($refusing)) {
