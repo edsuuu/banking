@@ -420,6 +420,32 @@
         }
     }
 
+    /* Fatura e compras no celular: a data em cima, e o valor na linha da descrição. */
+    @container (width < 38rem) {
+        .ledger-pair .ledger-memo {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+    }
+
+    /* Cartão desenhado, na proporção de um de verdade. */
+    .credit-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        width: 100%;
+        max-width: 22rem;
+        aspect-ratio: 1.586;
+        padding: 1.25rem;
+        border-radius: 14px;
+        background: var(--color-ink);
+        color: var(--color-paper);
+    }
+
+    .credit-card-blocked {
+        background: repeating-linear-gradient(135deg, transparent 0 14px, rgb(255 255 255 / 0.07) 14px 28px) var(--color-ink-soft);
+    }
+
     /* Folha pautada em branco: o vazio parece uma folha esperando o primeiro lançamento. */
     .ruled-empty {
         background: repeating-linear-gradient(transparent 0 35px, rgb(207 197 176 / 0.5) 35px 36px);

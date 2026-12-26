@@ -6,6 +6,7 @@ namespace Tests\Feature\Audit;
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Audit\AuditAction;
+use App\Livewire\Cards\Index;
 use App\Livewire\Operator\Accounts\Show;
 use App\Livewire\Settings\Security\Password;
 use App\Livewire\Settings\Security\TwoFactor;
@@ -66,6 +67,12 @@ final class NothingSecretInTheTrailTest extends TestCase
         $screen->set("releaseNotes.{$block->id}", 'Conferido com o documento 52998224725')->call('releaseBlock', $block->id)->assertHasNoErrors();
         $this->artisan('bank:operator', ['email' => $olga->email, '--revoke' => true])->assertSuccessful();
 
+        $this->confirmed($marina);
+        Livewire::test(Index::class)->call('order')
+            ->set('merchant', 'Loja 4111 1111 1111 1111')->set('amount', '10,00')->call('authorizePurchase')->assertHasErrors('merchant')
+            ->set('merchant', 'Mercado')->call('authorizePurchase')->assertHasNoErrors()
+            ->call('block')->call('unblock')->assertHasNoErrors();
+
         $events = AuditEvent::query()->oldest('id')->get();
         $this->assertEqualsCanonicalizing(array_column(AuditAction::cases(), 'value'), $events->pluck('event')->unique()->all(), 'Ação nova na trilha entra nesta jornada.');
 
@@ -73,7 +80,7 @@ final class NothingSecretInTheTrailTest extends TestCase
         $this->assertStringContainsString('[número removido]', $trail);
         $this->assertHasNoSecret($trail, array_filter($secrets));
 
-        foreach (['audit', 'operator', 'banking'] as $channel) {
+        foreach (['audit', 'operator', 'banking', 'cards'] as $channel) {
             $this->assertHasNoSecret(json_encode($this->logged($channel), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), array_filter($secrets));
         }
     }

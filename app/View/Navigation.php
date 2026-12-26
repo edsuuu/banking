@@ -18,6 +18,7 @@ final class Navigation
         ['transfer.index', 'Transferir', 'swap_horiz', 'Para outra conta, vendo o nome de quem recebe antes de enviar.'],
         ['pix.index', 'Pix', 'qr_code_2', 'Chaves, copia e cola, limites e devolução.'],
         ['withdrawals.index', 'Saques', 'outbound', 'O valor fica retido até o saque sair ou voltar.'],
+        ['cards.index', 'Cartão', 'credit_card', 'Limite, compras, faturas e bloqueio do cartão simulado.'],
         ['loans.index', 'Empréstimos', 'request_quote', 'Price e SAC, parcela a parcela, com atraso e encargos.'],
         ['debts.index', 'Dívidas', 'handshake', 'Acordo com desconto, e o que acontece quando ele quebra.'],
         ['consortium.index', 'Consórcio', 'groups', 'Cota, lance e assembleia com sorteio conferível.'],

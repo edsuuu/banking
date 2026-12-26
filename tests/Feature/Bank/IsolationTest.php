@@ -8,6 +8,7 @@ use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixKeyType;
 use App\Domain\Pix\PixOrigin;
 use App\Http\Middleware\EnsureAccountIsOpen;
+use App\Livewire\Cards;
 use App\Livewire\Pix;
 use App\Livewire\Withdrawals;
 use App\Models\BankAccount;
@@ -32,6 +33,7 @@ use RecursiveIteratorIterator;
 use ReflectionClass;
 use ReflectionMethod;
 use Tests\Concerns\WithDatabaseSnapshot;
+use Tests\Feature\Cards\WithCards;
 use Tests\Feature\Debts\WithAgreements;
 use Tests\TestCase;
 
@@ -43,14 +45,17 @@ final class IsolationTest extends TestCase
 {
     use RefreshDatabase;
     use WithAgreements;
+    use WithCards;
     use WithDatabaseSnapshot;
 
     // Grupo e assembleia são de todos os participantes e de quem quer entrar.
     private const array SHARED_ROUTES = ['consortium.group', 'consortium.assembly'];
 
-    private const array PRIVATE_ROUTES = ['receipt.show', 'loans.show', 'debts.propose', 'debts.show', 'consortium.quota', 'pix.refund'];
+    private const array PRIVATE_ROUTES = ['receipt.show', 'loans.show', 'debts.propose', 'debts.show', 'consortium.quota', 'pix.refund', 'cards.invoice'];
 
     private const array ACTIONS = [
+        'compra: confirmar' => [Cards\Index::class, 'capture', 'purchase'],
+        'compra: cancelar' => [Cards\Index::class, 'cancel', 'purchase'],
         'chave: remover' => [Pix\Keys::class, 'remove', 'key'],
         'saque: cancelar' => [Withdrawals\Index::class, 'cancel', 'withdrawal'],
         'saque: liquidar' => [Withdrawals\Index::class, 'settle', 'withdrawal'],
@@ -95,7 +100,7 @@ final class IsolationTest extends TestCase
             $class = 'App\\Livewire\\'.str_replace('/', '\\', substr($file->getPathname(), strlen(app_path('Livewire')) + 1, -4));
 
             // As telas da loja não entram: ficaram como estavam.
-            if (preg_match('/Livewire\\\\(Account|Consortium|Debts|Loans|Pix|Receipt|Simulator|Statement|Transfer|Withdrawals|Parameters)\\\\/', $class) !== 1 || ! class_exists($class) || ! is_subclass_of($class, Component::class)) {
+            if (preg_match('/Livewire\\\\(Account|Cards|Consortium|Debts|Loans|Pix|Receipt|Simulator|Statement|Transfer|Withdrawals|Parameters)\\\\/', $class) !== 1 || ! class_exists($class) || ! is_subclass_of($class, Component::class)) {
                 continue;
             }
 
@@ -143,6 +148,18 @@ final class IsolationTest extends TestCase
         $this->assertSame($everything, $this->snapshot());
     }
 
+    public function test_the_store_does_not_refund_a_purchase_of_someone_else(): void
+    {
+        $this->cardOf($this->bruno);
+        $purchase = $this->buy($this->cardOf($this->marina), 1000);
+        $screen = Livewire::actingAs($this->bruno)->test(Cards\Index::class)->set('refundPurchaseId', (string) $purchase->id)->set('refundAmount', '1,00');
+        $everything = $this->snapshot();
+
+        $screen->call('refund')->assertStatus(404);
+
+        $this->assertSame($everything, $this->snapshot());
+    }
+
     public function test_without_an_open_account_every_money_screen_leads_to_the_opening(): void
     {
         $visitor = $this->holder('Sem Conta');
@@ -186,6 +203,7 @@ final class IsolationTest extends TestCase
             'debts.show' => $this->proposeCash($this->loanOfTheExample($this->marina))->id,
             'consortium.quota' => $this->quotaOfMarina(),
             'pix.refund' => $this->pixReceivedByMarina(),
+            'cards.invoice' => $this->cardOf($this->marina)->openInvoice()->id,
             default => $this->fail("Endereço sem cenário: {$route}."),
         };
     }
@@ -206,6 +224,14 @@ final class IsolationTest extends TestCase
         return app(PixPaymentService::class)->send(
             $this->walletOf($carla), $key, app(PixDirectoryService::class)->find($key)?->registrationId, 5000, PixOrigin::Key, 'recebido', $this->confirmation(),
         )->id;
+    }
+
+    private function purchaseOfMarina(): int
+    {
+        // Bruno também tem cartão: a recusa é pela compra, e não por falta de cartão.
+        $this->cardOf($this->bruno);
+
+        return $this->authorizePurchase($this->cardOf($this->marina), 1000)->id;
     }
 
     private function keyOfMarina(): int

@@ -60,7 +60,7 @@ enum AccountKind: string
             self::ConsortiumFund => 'Fundo comum do consórcio',
             self::ConsortiumReserve => 'Fundo de reserva do consórcio',
             self::ConsortiumReceivable => 'Adiantamento ao consórcio',
-            self::CardReceivable => 'Cartão a receber',
+            self::CardReceivable => 'Cartão de crédito',
         };
     }
 

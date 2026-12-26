@@ -11,6 +11,7 @@ use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixKeyType;
 use App\Domain\Pix\PixOrigin;
 use App\Livewire\Account;
+use App\Livewire\Cards;
 use App\Livewire\Consortium;
 use App\Livewire\Debts;
 use App\Livewire\Loans;
@@ -29,6 +30,8 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawalMethod;
 use App\Services\Bank\BusinessDate;
+use App\Services\Cards\CardInvoiceService;
+use App\Services\Cards\CardService;
 use App\Services\Consortium\ConsortiumService;
 use App\Services\Pix\PixDirectoryService;
 use App\Services\Pix\PixKeyService;
@@ -48,6 +51,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use Tests\Concerns\WithDatabaseSnapshot;
 use Tests\Concerns\WithOperators;
+use Tests\Feature\Cards\WithCards;
 use Tests\Feature\Debts\WithAgreements;
 use Tests\TestCase;
 
@@ -59,6 +63,7 @@ final class ActionMatrixTest extends TestCase
 {
     use RefreshDatabase;
     use WithAgreements;
+    use WithCards;
     use WithDatabaseSnapshot;
     use WithOperators;
 
@@ -81,6 +86,9 @@ final class ActionMatrixTest extends TestCase
 
     // Telas da loja, do acesso e das configurações, que não são do banco. Componente novo fora daqui entra na matriz.
     private const array NOT_BANK = ['Actions', 'Auth', 'Coupons', 'Customers', 'Dashboard', 'GlobalModal', 'Integrations', 'Invoices', 'Links', 'Products', 'Settings', 'Webhooks'];
+
+    // Compra não confirmada só reserva limite, e bloqueio não é dinheiro: gravam, e o livro-caixa não anda.
+    private const array CARD_WITHOUT_LEDGER = ['cartão: desbloquear', 'cartão: comprar', 'cartão: loja cancela'];
 
     private const string LIFECYCLE = '/^(mount|boot|render|hydrate|dehydrate|updating|updated|exception)/';
 
@@ -138,7 +146,7 @@ final class ActionMatrixTest extends TestCase
 
         match (true) {
             $name === 'saque: abrir formulário' => $screen->assertDispatched('openModal'),
-            in_array($kind, [self::MONEY, self::CONFIRMED, self::SIMULATOR], true) && ! in_array($name, ['limite Pix', 'avançar dias'], true) => $this->assertNotSame($ledger, $this->ledger(), "{$name} deveria lançar"),
+            in_array($kind, [self::MONEY, self::CONFIRMED, self::SIMULATOR], true) && ! in_array($name, ['limite Pix', 'avançar dias', ...self::CARD_WITHOUT_LEDGER], true) => $this->assertNotSame($ledger, $this->ledger(), "{$name} deveria lançar"),
             $kind === self::READ => $this->assertSame($ledger, $this->ledger()),
             default => $this->assertNotSame($everything, $this->snapshot(), "{$name} deveria gravar"),
         };
@@ -267,6 +275,15 @@ final class ActionMatrixTest extends TestCase
             'consórcio: lance' => [Consortium\QuotaShow::class, 'bid', self::MONEY],
             'consórcio: cancelar lance' => [Consortium\QuotaShow::class, 'cancelBid', self::MONEY],
             'consórcio: assembleia' => [Consortium\HoldAssembly::class, 'hold', self::SIMULATOR],
+            'cartão: pedir' => [Cards\Index::class, 'order', self::CHANGE],
+            'cartão: bloquear' => [Cards\Index::class, 'block', self::CHANGE],
+            'cartão: desbloquear' => [Cards\Index::class, 'unblock', self::CONFIRMED],
+            'cartão: receber crédito' => [Cards\Index::class, 'receiveCredit', self::MONEY],
+            'cartão: comprar' => [Cards\Index::class, 'authorizePurchase', self::SIMULATOR],
+            'cartão: loja confirma' => [Cards\Index::class, 'capture', self::SIMULATOR],
+            'cartão: loja cancela' => [Cards\Index::class, 'cancel', self::SIMULATOR],
+            'cartão: loja estorna' => [Cards\Index::class, 'refund', self::SIMULATOR],
+            'fatura: pagar' => [Cards\Invoice::class, 'pay', self::CONFIRMED],
             'operador: bloquear' => [Operator\Accounts\Show::class, 'block', self::OPERATOR],
             'operador: desbloquear' => [Operator\Accounts\Show::class, 'releaseBlock', self::OPERATOR],
         ];
@@ -358,6 +375,8 @@ final class ActionMatrixTest extends TestCase
             'consórcio: lance' => [$this->screen(Consortium\QuotaShow::class, ['quota' => $this->quota()])->set('installments', '1'), []],
             'consórcio: cancelar lance' => [$this->screen(Consortium\QuotaShow::class, ['quota' => $this->quota()])->set('installments', '1')->call('bid'), []],
             'consórcio: assembleia' => $this->assemblyButton(),
+            'cartão: pedir' => [$this->screen(Cards\Index::class), []],
+            'cartão: bloquear', 'cartão: desbloquear', 'cartão: receber crédito', 'cartão: comprar', 'cartão: loja confirma', 'cartão: loja cancela', 'cartão: loja estorna', 'fatura: pagar' => $this->cardScreen($name),
             'operador: bloquear' => [$this->operatorScreen()->set('note', self::NOTE), []],
             'operador: desbloquear' => $this->blockedAccount(),
             default => $this->fail("Ação sem cenário: {$name}."),
@@ -371,6 +390,44 @@ final class ActionMatrixTest extends TestCase
     private function screen(string $component, array $parameters = []): Testable
     {
         return Livewire::actingAs($this->marina)->test($component, $parameters);
+    }
+
+    /**
+     * @return array{Testable, list<int|string>}
+     */
+    private function cardScreen(string $name): array
+    {
+        $card = $this->cardOf($this->marina);
+
+        if (in_array($name, ['cartão: loja confirma', 'cartão: loja cancela'], true)) {
+            return [$this->screen(Cards\Index::class), [$this->authorizePurchase($card, 1000)->id]];
+        }
+
+        if (in_array($name, ['cartão: loja estorna', 'cartão: receber crédito', 'fatura: pagar'], true)) {
+            $purchase = $this->buy($card, 1000);
+        }
+
+        if ($name === 'cartão: loja estorna') {
+            return [$this->screen(Cards\Index::class)->set('refundPurchaseId', (string) $purchase->id)->set('refundAmount', '10,00'), []];
+        }
+
+        if ($name === 'fatura: pagar') {
+            $this->advance(6);
+
+            return [$this->screen(Cards\Invoice::class, ['invoice' => $this->invoice($card, 1)->id]), []];
+        }
+
+        if ($name === 'cartão: receber crédito') {
+            $this->advance(6);
+            app(CardInvoiceService::class)->pay($this->invoice($card, 1), $this->confirmation());
+            $this->refundPurchase($purchase, 1000);
+        }
+
+        if ($name === 'cartão: desbloquear') {
+            app(CardService::class)->block($card, $this->marina);
+        }
+
+        return [$this->screen(Cards\Index::class)->set('merchant', 'Mercado')->set('amount', '10,00'), []];
     }
 
     private function operatorScreen(): Testable
