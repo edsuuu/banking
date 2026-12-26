@@ -38,6 +38,9 @@ final class LedgerService
      * da comparação da chave, então identificador gerado na hora faria o reenvio ser recusado.
      * Chave que termina em ":" é a de um serviço que recebeu a dele vazia ("transfer:12:").
      *
+     * As contas são travadas antes de gravar a chave: quem repete o pedido espera na conta. Se
+     * esperasse no índice da chave, no MySQL um pedido desfeito deixaria os outros travados entre si.
+     *
      * @param  array<string, mixed>  $metadata
      *
      * @throws AccountNotOpenException
@@ -66,6 +69,9 @@ final class LedgerService
 
         try {
             return DB::transaction(function () use ($key, $kind, $posting, $metadata, $reversesId, $fingerprint): LedgerTransaction {
+                $accountIds = $this->accountIds(array_keys($posting->legs()));
+                $this->lockAccounts($accountIds);
+
                 $transaction = LedgerTransaction::query()->create([
                     'idempotency_key' => $key,
                     'kind' => $kind,
@@ -75,7 +81,7 @@ final class LedgerService
                     'metadata' => $metadata,
                 ]);
 
-                $this->writeEntries($transaction, $posting);
+                $this->writeEntries($transaction, $posting, $accountIds);
 
                 return $transaction;
             }, self::DEADLOCK_ATTEMPTS);
@@ -84,14 +90,28 @@ final class LedgerService
         }
     }
 
-    // Saldos antes das partidas e sempre na ordem de accountIds: a chave estrangeira da partida trava a conta
-    // no MySQL, e em outra ordem dois lançamentos cruzados se travam.
-    private function writeEntries(LedgerTransaction $transaction, Posting $posting): void
+    /**
+     * Uma consulta por conta, na ordem recebida. Com whereIn, o MySQL pode percorrer a tabela inteira e travar também
+     * as contas do banco que estão no meio.
+     *
+     * @param  iterable<int>  $accountIds
+     */
+    public function lockAccounts(iterable $accountIds): void
+    {
+        foreach ($accountIds as $accountId) {
+            LedgerAccount::query()->whereKey($accountId)->lockForUpdate()->value('id');
+        }
+    }
+
+    /**
+     * @param  array<string, int>  $accountIds
+     */
+    private function writeEntries(LedgerTransaction $transaction, Posting $posting, array $accountIds): void
     {
         $legs = $posting->legs();
         $entries = [];
 
-        foreach ($this->accountIds(array_keys($legs)) as $code => $accountId) {
+        foreach ($accountIds as $code => $accountId) {
             $entries[] = [
                 'ledger_transaction_id' => $transaction->id,
                 'ledger_account_id' => $accountId,

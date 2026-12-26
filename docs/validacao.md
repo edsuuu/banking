@@ -127,6 +127,21 @@ As 39 fotos da jornada foram olhadas nesta corrida, em 375, 768 e 1440 px. Os pr
 - **Cota em atraso do exemplo.** Uma vez em dez, o sorteio pagava a dívida dela. Corrigido (T7.12).
 - **Suíte à noite.** Das 20h às 6h a corrida mista reprovava pelo limite noturno. Corrigido (T7.10).
 
+- **Pagamento de parcela em MySQL.** Achado depois da entrega, na `main`. Vários pedidos de pagar a mesma parcela, sem saldo, podiam se travar, e um deles recebia erro de banco em vez de "saldo insuficiente". Nenhum dinheiro se movia. Corrigido no ponto por onde passa todo lançamento (T7.16). A assembleia tinha uma trava larga demais, também corrigida (T7.17).
+- **Confirmação de identidade em MySQL.** Muitos pedidos juntos da mesma pessoa podiam dar erro em vez de esperar a vez. Corrigido (T7.18).
+
+### A corrida em MySQL, repetida
+
+O erro do pagamento de parcela era intermitente, então uma corrida verde não prova nada. A corrida inteira rodou em 20 máquinas ao mesmo tempo, antes e depois:
+
+| Código | Corrida | Passaram | O que reprovou |
+|---|---|---|---|
+| Antes, `698ae2d` | [51990849706](https://github.com/edsuuu/banking/actions/runs/51990849706) | 14 de 20 | 5 no pagamento de parcela, 1 na confirmação de identidade |
+| Com os consertos, `738368d` | [51992323130](https://github.com/edsuuu/banking/actions/runs/51992323130) | 19 de 20 | 1 na contraprova, que esperava pouco para um CI lento (T7.19) |
+| Com os consertos e a contraprova, `ef8dca8` | [51993664651](https://github.com/edsuuu/banking/actions/runs/51993664651) | 20 de 20 | Nada |
+
+A corrida mista passou nas 40 rodadas com o conserto. O MySQL anotou 487 impasses no livro-caixa nas 20 rodadas de antes e nenhum nas 40 de depois.
+
 ## Detalhes que ficaram
 
 - A lista de Pix, a de saques e "Registrado em" mostram a hora do relógio, não o dia do banco. Só se nota depois de avançar os dias no simulador. A data que vale é a contábil, no extrato e no comprovante.
