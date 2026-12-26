@@ -8,7 +8,11 @@ use App\Domain\Access\UserRole;
 use App\Domain\Blocks\BlockStatus;
 use App\Domain\Blocks\BlockType;
 use App\Domain\Cards\CardStatus;
+use App\Domain\Fraud\FraudOperation;
+use App\Domain\Fraud\FraudRule;
+use App\Domain\Fraud\ReviewStatus;
 use App\Domain\Money;
+use App\Domain\Pix\MedStatus;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Models\Wallet;
@@ -27,6 +31,13 @@ final class AuditEventPresenter
         'held_cents' => 'Separado',
         'last4' => 'Final do cartão',
         'limit_cents' => 'Limite',
+        'operation' => 'Operação',
+        'moved_cents' => 'Valor',
+        'score' => 'Pontos',
+        'rules' => 'Regras',
+        'pix_payment_id' => 'Pix',
+        'requested_cents' => 'Valor contestado',
+        'refunded_cents' => 'Devolvido',
     ];
 
     /**
@@ -75,6 +86,8 @@ final class AuditEventPresenter
                 $field === 'type' => BlockType::tryFrom((string) $value)?->label() ?? (string) $value,
                 $field === 'status' => $this->status((string) $value),
                 $field === 'reason_code' => (string) config("blocks.reasons.{$value}", $value),
+                $field === 'operation' => FraudOperation::tryFrom((string) $value)?->label() ?? (string) $value,
+                $field === 'rules' => implode(', ', array_map(fn (string $rule): string => FraudRule::tryFrom($rule)?->label() ?? $rule, explode(', ', (string) $value))),
                 default => (string) $value,
             };
         }
@@ -84,6 +97,10 @@ final class AuditEventPresenter
 
     private function status(string $value): string
     {
-        return BlockStatus::tryFrom($value)?->label() ?? CardStatus::tryFrom($value)?->label() ?? $value;
+        return BlockStatus::tryFrom($value)?->label()
+            ?? CardStatus::tryFrom($value)?->label()
+            ?? ReviewStatus::tryFrom($value)?->label()
+            ?? MedStatus::tryFrom($value)?->label()
+            ?? $value;
     }
 }

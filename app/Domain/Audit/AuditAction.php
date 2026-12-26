@@ -19,6 +19,14 @@ enum AuditAction: string
     case CardCreated = 'card.created';
     case CardBlocked = 'card.blocked';
     case CardUnblocked = 'card.unblocked';
+    case FraudHeld = 'fraud.held';
+    case FraudDenied = 'fraud.denied';
+    case FraudApproved = 'fraud.approved';
+    case FraudRejected = 'fraud.rejected';
+    case FraudExpired = 'fraud.expired';
+    case MedOpened = 'pix.med_opened';
+    case MedCancelled = 'pix.med_cancelled';
+    case MedDecided = 'pix.med_decided';
 
     public function label(): string
     {
@@ -36,6 +44,14 @@ enum AuditAction: string
             self::CardCreated => 'Cartão pedido',
             self::CardBlocked => 'Cartão bloqueado',
             self::CardUnblocked => 'Cartão desbloqueado',
+            self::FraudHeld => 'Operação segurada para conferência',
+            self::FraudDenied => 'Operação recusada pela triagem',
+            self::FraudApproved => 'Operação aprovada',
+            self::FraudRejected => 'Operação rejeitada',
+            self::FraudExpired => 'Operação venceu sem resposta',
+            self::MedOpened => 'Pix contestado por golpe',
+            self::MedCancelled => 'Contestação de Pix cancelada',
+            self::MedDecided => 'Contestação de Pix encerrada',
         };
     }
 }
