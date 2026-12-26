@@ -123,12 +123,12 @@ Conta interna nasce por `firstOrCreate` no primeiro uso. As contas do cliente (`
 `LedgerService::post(chave, tipo, pernas, memo, metadados)`:
 
 1. Recusa chave vazia, perna zero e soma diferente de zero, antes de tocar o banco.
-2. Abre transação e insere `ledger_transactions`. A chave repetida bate no índice único.
-3. Para cada conta, as de cliente antes das do banco e cada grupo em ordem crescente de id: `UPDATE ledger_accounts SET balance_cents = balance_cents + ? WHERE id = ? AND (allow_negative = 1 OR balance_cents + ? BETWEEN 0 AND 999999999999999)`. Zero linhas afetadas é saldo insuficiente, no débito, ou conta acima do saldo máximo, no crédito: desfaz tudo.
+2. Abre transação e trava as contas do lançamento, uma por vez, as de cliente antes das do banco e cada grupo em ordem crescente de id. Só depois insere `ledger_transactions`. A chave repetida bate no índice único.
+3. Para cada conta, na mesma ordem: `UPDATE ledger_accounts SET balance_cents = balance_cents + ? WHERE id = ? AND (allow_negative = 1 OR balance_cents + ? BETWEEN 0 AND 999999999999999)`. Zero linhas afetadas é saldo insuficiente, no débito, ou conta acima do saldo máximo, no crédito: desfaz tudo.
 4. Lê o saldo novo e insere a partida com `balance_after_cents`.
 5. Se a chave já existia: compara a impressão digital do pedido. Igual, devolve o lançamento original marcado como repetido. Diferente, lança `IdempotencyConflict`.
 
-A ordem do passo 3 (saldos antes das partidas, sempre na mesma ordem de contas) existe para o MySQL: a chave estrangeira da partida pega trava compartilhada na conta, e dois processos nessa situação se travam. Quem faz mais de um lançamento na mesma transação (aceite de acordo e assembleia) trava antes as contas de cliente, para manter essa ordem do começo ao fim. As contas do banco sem dono nascem na primeira abertura de conta, e não no meio de um pagamento. A transação tenta até 3 vezes em caso de deadlock.
+A ordem dos passos 2 e 3 (contas, chave, saldos e partidas) existe para o MySQL. Quem repete a chave espera na conta, e não no índice: ali, quando o primeiro desfaz, os que esperavam se travam entre si (T7.16). Saldos antes das partidas porque a chave estrangeira da partida pega trava compartilhada na conta, e dois processos nessa situação se travam. Quem faz mais de um lançamento na mesma transação (aceite de acordo e assembleia) trava antes as contas de cliente, para manter essa ordem do começo ao fim. As contas do banco sem dono nascem na primeira abertura de conta, e não no meio de um pagamento. A transação tenta até 3 vezes em caso de deadlock.
 
 ### Operação com registro próprio
 
