@@ -58,5 +58,13 @@ final class OpenAccount
                 'wallet_id' => $wallet->id,
             ]);
         }
+
+        // As contas do banco nascem aqui, na primeira abertura. Nascendo no meio de um pagamento, um pagamento recusado
+        // as desfazia e, no MySQL, travava os outros que esperavam por elas.
+        foreach (AccountKind::cases() as $kind) {
+            if (! $kind->hasOwner()) {
+                LedgerAccount::query()->firstOrCreate(['code' => $kind->value], ['kind' => $kind, 'allow_negative' => $kind->allowsNegative()]);
+            }
+        }
     }
 }

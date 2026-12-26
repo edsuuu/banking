@@ -38,6 +38,16 @@ final class OpenAccountTest extends TestCase
         $this->assertDatabaseHas('addresses', ['business_id' => $wallet->business_id, 'street' => 'Avenida Paulista', 'is_primary' => true]);
     }
 
+    public function test_the_accounts_of_the_bank_are_born_with_the_first_customer(): void
+    {
+        app(OpenAccount::class)->open($this->holder(), self::ADDRESS);
+
+        $this->assertSame(
+            ['admin_fee_income', 'agreements_receivable', 'discounts_granted', 'interest_income', 'iof_payable', 'late_fee_income', 'loans_receivable', 'settlement'],
+            LedgerAccount::query()->whereNull('wallet_id')->where('allow_negative', 1)->orderBy('code')->pluck('code')->all(),
+        );
+    }
+
     public function test_opening_again_changes_nothing(): void
     {
         $user = $this->holder();
@@ -49,7 +59,7 @@ final class OpenAccountTest extends TestCase
         $this->assertSame($first->number, $second->number);
         $this->assertTrue($first->opened_at?->equalTo($second->opened_at) ?? false);
         $this->assertSame(1, Wallet::query()->count());
-        $this->assertSame(3, LedgerAccount::query()->count());
+        $this->assertSame(3, LedgerAccount::query()->whereNotNull('wallet_id')->count());
         $this->assertSame('Avenida Paulista', Address::query()->sole()->street);
     }
 

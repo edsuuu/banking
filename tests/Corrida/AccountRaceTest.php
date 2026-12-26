@@ -80,7 +80,8 @@ final class AccountRaceTest extends RaceTestCase
         $numbers = array_column($this->race(OpenOnce::class, 20, ['user_id' => $user->id, 'address' => self::ADDRESS]), 'outcome');
 
         $this->assertSame([$this->walletOf($user)->number], array_values(array_unique($numbers)));
-        $this->assertSame(3, LedgerAccount::query()->count());
+        // As três da pessoa e as oito do banco, que nascem com a primeira conta aberta.
+        $this->assertSame([3, 8], [LedgerAccount::query()->whereNotNull('wallet_id')->count(), LedgerAccount::query()->whereNull('wallet_id')->count()]);
         $this->assertDatabaseCount('addresses', 1);
     }
 
