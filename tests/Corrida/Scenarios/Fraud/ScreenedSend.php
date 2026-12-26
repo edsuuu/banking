@@ -17,7 +17,7 @@ use App\Services\Wallet\WalletService;
 use Tests\Corrida\Scenario;
 
 /**
- * Envia com a triagem ligada, sem a regra da noite, para o resultado ser o mesmo a qualquer hora. Destino com chave vai por
+ * Envia com a triagem ligada, sem a regra nem o limite da noite, para o resultado ser o mesmo a qualquer hora. Destino com chave vai por
  * Pix, sem chave vai por transferência.
  */
 final readonly class ScreenedSend implements Scenario
@@ -30,7 +30,7 @@ final readonly class ScreenedSend implements Scenario
      */
     public function run(int $index, array $arguments): array
     {
-        config(['fraud.screening' => true, 'fraud.points.night' => 0]);
+        config(['fraud.screening' => true, 'fraud.points.night' => 0, 'pix.limits.night' => config('pix.limits.day')]);
         $destination = $arguments['destinations'][$index];
         $from = Wallet::query()->findOrFail($arguments['from']);
         $confirmation = RecentConfirmation::from(now()->getTimestamp()) ?? throw new WalletException('Confirmação vencida.');
