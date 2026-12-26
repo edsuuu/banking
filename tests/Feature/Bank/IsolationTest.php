@@ -51,7 +51,7 @@ final class IsolationTest extends TestCase
     // Grupo e assembleia são de todos os participantes e de quem quer entrar.
     private const array SHARED_ROUTES = ['consortium.group', 'consortium.assembly'];
 
-    private const array PRIVATE_ROUTES = ['receipt.show', 'loans.show', 'debts.propose', 'debts.show', 'consortium.quota', 'pix.refund', 'cards.invoice'];
+    private const array PRIVATE_ROUTES = ['receipt.show', 'loans.show', 'debts.propose', 'debts.show', 'consortium.quota', 'pix.refund', 'pix.contest', 'cards.invoice'];
 
     private const array ACTIONS = [
         'compra: confirmar' => [Cards\Index::class, 'capture', 'purchase'],
@@ -203,6 +203,7 @@ final class IsolationTest extends TestCase
             'debts.show' => $this->proposeCash($this->loanOfTheExample($this->marina))->id,
             'consortium.quota' => $this->quotaOfMarina(),
             'pix.refund' => $this->pixReceivedByMarina(),
+            'pix.contest' => $this->pixSentByMarina(),
             'cards.invoice' => $this->cardOf($this->marina)->openInvoice()->id,
             default => $this->fail("Endereço sem cenário: {$route}."),
         };
@@ -223,6 +224,18 @@ final class IsolationTest extends TestCase
 
         return app(PixPaymentService::class)->send(
             $this->walletOf($carla), $key, app(PixDirectoryService::class)->find($key)?->registrationId, 5000, PixOrigin::Key, 'recebido', $this->confirmation(),
+        )->id;
+    }
+
+    /**
+     * Para Bruno, que recebeu: nem ele abre a contestação de quem pagou.
+     */
+    private function pixSentByMarina(): int
+    {
+        $key = PixKey::fromStored(app(PixKeyService::class)->register($this->walletOf($this->bruno), PixKeyType::Email)->key);
+
+        return app(PixPaymentService::class)->send(
+            $this->walletOf($this->marina), $key, app(PixDirectoryService::class)->find($key)?->registrationId, 5000, PixOrigin::Key, 'enviado', $this->confirmation(),
         )->id;
     }
 

@@ -5,10 +5,9 @@
     <textarea
         id="{{ $name }}"
         wire:model="{{ $name }}"
-        rows="3"
         @error($name) aria-invalid="true" @enderror
         @if($hint || $errors->has($name)) aria-describedby="{{ $name }}-note" @endif
-        {{ $attributes->except('class') }}
+        {{ $attributes->except('class')->merge(['rows' => 3]) }}
         class="field-input"
     ></textarea>
     @error($name)

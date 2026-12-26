@@ -11,3 +11,4 @@
     @endforeach
 </dl>
 @if($pixRefundUrl)<a wire:navigate href="{{ $pixRefundUrl }}" class="no-print button button-secondary mt-5">Devolver este Pix</a>@endif
+@if($pixContest)<a wire:navigate href="{{ route('pix.contest', $pix->id) }}" class="no-print button button-secondary mt-5">{{ $pixContest }}</a>@endif

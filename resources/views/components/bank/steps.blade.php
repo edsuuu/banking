@@ -11,7 +11,7 @@
             ])
         >
             <span class="figure">{{ $loop->iteration }}</span>
-            <span>{{ $step }}@if($loop->iteration < $current)<span class="sr-only"> (feito)</span>@endif</span>
+            <span @class(['max-sm:sr-only' => count($steps) > 3 && $loop->iteration !== $current])>{{ $step }}@if($loop->iteration < $current)<span class="sr-only"> (feito)</span>@endif</span>
         </li>
     @endforeach
 </ol>

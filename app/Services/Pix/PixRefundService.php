@@ -58,7 +58,17 @@ final readonly class PixRefundService
 
     public function isOpen(PixPayment $payment): bool
     {
-        return $payment->refundableCents() > 0 && ! $this->isContested($payment) && $this->businessDate->today()->lessThanOrEqualTo($this->deadline($payment));
+        return is_null($this->closedReason($payment));
+    }
+
+    public function closedReason(PixPayment $payment): ?string
+    {
+        return match (true) {
+            $payment->refundableCents() <= 0 => 'Este Pix não pode mais ser devolvido: o valor inteiro já voltou.',
+            $this->businessDate->today()->greaterThan($this->deadline($payment)) => 'Este Pix não pode mais ser devolvido: o prazo passou.',
+            $this->isContested($payment) => 'Este Pix está em análise por contestação. O banco decide a devolução.',
+            default => null,
+        };
     }
 
     /**

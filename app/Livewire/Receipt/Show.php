@@ -6,8 +6,11 @@ namespace App\Livewire\Receipt;
 
 use App\Domain\Money;
 use App\Livewire\Concerns\MovesMoney;
+use App\Models\PixMedCase;
 use App\Models\PixPayment;
 use App\Models\PixRefund;
+use App\Models\Wallet;
+use App\Services\Pix\PixMedService;
 use App\Services\Pix\PixPaymentService;
 use App\Services\Pix\PixRefundService;
 use App\Services\Wallet\Queries\ReceiptService;
@@ -45,7 +48,7 @@ final class Show extends Component
     /**
      * @return array<string, mixed>
      */
-    private function pixDetails(?PixPayment $pix, bool $isReceiver, PixRefundService $refunds): array
+    private function pixDetails(?PixPayment $pix, Wallet $wallet, PixRefundService $refunds, PixMedService $contests): array
     {
         if (is_null($pix)) {
             return [];
@@ -61,11 +64,21 @@ final class Show extends Component
                 'date' => $refund->created_at->format('d/m/Y \à\s H:i'),
                 'amount' => Money::label($refund->amount_cents),
             ])->all(),
-            'pixRefundUrl' => $isReceiver && $refunds->isOpen($pix) ? route('pix.refund', $pix->id) : null,
+            'pixRefundUrl' => $pix->receiver_wallet_id === $wallet->id && $refunds->isOpen($pix) ? route('pix.refund', $pix->id) : null,
+            'pixContest' => $this->contestLabel($pix, $wallet, $contests),
         ];
     }
 
-    public function render(ReceiptService $receiptService, PixPaymentService $pixPayments, PixRefundService $pixRefunds): View
+    private function contestLabel(PixPayment $pix, Wallet $wallet, PixMedService $contests): ?string
+    {
+        return match (true) {
+            $pix->payer_wallet_id === $wallet->id && PixMedCase::query()->where('pix_payment_id', $pix->id)->exists() => 'Ver a contestação',
+            is_null($contests->refusal($wallet, $pix)) => 'Contestar por golpe',
+            default => null,
+        };
+    }
+
+    public function render(ReceiptService $receiptService, PixPaymentService $pixPayments, PixRefundService $pixRefunds, PixMedService $contests): View
     {
         $wallet = $this->account();
         $entry = $receiptService->find($wallet, $this->transactionId) ?? abort(404);
@@ -76,7 +89,7 @@ final class Show extends Component
             : $receiptService->pixParties($pix, abs($entry->amount_cents), $transaction->kind === 'pix_refund');
 
         return view('livewire.receipt.show', [
-            ...$this->pixDetails($pix, $pix?->receiver_wallet_id === $wallet->id, $pixRefunds),
+            ...$this->pixDetails($pix, $wallet, $pixRefunds, $contests),
             'transaction' => $transaction,
             'title' => $transaction->type->label ?? $entry->memo,
             'memo' => $entry->memo,
