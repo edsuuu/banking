@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Corrida\Scenarios\Debts\AcceptAgreement;
 use Tests\Corrida\Scenarios\Debts\BreakAgreement;
 use Tests\Corrida\Scenarios\Debts\PayAgreementInstallment;
+use Tests\Corrida\Scenarios\Debts\ProposeAgreement;
 use Tests\Feature\Debts\WithAgreements;
 
 final class DebtsTest extends RaceTestCase
@@ -57,6 +58,14 @@ final class DebtsTest extends RaceTestCase
 
         $this->assertSame(['outcome' => 'aceitou'], $result);
         $this->assertLedgerCloses();
+    }
+
+    public function test_proposing_waits_for_the_customer_without_holding_the_loan(): void
+    {
+        $result = $this->waitingFor("customer:{$this->loan->wallet_id}", ProposeAgreement::class, ['loan_id' => $this->loan->id]);
+
+        $this->assertSame(['outcome' => 'propôs'], $result);
+        $this->assertSame(1, DebtAgreement::query()->sole()->debts()->count());
     }
 
     public function test_the_debt_is_paid_or_renegotiated_but_never_both(): void
