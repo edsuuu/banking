@@ -103,8 +103,7 @@ final readonly class AssemblyService
      */
     private function lockCustomers(Collection $quotas): void
     {
-        $ids = LedgerAccount::query()->whereIn('wallet_id', $quotas->pluck('wallet_id'))->pluck('id');
-        LedgerAccount::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->pluck('id');
+        $this->ledger->lockAccounts(LedgerAccount::query()->whereIn('wallet_id', $quotas->pluck('wallet_id'))->orderBy('id')->pluck('id'));
     }
 
     private function isLate(ConsortiumQuota $quota): bool
