@@ -22,6 +22,7 @@ enum AccountKind: string
     case ConsortiumFund = 'consortium_fund';
     case ConsortiumReserve = 'consortium_reserve';
     case ConsortiumReceivable = 'consortium_receivable';
+    case CardReceivable = 'card_receivable';
 
     /**
      * O código da conta é a natureza ("settlement") ou a natureza e o id do dono ("customer:12").
@@ -59,6 +60,7 @@ enum AccountKind: string
             self::ConsortiumFund => 'Fundo comum do consórcio',
             self::ConsortiumReserve => 'Fundo de reserva do consórcio',
             self::ConsortiumReceivable => 'Adiantamento ao consórcio',
+            self::CardReceivable => 'Cartão a receber',
         };
     }
 
@@ -70,7 +72,7 @@ enum AccountKind: string
     public function hasOwner(): bool
     {
         return $this->belongsToCustomer()
-            || in_array($this, [self::ConsortiumFund, self::ConsortiumReserve, self::ConsortiumReceivable], true);
+            || in_array($this, [self::ConsortiumFund, self::ConsortiumReserve, self::ConsortiumReceivable, self::CardReceivable], true);
     }
 
     public function allowsNegative(): bool

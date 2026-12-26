@@ -17,7 +17,7 @@ return [
      */
 
     // Dívida: passa com bloqueio só de saída, para a pessoa não atrasar por causa dele.
-    'debt_kinds' => ['loan_installment', 'agreement_down_payment', 'agreement_installment', 'consortium_installment'],
+    'debt_kinds' => ['loan_installment', 'agreement_down_payment', 'agreement_installment', 'consortium_installment', 'card_invoice_payment'],
 
     // Passa com qualquer bloqueio: devolver um Pix, e separar dinheiro dentro da própria conta.
     'always_kinds' => ['pix_refund', 'hold'],
