@@ -76,7 +76,7 @@ test('o saque pede a senha, retém o valor, volta quando cancelado e sai quando 
         const modal = page.getByRole('dialog');
         await modal.getByLabel('Valor do Saque').pressSequentially('100,00');
         await modal.getByRole('button', { name: 'Solicitar Saque' }).click();
-        await expect(modal).toBeHidden();
+        await expect(modal).toHaveCount(0);
         await expect(page.getByTestId('available')).toHaveText('R$ 1.279,50');
 
         await page.getByRole('button', { name: outcome }).click();

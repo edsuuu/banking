@@ -34,7 +34,7 @@ test('cria um webhook', async ({ page }) => {
     await modal.getByRole('checkbox').first().check();
     await modal.getByRole('button', { name: 'Criar Webhook' }).click();
 
-    await expect(modal).toBeHidden();
+    await expect(modal).toHaveCount(0);
     await expect(page.getByText('https://loja.example.com/avisos')).toBeVisible();
 });
 
@@ -48,7 +48,7 @@ test('cria uma categoria pelo modal e ela aparece no produto', async ({ page }) 
     await modal.getByPlaceholder('Ex: Info Produtos').fill('Cursos gravados');
     await modal.getByRole('button', { name: 'Salvar' }).click();
 
-    await expect(modal).toBeHidden();
+    await expect(modal).toHaveCount(0);
     await expect(page.locator('select[wire\\:model="category_id"] option', { hasText: 'Cursos gravados' })).toHaveCount(1);
 });
 

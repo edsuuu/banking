@@ -71,7 +71,7 @@ export class Navegador {
         await modal.getByPlaceholder('000.000.000-00').first().pressSequentially('52998224725');
         await expect(modal.getByPlaceholder('000.000.000-00').first()).toHaveValue('529.982.247-25');
         await modal.getByRole('button', { name: 'Salvar Conta' }).click();
-        await expect(modal).toBeHidden();
+        await expect(modal).toHaveCount(0);
     }
 
     static async openSecurity(page: Page): Promise<void> {

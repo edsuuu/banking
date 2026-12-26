@@ -42,9 +42,8 @@ async function emptyAccount(page: Page): Promise<void> {
     await modal.getByRole('button', { name: 'Sacar tudo' }).click();
     await expect(modal.getByLabel('Valor do Saque')).not.toHaveValue('');
     await modal.getByRole('button', { name: 'Solicitar Saque' }).click();
-    await expect(modal).toBeHidden();
-    await page.goto('/conta');
-    await expect(page.getByTestId('available')).toContainText('R$ 0,00');
+    await expect(modal).toHaveCount(0);
+    await expect(page.getByTestId('available')).toHaveText('R$ 0,00');
 }
 
 for (const person of [
@@ -106,7 +105,7 @@ for (const person of [
             const modal = page.getByRole('dialog');
             await modal.getByLabel('Valor do Saque').pressSequentially('100,00');
             await modal.getByRole('button', { name: 'Solicitar Saque' }).click();
-            await expect(modal).toBeHidden();
+            await expect(modal).toHaveCount(0);
             await expect(page.getByTestId('available')).not.toHaveText(before);
             await photo(page, `04-saque-antes-de-${outcome.toLowerCase()}`);
             await run(page, ['clicar', outcome], ['esperar', status]);
