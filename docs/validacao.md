@@ -115,7 +115,7 @@ As 39 fotos da jornada foram olhadas nesta corrida, em 375, 768 e 1440 px. Os pr
 | 41 | Rotina uma vez por dia, repetida ou interrompida | `RunBankDayTest`, `InterruptionTest`, `AccountRaceTest` | Sim |
 | 42 | Telas em três larguras, contraste, teclado e movimento reduzido | `acessibilidade.spec.ts`, `base.spec.ts` e os `.spec.ts` de cada área; prints olhados nas três larguras | Sim. Leitor de tela não foi testado |
 | 43 | Nada de outro servidor; CEP em 3 segundos | Todo `.spec.ts` reprova com pedido para fora; `OpenAccountScreenTest` | Sim |
-| 44 | Dados inventados e nenhum segredo | `tools/conferir-publicacao.sh` e o teste que planta vazamentos | Sim no que o script confere. O e-mail antigo e a `APP_KEY` já estavam no histórico da `main` |
+| 44 | Dados inventados e nenhum segredo | `tools/conferir-publicacao.sh` e o teste que planta vazamentos | Sim no que o script confere |
 | 45 | Documentos, licença, CI e página com prints e vídeo | `site.spec.ts` e conferência dos arquivos | Sim no repositório. A página não foi publicada |
 
 ## O que este teste achou e corrigiu

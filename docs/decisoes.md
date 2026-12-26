@@ -25,15 +25,15 @@ Ficam no banco, sem uso pelo código novo, à espera do dono:
 
 O passo a passo está em `docs/roteiro-do-dono.md`.
 
-1. Juntar o PR da `work/finish` e ligar o GitHub Pages. O CI já rodou, com MySQL e PostgreSQL (`docs/validacao.md`).
+1. Feito: a v1 está na `main` e a página no ar. O CI roda com SQLite, MySQL e PostgreSQL (`docs/validacao.md`).
 2. Autorizar apagar o que está na tabela acima.
-3. Conferir se incomoda o e-mail pessoal nos commits antigos da `main`. Tirar pede reescrever o histórico (`docs/roteiro-do-dono.md`). A origem de `lang/pt_BR*`, que era esta pendência, foi resolvida na T8: os textos foram reescritos.
+3. Resolvida: a origem de `lang/pt_BR*`, que era esta pendência, foi resolvida na T8: os textos foram reescritos.
 4. Decidir o nome público: a tela diz FinPay, o repositório é `banking`.
-5. Trocar a `APP_KEY` de qualquer ambiente que tenha usado a que estava no `.env.example`.
+5. Gerar uma `APP_KEY` própria em cada ambiente.
 6. Avisar se algum ambiente tem saldo real na carteira antiga: a v1 não importa.
 7. Testar o login e a confirmação pelo Google com credenciais reais.
 8. Conferir uma decisão tomada sem você: trocar senha ou 2FA agora pede confirmação de 15 minutos, como o dinheiro. Com as 3 h de antes, quem pegasse a sessão aberta contornava o critério 17. Abrir Configurações continua com 3 h (`docs/decisoes/T2.md`, T2.12).
-9. Decidir se o cadastro passa a confirmar o e-mail por mensagem. Sem isso, quem se cadastra antes com o e-mail de outra pessoa sabe a senha da conta em que ela cai ao entrar pelo Google.
+9. Decidir se o cadastro passa a confirmar o e-mail por mensagem.
 
 ## Revisão do plano (23/12/2026)
 

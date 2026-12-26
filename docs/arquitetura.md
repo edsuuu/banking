@@ -373,9 +373,8 @@ Medidas: base de 4 px; linha do extrato com 44 px no celular e 36 px no computad
 
 ## 12. Pendências para o dono
 
-- Push, PR, merge, Pages e a primeira execução do CI (é ela que prova o MySQL).
 - Autorizar apagar o que ficou sem uso: tabela `wallet_transactions`; colunas `wallets.available_balance`, `wallets.pending_balance`, `wallet_holds.amount`, `withdrawal_requests.amount`, `withdrawal_requests.transaction_id`.
 - Decidir o nome público (FinPay na tela, `banking` no repositório).
-- Trocar a `APP_KEY` de qualquer ambiente que tenha usado a que estava no `.env.example`.
+- Gerar uma `APP_KEY` própria em cada ambiente.
 - Avisar se algum ambiente tem saldo real na carteira antiga: a v1 não importa (D21).
 - Testar o login e a confirmação pelo Google com credenciais reais: aqui só rodam com o Socialite simulado.

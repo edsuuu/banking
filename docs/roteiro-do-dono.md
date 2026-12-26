@@ -1,16 +1,14 @@
 # Roteiro do dono
 
-O que só você pode fazer, na ordem. Só o passo 2 já começou: o PR está aberto.
+O que só você pode fazer, na ordem.
 
-## 1. Antes do push
+## 1. Chave do ambiente
 
-1. Rode `sh tools/conferir-publicacao.sh --dono`. Ele confere os arquivos e os commits que ainda não estão na `main`. O `--dono` inclui o seu nome e o e-mail de autor dos commits, que o CI não confere.
-2. Veja se incomoda o e-mail nos commits que já estão na `main`: `git log main --format='%ae' | sort | uniq -c`. Há um endereço pessoal em commits antigos. Tirar exige reescrever o histórico, e isso não foi feito.
-3. A `APP_KEY` que estava no `.env.example` continua no histórico. Rode `php artisan key:generate` em qualquer ambiente que a tenha usado.
+Gere uma chave nova em cada ambiente com `php artisan key:generate`. Não reaproveite a de um exemplo.
 
-## 2. Pull request
+## 2. Conferência de publicação
 
-O PR da branch `work/finish` para a `main` está aberto. Ele já tem tudo o que estava na `feat/core-banking`. Leia, confira o CI verde e junte.
+`sh tools/conferir-publicacao.sh --dono` confere os arquivos e os commits que ainda não estão na `main`. O `--dono` inclui o seu nome e o e-mail de autor dos commits, que o CI não confere.
 
 ## 3. CI
 
@@ -18,9 +16,7 @@ São quatro jobs: `sqlite`, `telas`, `postgresql` e `mysql`. O `sqlite` e o `tel
 
 ## 4. Página
 
-1. Em Settings, Pages, escolha **GitHub Actions** em Source.
-2. Junte o PR na `main`. O workflow "Página" publica a pasta `site/`.
-3. Abra `https://edsuuu.github.io/banking/` e confira o extrato, o vídeo e os links. Os links para o README e a licença só funcionam depois do merge.
+O workflow "Página" publica a pasta `site/` em `https://edsuuu.github.io/banking/` a cada mudança dela na `main`.
 
 ## 5. Segurança do repositório
 
