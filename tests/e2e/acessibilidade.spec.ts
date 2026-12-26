@@ -14,8 +14,8 @@ async function audit(page: Page, label: string, ignored: string[] = []): Promise
     for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 812 });
         await page.waitForLoadState('networkidle');
-        // A entrada da página anima a opacidade: medir no meio daria contraste falso.
-        await page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished)));
+        // A entrada da página anima a opacidade: medir no meio daria contraste falso. Animação cancelada também acabou.
+        await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished)));
         // "region" não é regra da WCAG e acusa o nome de quem entrou, no rodapé do menu lateral (docs/decisoes/T7.md).
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).disableRules(['region', ...ignored]).analyze();
 
