@@ -10,6 +10,7 @@ use App\Models\BankAccount;
 use App\Models\ConsortiumGroup;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Models\WithdrawalMethod;
 use App\Services\Bank\BusinessDate;
 use App\Services\Bank\RecentConfirmation;
 use App\Services\Consortium\ConsortiumService;
@@ -44,7 +45,15 @@ trait WithBankWorld
 
             foreach ([1, 2] as $loanNumber) {
                 $loan = app(LoanService::class)->contract($this->walletOf($debtor), AmortizationSystem::Price, 300000, 12, "mundo-{$number}-{$loanNumber}", $confirmation);
-                app(WalletService::class)->transfer($this->walletOf($debtor), $this->walletOf($users[0]), $loan->principal_cents - $loan->iofCents(), "gasto-{$number}-{$loanNumber}", $confirmation);
+                // Gasta por saque, que não tem limite noturno: a corrida roda a qualquer hora.
+                app(WalletService::class)->processWithdrawal(app(WalletService::class)->requestWithdrawal(
+                    $this->walletOf($debtor),
+                    $loan->principal_cents - $loan->iofCents(),
+                    (int) WithdrawalMethod::query()->where('code', 'pix')->value('id'),
+                    BankAccount::query()->where('business_id', $debtor->business_id)->sole(),
+                    "gasto-{$number}-{$loanNumber}",
+                    $confirmation,
+                ));
             }
         }
 
