@@ -37,6 +37,8 @@ jobs:
       - run: composer corrida
       - run: php artisan db:seed --force
       - run: php artisan bank:audit
+      # O endereço que o README manda abrir.
+      - run: php artisan serve > /dev/null 2>&1 & curl --fail --silent --show-error --output /dev/null --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4500/register
       # Lê o QR do Pix: o Chrome do Linux não tem o leitor que o do Mac tem.
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends zbar-tools
       - run: npm run e2e
