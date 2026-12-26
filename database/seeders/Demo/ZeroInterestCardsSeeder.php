@@ -26,8 +26,8 @@ use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * Cartões com dois meses e meio de uso: um em dia, um com fatura vencida e um com crédito. É o último seeder da pasta,
- * pela ordem do nome, e só abre conta nova: o número das contas dos outros não muda. A senha de todos é "password".
+ * Cartões com dois meses e meio de uso: um em dia, um com fatura vencida e um com crédito. Vem depois dos
+ * mais antigos, pela ordem do nome, e só abre conta nova: o número das contas dos outros não muda. A senha de todos é "password".
  */
 final class ZeroInterestCardsSeeder extends Seeder
 {

@@ -5,6 +5,7 @@ export class Passos {
         escolher: (page, label) => Passos.whenReady(page.getByLabel(label, { exact: true }), (option) => option.check({ force: true })),
         clicar: (page, name) => Passos.whenReady(page.getByRole('button', { name, exact: true }).first(), (button) => button.click()),
         link: (page, name) => Passos.whenReady(page.getByRole('main').getByRole('link', { name }).first(), (link) => link.click()),
+        linha: (page, amount) => Passos.whenReady(page.getByRole('row').filter({ hasText: `− ${amount}` }).getByRole('link').first(), (link) => link.click()),
         abrir: (page, text) => Passos.whenReady(page.getByRole('main').locator('summary', { hasText: text }).first(), (summary) => summary.click()),
         tecla: (page, key) => Passos.whenReady(page.locator('body'), () => page.keyboard.press(key)),
         esperar: (page, text) => page.getByText(text).first().waitFor(),

@@ -69,7 +69,7 @@ test('para o cliente, a operação responde 404 e não está no menu', async ({ 
     await enter(page, 'ana@example.com');
     await expect(page.getByRole('link', { name: 'Auditoria' })).toHaveCount(0);
 
-    for (const address of ['/operador', '/operador/contas', '/operador/contas/1', '/operador/auditoria']) {
+    for (const address of ['/operador', '/operador/contas', '/operador/contas/1', '/operador/auditoria', '/operador/analises', '/operador/contestacoes']) {
         expect((await page.goto(address))?.status(), address).toBe(404);
     }
 

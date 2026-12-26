@@ -101,6 +101,23 @@ test('Pix, chaves, cobrança, limites e devolução', async ({ page }) => {
     await follow(page, '/pix', 'a[href*="/pix/devolver/"]');
 });
 
+test('Pix contestado, por quem pagou e por quem recebeu, e o que está em conferência', async ({ page }) => {
+    await enter(page, 'contestou@example.com');
+    await confirm(page, '/pix');
+
+    for (const amount of ['300,00', '900,00']) {
+        await page.goto('/extrato');
+        await page.getByRole('row').filter({ hasText: `− ${amount}` }).getByRole('link').click();
+        await page.waitForURL('**/comprovante/*');
+        await follow(page, new URL(page.url()).pathname, 'a[href*="/pix/contestar/"]');
+    }
+
+    for (const email of ['contestada@example.com', 'emconferencia@example.com']) {
+        await enter(page, email);
+        await audit(page, `conta de ${email}`);
+    }
+});
+
 test('empréstimos, dívidas e acordos', async ({ page }) => {
     await enter(page, 'atraso@example.com');
     await visit(page, '/emprestimos');
@@ -142,7 +159,7 @@ test('consórcio: grupos, cota e ata da assembleia', async ({ page }) => {
     await follow(page, new URL(group!).pathname, 'a[href*="/assembleias/"]');
 });
 
-test('operação: painel, contas, conta e auditoria, e o aviso para quem está bloqueado', async ({ page }) => {
+test('operação: painel, contas, conta, filas e auditoria, e o aviso para quem está bloqueado', async ({ page }) => {
     await Navegador.login(page, 'operadora@example.com');
     await page.waitForURL('**/operador');
 
@@ -155,6 +172,14 @@ test('operação: painel, contas, conta e auditoria, e o aviso para quem está b
     await page.goto('/user/confirm-password');
     await Navegador.confirmIdentity(page);
     await page.waitForURL('**/operador');
+
+    for (const path of ['/operador/analises', '/operador/contestacoes']) {
+        await visit(page, path);
+        await page.getByRole('button', { name: /^Analisar/ }).first().click();
+        await expect(page.getByLabel('Motivo da decisão')).toBeVisible();
+        await audit(page, `${path} com o caso aberto`);
+    }
+
     await follow(page, '/operador/contas?bloqueadas=1', 'a[href*="/operador/contas/"]');
 
     await enter(page, 'bloqueiovalor@example.com');
