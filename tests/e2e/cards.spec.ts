@@ -24,7 +24,8 @@ async function buy(page: Page, merchant: string, amount: string, installments: s
 test('pede o cartão, compra em três vezes, a loja confirma e estorna parte, e o limite acompanha', async ({ page }) => {
     await openCard(page, 'vazia@example.com');
     await page.getByRole('button', { name: 'Pedir cartão' }).click();
-    await expect(page.getByText('está pronto para usar')).toBeFocused();
+    await expect(page.locator('[data-step-title]')).toBeFocused();
+    await expect(page.locator('[data-step-title]')).toContainText('está pronto para usar');
     await expect(page.getByText('Nenhuma compra ainda')).toBeVisible();
 
     await buy(page, 'Mercado da Vila', '30000', '3');
