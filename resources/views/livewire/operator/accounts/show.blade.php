@@ -63,8 +63,8 @@
                         <div class="divide-y divide-rule rounded-field border border-rule-strong">
                             @foreach($types as $option)
                                 <label class="flex cursor-pointer items-start gap-3 px-3 py-3">
-                                    <input type="radio" name="type" wire:model.live="type" value="{{ $option->value }}" class="mt-1 size-5 shrink-0 accent-action">
-                                    <span class="text-sm"><b>{{ $option->label() }}</b><span class="block text-ink-soft">{{ $option->description() }}</span></span>
+                                    <input type="radio" name="type" wire:model.live="type" value="{{ $option->value }}" aria-labelledby="type-{{ $option->value }}" aria-describedby="type-{{ $option->value }}-note" class="mt-1 size-5 shrink-0 accent-action">
+                                    <span class="text-sm"><b id="type-{{ $option->value }}">{{ $option->label() }}</b><span id="type-{{ $option->value }}-note" class="block text-ink-soft">{{ $option->description() }}</span></span>
                                 </label>
                             @endforeach
                         </div>

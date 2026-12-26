@@ -7,7 +7,7 @@ const WIDTHS = [375, 1440];
 
 type Route = { uri: string; middleware: string[] };
 
-// Endereços com conta aberta já conferidos. A última prova compara com as rotas do Laravel: tela nova sem conferência reprova.
+// Endereços com conta aberta ou da operação já conferidos. A última prova compara com as rotas do Laravel: tela nova sem conferência reprova.
 const seen = new Set<string>();
 
 async function audit(page: Page, label: string, ignored: string[] = []): Promise<void> {
@@ -131,10 +131,29 @@ test('consórcio: grupos, cota e ata da assembleia', async ({ page }) => {
     await follow(page, new URL(group!).pathname, 'a[href*="/assembleias/"]');
 });
 
-test('nenhuma tela com conta aberta ficou sem conferência', () => {
+test('operação: painel, contas, conta e auditoria, e o aviso para quem está bloqueado', async ({ page }) => {
+    await Navegador.login(page, 'operadora@example.com');
+    await page.waitForURL('**/operador');
+
+    for (const path of ['/operador', '/operador/contas', '/operador/auditoria']) {
+        await visit(page, path);
+    }
+
+    await page.locator('summary', { hasText: 'Conta bloqueada' }).first().click();
+    await audit(page, 'evento aberto');
+    await page.goto('/user/confirm-password');
+    await Navegador.confirmIdentity(page);
+    await page.waitForURL('**/operador');
+    await follow(page, '/operador/contas?bloqueadas=1', 'a[href*="/operador/contas/"]');
+
+    await enter(page, 'bloqueiovalor@example.com');
+    await audit(page, 'conta com aviso de bloqueio');
+});
+
+test('nenhuma tela com conta aberta ou da operação ficou sem conferência', () => {
     const routes = JSON.parse(execFileSync('php', ['artisan', 'route:list', '--json'], { encoding: 'utf8' })) as Route[];
     const expected = routes
-        .filter((route) => route.middleware.some((middleware) => middleware.endsWith('EnsureAccountIsOpen')))
+        .filter((route) => route.middleware.some((middleware) => /Ensure(AccountIsOpen|Operator)$/.test(middleware)))
         .map((route) => `/${route.uri.replace(/\{\w+\}/g, '{id}')}`);
 
     expect(expected.length).toBeGreaterThan(20);

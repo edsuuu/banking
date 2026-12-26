@@ -27,7 +27,7 @@ enum AuditAction: string
             self::PasswordReset => 'Senha redefinida por e-mail',
             self::TwoFactorEnabled => 'Verificação em duas etapas ligada',
             self::TwoFactorDisabled => 'Verificação em duas etapas desligada',
-            self::AccountViewed => 'Conta aberta pelo operador',
+            self::AccountViewed => 'Conta vista pelo operador',
             self::BlockCreated => 'Conta bloqueada',
             self::BlockReleased => 'Bloqueio encerrado',
         };

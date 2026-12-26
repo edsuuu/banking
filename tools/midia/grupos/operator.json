@@ -1,0 +1,19 @@
+[
+    { "nome": "painel", "como": "operadora@example.com", "passos": [["ir", "/operador"]] },
+    { "nome": "menu", "como": "operadora@example.com", "dobra": true, "larguras": [375, 768], "passos": [["ir", "/operador"], ["clicar", "Mais"]] },
+    { "nome": "contas", "como": "operadora@example.com", "passos": [["ir", "/operador/contas"]] },
+    { "nome": "contas-bloqueadas", "como": "operadora@example.com", "passos": [["ir", "/operador/contas?bloqueadas=1"]] },
+    { "nome": "contas-vazio", "como": "operadora@example.com", "passos": [["ir", "/operador/contas"], ["preencher", "Nome, e-mail, documento ou número da conta", "ninguém com este nome"], ["esperar", "Nenhuma conta encontrada"]] },
+    { "nome": "conta-sem-bloqueio", "como": "operadora@example.com", "confirma": true, "passos": [["ir", "/operador/contas"], ["preencher", "Nome, e-mail, documento ou número da conta", "Bruno Dias"], ["link", "Bruno Dias"], ["esperar", "Nenhum bloqueio"]] },
+    { "nome": "conta-bloqueio-valor", "como": "operadora@example.com", "confirma": true, "passos": [["ir", "/operador/contas?bloqueadas=1"], ["link", "Davi Nunes"], ["esperar", "Falta separar"]] },
+    { "nome": "conta-bloqueio-total", "como": "operadora@example.com", "confirma": true, "passos": [["ir", "/operador/contas?bloqueadas=1"], ["link", "Elisa Rocha"], ["esperar", "Encerrado em"], ["abrir", "Conta bloqueada"]] },
+    { "nome": "bloquear-erro", "como": "operadora@example.com", "confirma": true, "passos": [["ir", "/operador/contas?bloqueadas=1"], ["link", "Célia Bastos"], ["escolher", "Bloqueio de valor"], ["esperar", "Se o saldo for menor"], ["preencher", "Motivo da decisão", "curto"], ["clicar", "Bloquear conta"], ["esperar", "pelo menos 10"]] },
+    { "nome": "bloqueada", "como": "operadora@example.com", "confirma": true, "passos": [["ir", "/operador/contas?bloqueadas=1"], ["link", "Célia Bastos"], ["escolher", "Bloqueio de valor"], ["preencher", "Valor em reais", "300,00"], ["preencher", "Motivo da decisão", "Ofício de exemplo número 30, da vara cível."], ["clicar", "Bloquear conta"], ["esperar", "Conta bloqueada. A pessoa"]] },
+    { "nome": "auditoria", "como": "operadora@example.com", "passos": [["ir", "/operador/auditoria"]] },
+    { "nome": "auditoria-evento", "como": "operadora@example.com", "passos": [["ir", "/operador/auditoria"], ["abrir", "Bloqueio encerrado"]] },
+    { "nome": "auditoria-vazio", "como": "operadora@example.com", "passos": [["ir", "/operador/auditoria?conta=999999-9"], ["esperar", "Nenhum evento com esses filtros"]] },
+    { "nome": "cliente-bloqueio-saida", "como": "bloqueiosaida@example.com", "passos": [["ir", "/conta"]] },
+    { "nome": "cliente-bloqueio-valor", "como": "bloqueiovalor@example.com", "passos": [["ir", "/conta"]] },
+    { "nome": "cliente-bloqueio-total", "como": "bloqueiototal@example.com", "passos": [["ir", "/conta"]] },
+    { "nome": "cliente-transferencia-recusada", "como": "bloqueiosaida@example.com", "confirma": true, "passos": [["ir", "/transferir"], ["preencher", "Conta com dígito", "000001-9"], ["preencher", "Valor em reais", "10,00"], ["clicar", "Continuar"], ["clicar", "Confirmar transferência"], ["esperar", "Há um bloqueio na conta"]] }
+]
