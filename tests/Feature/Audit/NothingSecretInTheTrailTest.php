@@ -13,7 +13,6 @@ use App\Models\AccountBlock;
 use App\Models\AuditEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Arr;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PragmaRX\Google2FA\Google2FA;
@@ -70,9 +69,7 @@ final class NothingSecretInTheTrailTest extends TestCase
         $events = AuditEvent::query()->oldest('id')->get();
         $this->assertEqualsCanonicalizing(array_column(AuditAction::cases(), 'value'), $events->pluck('event')->unique()->all(), 'Ação nova na trilha entra nesta jornada.');
 
-        // Os hashes são hexadecimais e podem ter muitos algarismos seguidos por acaso.
-        $rows = $events->map(fn (AuditEvent $event): array => Arr::except($event->getAttributes(), ['hash', 'previous_hash']))->all();
-        $trail = json_encode($rows, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $trail = json_encode($events->map(fn (AuditEvent $event): array => $event->getAttributes())->all(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $this->assertStringContainsString('[número removido]', $trail);
         $this->assertHasNoSecret($trail, array_filter($secrets));
 
@@ -99,6 +96,8 @@ final class NothingSecretInTheTrailTest extends TestCase
     }
 
     /**
+     * Os hashes e o request_id são hexadecimais: por acaso podem ter muitos algarismos seguidos.
+     *
      * @param  array<int, string>  $secrets
      */
     private function assertHasNoSecret(string $text, array $secrets): void
@@ -107,8 +106,8 @@ final class NothingSecretInTheTrailTest extends TestCase
             $this->assertStringNotContainsString($secret, $text);
         }
 
-        $dated = (string) preg_replace('/"(request_id|run_id|occurred_at|datetime)":"[^"]*"/', '', $text);
-        $this->assertDoesNotMatchRegularExpression(self::LONG_NUMBER, $dated);
+        $written = (string) preg_replace('/"(hash|previous_hash|request_id|run_id|occurred_at|datetime)":"[^"]*"/', '', $text);
+        $this->assertDoesNotMatchRegularExpression(self::LONG_NUMBER, $written);
     }
 
     private function confirmed(User $user): void
