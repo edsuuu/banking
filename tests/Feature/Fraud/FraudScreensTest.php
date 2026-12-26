@@ -37,7 +37,7 @@ final class FraudScreensTest extends FraudTestCase
         $screen = $this->reviewedTransfer('2.500,00')->call('confirm')
             ->assertHasNoErrors()->assertSet('step', 'held')->assertSet('transactionId', null)
             ->assertSee('Em conferência')->assertSee('24/12/2026')->assertSee('O valor está separado na sua conta e não some.')
-            ->assertDontSee('Ver comprovante');
+            ->assertDontSee('Ver comprovante')->assertDontSee('limite de Pix');
 
         $this->assertHasNoRule($screen);
         $screen->call('startOver')->assertSet('step', 'form')->assertSet('answerBy', null);

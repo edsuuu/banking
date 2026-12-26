@@ -40,7 +40,7 @@ final class AppLayout extends Component
         $isOnlyOperator = $operationLinks !== [] && is_null($user->openWallet());
         $bankLinks = $isOnlyOperator ? [] : $this->navigation->bank();
         $shopLinks = $isOnlyOperator ? [] : $this->navigation->shop();
-        $barLinks = $isOnlyOperator ? $operationLinks : $this->navigation->bar();
+        $barLinks = $isOnlyOperator ? $this->navigation->operationBar() : $this->navigation->bar();
 
         return view('layouts.app', [
             'bankLinks' => $bankLinks,

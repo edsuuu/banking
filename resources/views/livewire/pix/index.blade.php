@@ -54,7 +54,7 @@
             </div>
         @elseif($step === 'held')
             <div wire:key="step-held" class="mt-8">
-                <x-bank.held :amount="$reviewedAmount" :to="$receiverName" :answer-by="$answerBy">
+                <x-bank.held spends-pix-limit :amount="$reviewedAmount" :to="$receiverName" :answer-by="$answerBy">
                     <x-bank.button variant="secondary" wire:click="startOver">Fazer outro</x-bank.button>
                 </x-bank.held>
             </div>

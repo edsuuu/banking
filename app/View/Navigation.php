@@ -43,6 +43,9 @@ final class Navigation
         ['operator.audit', 'Auditoria', 'fact_check', ''],
     ];
 
+    /** Quatro e o "Mais": com seis, os nomes se encostam em 375 px. */
+    private const int BAR_SIZE = 4;
+
     private const array BAR = ['account.index', 'statement.index', 'transfer.index', 'pix.index'];
 
     /**
@@ -75,6 +78,14 @@ final class Navigation
     public function bar(): array
     {
         return array_values(array_filter($this->bank(), fn (array $link): bool => in_array($link['route'], self::BAR, true)));
+    }
+
+    /**
+     * @return list<array{route: string, label: string, icon: string, description: string, url: string, isActive: bool}>
+     */
+    public function operationBar(): array
+    {
+        return array_slice($this->operation(), 0, self::BAR_SIZE);
     }
 
     /**

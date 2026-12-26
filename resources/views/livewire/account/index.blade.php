@@ -16,7 +16,8 @@
                     <p class="mb-1 text-ink">Valor bloqueado: <b class="figure whitespace-nowrap">{{ $block['amount'] }}</b>. Já separado: <b class="figure whitespace-nowrap">{{ $block['held'] }}</b>.@if($block['pending']) O que entrar completa os <b class="figure whitespace-nowrap">{{ $block['pending'] }}</b> que faltam, e até lá nada sai da conta.@endif</p>
                 @endif
                 @if($block['contest'])
-                    <p class="mb-1 text-ink">É o Pix de <b class="figure whitespace-nowrap">{{ $block['contest']['amount'] }}</b> que <b class="[overflow-wrap:anywhere]">{{ $block['contest']['payer'] }}</b> enviou em <span class="figure">{{ $block['contest']['paidOn'] }}</span>. O banco responde até <b class="figure whitespace-nowrap">{{ $block['contest']['answerBy'] }}</b>. <a wire:navigate href="{{ $block['contest']['receiptUrl'] }}" class="inline-flex min-h-11 items-center font-semibold text-action underline underline-offset-4">Ver este Pix</a></p>
+                    <p class="mb-1 text-ink">É o Pix de <b class="figure whitespace-nowrap">{{ $block['contest']['amount'] }}</b> que <b class="[overflow-wrap:anywhere]">{{ $block['contest']['payer'] }}</b> enviou em <span class="figure">{{ $block['contest']['paidOn'] }}</span>. O banco responde até <b class="figure whitespace-nowrap">{{ $block['contest']['answerBy'] }}</b>.</p>
+                    <p><a wire:navigate href="{{ $block['contest']['receiptUrl'] }}" class="inline-flex min-h-11 items-center font-semibold text-action underline underline-offset-4">Ver este Pix</a></p>
                 @endif
             @endforeach
             <p class="mt-1 text-ink"><b>O que parou:</b> {{ $blockNotice['stops'] }}</p>
