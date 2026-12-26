@@ -577,8 +577,8 @@ Fase 1
 - [x] Bloqueio total, só saída e de valor, com a tabela da seção 4.1 inteira testada
 - [x] Painel, Contas e Auditoria do operador; aviso na Conta
 - [x] Matriz de ações, isolamento e chave vazia com as telas novas
-- [ ] Corrida de bloqueio e de trilha nos três bancos
-- [ ] Prints das telas novas olhados em 375, 768 e 1440 px
+- [x] Corrida de bloqueio e de trilha nos três bancos
+- [x] Prints das telas novas olhados em 375, 768 e 1440 px
 - [x] Migrations listadas em `docs/decisoes.md`; decisões em `docs/decisoes/V1.md`
 
 Fase 2
