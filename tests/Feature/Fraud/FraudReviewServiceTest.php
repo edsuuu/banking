@@ -79,6 +79,23 @@ final class FraudReviewServiceTest extends FraudTestCase
         ];
     }
 
+    /**
+     * A resposta se perdeu, o operador aprovou e a chave de destino saiu do cadastro. Dizer que o valor voltou convidaria
+     * a pagar de novo.
+     */
+    public function test_the_same_request_after_the_approval_returns_the_pix_even_without_the_key(): void
+    {
+        $key = $this->keyOf($this->bruno);
+
+        $this->assertThrows(fn () => $this->send($key, 250000), OperationHeldException::class);
+        $this->approve(FraudReview::query()->sole());
+        $payment = PixPayment::query()->sole();
+        PixKeyRegistration::query()->delete();
+
+        $this->assertSame($payment->id, $this->send($key, 250000)->id);
+        $this->assertSame([250000, 1], [$this->cents($this->marina), PixPayment::query()->count()]);
+    }
+
     public function test_a_rejected_operation_gives_the_money_back_and_the_request_never_leaves(): void
     {
         $review = $this->heldTransfer();
