@@ -15,12 +15,14 @@ use App\Exceptions\Fraud\OperationDeniedException;
 use App\Exceptions\Fraud\OperationHeldException;
 use App\Livewire\Cards\Index;
 use App\Livewire\Operator\Accounts\Show;
+use App\Livewire\Pix\Contest;
 use App\Livewire\Settings\Security\Password;
 use App\Livewire\Settings\Security\TwoFactor;
 use App\Models\AccountBlock;
 use App\Models\AuditEvent;
 use App\Models\CardPurchase;
 use App\Models\FraudReview;
+use App\Models\PixMedCase;
 use App\Models\PixPayment;
 use App\Models\User;
 use App\Services\Cards\CardDisputeService;
@@ -31,6 +33,7 @@ use App\Services\Pix\PixKeyService;
 use App\Services\Pix\PixMedService;
 use App\Services\Pix\PixPaymentService;
 use App\Services\Wallet\WalletService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -110,6 +113,43 @@ final class NothingSecretInTheTrailTest extends TestCase
 
         foreach (['audit', 'operator', 'banking', 'cards', 'fraud'] as $channel) {
             $this->assertHasNoSecret(json_encode($this->logged($channel), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), array_filter($secrets));
+        }
+    }
+
+    /**
+     * A mensagem do banco de dados traz os valores que ele recusou. O gancho estraga uma coluna, e a recusa é de verdade.
+     */
+    public function test_a_statement_that_fails_leaves_no_value_in_any_log(): void
+    {
+        $this->captureLogs();
+        config(['logging.default' => 'stack']);
+        $marina = $this->holderWithAccount('Marina Costa', 50000);
+        $email = $marina->email;
+        $bruno = $this->holderWithAccount('Bruno Dias');
+        $key = PixKey::fromStored(app(PixKeyService::class)->register($this->walletOf($bruno), PixKeyType::Email)->key);
+        $payment = app(PixPaymentService::class)->send($this->walletOf($marina), $key, app(PixDirectoryService::class)->find($key)?->registrationId, 1000, PixOrigin::Key, 'golpe', $this->justConfirmed());
+        $this->confirmed($marina);
+
+        PixMedCase::creating(fn (PixMedCase $case) => $case->setRawAttributes(['protocol' => null] + $case->getAttributes()));
+        Livewire::test(Contest::class, ['payment' => $payment->id])->set('situation', MedSituation::Scam->value)->call('choose')
+            ->set('description', 'Pediram o CPF 529.982.247-25 e o cartão 4111 1111 1111 1111')->call('review')->call('open')
+            ->assertHasErrors()->assertSee('Não deu para concluir agora');
+
+        User::updating(fn (User $user) => $user->setRawAttributes(['email' => null] + $user->getAttributes()));
+        Livewire::test(Password::class)->set('password', 'segredo-novo-1')->set('password_confirmation', 'segredo-novo-1')->call('updatePassword')->assertHasErrors('password');
+
+        try {
+            $marina->update(['document' => '529.982.247-25']);
+            $this->fail('O banco de dados deveria recusar.');
+        } catch (QueryException $exception) {
+            report($exception);
+        }
+
+        foreach (['banking' => 'insert into', 'auth' => 'update', 'single' => 'update'] as $channel => $statement) {
+            $text = $this->logText($channel);
+            $this->assertStringContainsString('QueryException', $text);
+            $this->assertMatchesRegularExpression("/SQLSTATE\\[\\w+\\].*{$statement} [^\\n]*\\?/s", $text, 'a falha precisa continuar diagnosticável');
+            $this->assertHasNoSecret($text, ['529.982.247-25', '4111 1111 1111 1111', 'Pediram', '$2y$', $email]);
         }
     }
 
