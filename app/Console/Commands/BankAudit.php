@@ -32,7 +32,6 @@ final class BankAudit extends Command
         $check = $trail->check();
         $violations = [...$ledgerViolations, ...$check['violations']];
         $shown = array_slice($violations, 0, self::MAX_SHOWN);
-        Cache::forever(self::LAST_RESULT, ['at' => now()->toDateTimeString(), 'total' => count($violations), 'violations' => $shown]);
 
         if (empty($ledgerViolations)) {
             $this->info(LedgerTransaction::query()->count().' lançamentos conferidos. O livro-caixa fecha.');
@@ -42,6 +41,9 @@ final class BankAudit extends Command
             $this->info("{$check['count']} eventos de auditoria conferidos. A trilha fecha.");
             $this->line("Último hash da trilha: {$check['last_hash']}");
         }
+
+        // Cache fora do ar vai para o log e não muda a resposta: quem vigia o banco lê o código de saída.
+        rescue(fn () => Cache::forever(self::LAST_RESULT, ['at' => now()->toDateTimeString(), 'total' => count($violations), 'violations' => $shown]));
 
         if (empty($violations)) {
             return self::SUCCESS;

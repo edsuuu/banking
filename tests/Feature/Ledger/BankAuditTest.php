@@ -11,7 +11,9 @@ use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
 use App\Services\Ledger\LedgerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Tests\Concerns\WithLedgerAccounts;
 use Tests\TestCase;
 
@@ -128,6 +130,13 @@ final class BankAuditTest extends TestCase
         $this->artisan('bank:audit')
             ->expectsOutputToContain($message)
             ->assertExitCode(1);
+    }
+
+    public function test_without_the_cache_the_answer_is_still_the_one_of_the_books(): void
+    {
+        Cache::shouldReceive('forever')->andThrow(new RuntimeException('cache fora do ar'));
+
+        $this->artisan('bank:audit')->expectsOutputToContain('O livro-caixa fecha.')->assertExitCode(0);
     }
 
     private function setBalance(LedgerAccount $account, int $cents): void
