@@ -19,6 +19,7 @@ use App\Livewire\Operator\Accounts\Show;
 use App\Livewire\Pix\Contest;
 use App\Livewire\Settings\Security\Password;
 use App\Livewire\Settings\Security\TwoFactor;
+use App\Logging\HideDatabaseValues;
 use App\Models\AccountBlock;
 use App\Models\AuditEvent;
 use App\Models\Card;
@@ -39,6 +40,7 @@ use App\Services\Pix\PixPaymentService;
 use App\Services\Wallet\WalletService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PragmaRX\Google2FA\Google2FA;
@@ -155,6 +157,17 @@ final class NothingSecretInTheTrailTest extends TestCase
             $this->assertStringContainsString('QueryException', $text);
             $this->assertMatchesRegularExpression("/SQLSTATE\\[\\w+\\].*{$statement} [^\\n]*\\?/s", $text, 'a falha precisa continuar diagnosticável');
             $this->assertHasNoSecret($text, ['529.982.247-25', '4111 1111 1111 1111', 'Pediram', '$2y$', $email]);
+        }
+    }
+
+    /**
+     * O Laravel junta os canais dele aos do projeto depois que este arquivo roda: um que falte ali nasce sem o filtro.
+     * O de emergência fica fora porque o Laravel o monta sem olhar o tap.
+     */
+    public function test_every_channel_hides_the_values_of_a_statement(): void
+    {
+        foreach (Arr::except(config('logging.channels'), 'emergency') as $name => $channel) {
+            $this->assertContains(HideDatabaseValues::class, $channel['tap'] ?? [], "O canal {$name} não passa pelo filtro.");
         }
     }
 

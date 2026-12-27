@@ -13,8 +13,8 @@ use Throwable;
 
 /**
  * A falha de um comando do banco de dados vem com os valores dele: relato, documento, chave Pix, hash da senha. O log
- * fica com a classe, o SQLSTATE, o comando com interrogações e o caminho até a falha. Vale para todo canal, em
- * config/logging.php.
+ * fica com a classe, o SQLSTATE, o comando com interrogações e o caminho até a falha. Vale para os canais declarados em
+ * config/logging.php, menos o emergency.
  */
 final class HideDatabaseValues
 {
