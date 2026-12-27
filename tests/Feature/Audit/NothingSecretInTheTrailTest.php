@@ -6,6 +6,7 @@ namespace Tests\Feature\Audit;
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Audit\AuditAction;
+use App\Domain\Cards\DisputeReason;
 use App\Domain\Pix\MedSituation;
 use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixKeyType;
@@ -18,9 +19,12 @@ use App\Livewire\Settings\Security\Password;
 use App\Livewire\Settings\Security\TwoFactor;
 use App\Models\AccountBlock;
 use App\Models\AuditEvent;
+use App\Models\CardPurchase;
 use App\Models\FraudReview;
 use App\Models\PixPayment;
 use App\Models\User;
+use App\Services\Cards\CardDisputeService;
+use App\Services\Cards\CardPurchaseService;
 use App\Services\Fraud\FraudReviewService;
 use App\Services\Pix\PixDirectoryService;
 use App\Services\Pix\PixKeyService;
@@ -88,6 +92,7 @@ final class NothingSecretInTheTrailTest extends TestCase
             ->set('merchant', 'Loja 4111 1111 1111 1111')->set('amount', '10,00')->call('authorizePurchase')->assertHasErrors('merchant')
             ->set('merchant', 'Mercado')->call('authorizePurchase')->assertHasNoErrors()
             ->call('block')->call('unblock')->assertHasNoErrors();
+        $this->disputedPurchase($marina);
 
         $secrets = [...$secrets, '529.982.247-25', $this->riskAndContestation($marina)];
 
@@ -101,6 +106,16 @@ final class NothingSecretInTheTrailTest extends TestCase
         foreach (['audit', 'operator', 'banking', 'cards', 'fraud'] as $channel) {
             $this->assertHasNoSecret(json_encode($this->logged($channel), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), array_filter($secrets));
         }
+    }
+
+    private function disputedPurchase(User $marina): void
+    {
+        $purchase = app(CardPurchaseService::class)->capture(CardPurchase::query()->sole());
+        $disputes = app(CardDisputeService::class);
+        $disputes->accept(
+            $disputes->open($purchase, DisputeReason::NotRecognized, 1000, 'O cartão 4111 1111 1111 1111 do CPF 529.982.247-25 estava comigo', $marina),
+            'Conferido com o documento 52998224725', $this->operator('Otávio Operador'), $this->justConfirmed(),
+        );
     }
 
     /**

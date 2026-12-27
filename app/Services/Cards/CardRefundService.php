@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Cards;
 
+use App\Domain\Cards\DisputeStatus;
 use App\Domain\Cards\InvoiceItemKind;
 use App\Domain\Cards\PurchaseStatus;
 use App\Domain\Ledger\Posting;
@@ -11,6 +12,7 @@ use App\Domain\Money;
 use App\Exceptions\Cards\CardException;
 use App\Exceptions\Wallet\WalletException;
 use App\Models\Card;
+use App\Models\CardDispute;
 use App\Models\CardInvoiceItem;
 use App\Models\CardPurchase;
 use App\Models\CardRefund;
@@ -51,7 +53,6 @@ final readonly class CardRefundService
             $this->countAsReturned($purchase, $cents);
             Card::query()->whereKey($card->id)->decrement('used_cents', $cents);
             $this->writeItems($card, $purchase, $cents, $transaction);
-
             $refund = CardRefund::query()->create(['card_purchase_id' => $purchase->id, 'amount_cents' => $cents, 'ledger_transaction_id' => $transaction->id]);
             DB::afterCommit(fn () => Log::channel('cards')->info('[INFO] compra no cartão estornada', ['card_refund_id' => $refund->id, 'card_purchase_id' => $purchase->id, 'card_id' => $card->id, 'amount_cents' => $cents]));
 
@@ -73,14 +74,16 @@ final readonly class CardRefundService
             return;
         }
 
-        throw new CardException($purchase->refundableCents() === 0
-            ? 'Estorno não feito. Esta compra já foi estornada inteira.'
-            : 'Estorno não feito. O valor passa do que falta estornar. Resta '.Money::label($purchase->refundableCents()).'.');
+        throw new CardException('Estorno não feito. '.match (true) {
+            $purchase->refundableCents() > 0 => 'O valor passa do que falta estornar. Resta '.Money::label($purchase->refundableCents()).'.',
+            CardDispute::query()->where('card_purchase_id', $purchase->id)->where('status', '!=', DisputeStatus::Lost)->exists() => 'O que restava desta compra está em contestação ou já voltou por ela.',
+            default => 'Esta compra já foi estornada inteira.',
+        });
     }
 
     /**
      * Parcela que ainda não foi cobrada perde o valor na própria fatura. A de fatura já fechada não muda: vira um
-     * crédito só, na fatura aberta. $purchase é de antes do estorno, e por isso returned_cents é o que os outros tiraram.
+     * crédito só, na fatura aberta. Só os estornos anteriores contam: a contestação não mexe nas parcelas.
      */
     private function writeItems(Card $card, CardPurchase $purchase, int $cents, LedgerTransaction $transaction): void
     {
@@ -90,9 +93,10 @@ final readonly class CardRefundService
             ->get()
             ->keyBy('installment_number');
         $common = ['card_purchase_id' => $purchase->id, 'ledger_transaction_id' => $transaction->id, 'posted_on' => $this->businessDate->today()];
+        $refundedCents = (int) CardRefund::query()->where('card_purchase_id', $purchase->id)->sum('amount_cents');
         $credit = 0;
 
-        foreach ($purchase->plan()->refund($purchase->returned_cents, $cents) as $number => $part) {
+        foreach ($purchase->plan()->refund($refundedCents, $cents) as $number => $part) {
             $invoice = $installments[$number]->invoice;
 
             if (! $invoice->status->takesItems()) {

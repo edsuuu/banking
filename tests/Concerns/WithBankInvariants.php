@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Concerns;
 
 use App\Domain\Blocks\BlockStatus;
+use App\Domain\Cards\DisputeStatus;
 use App\Domain\Cards\InvoiceItemKind;
 use App\Domain\Cards\InvoiceStatus;
 use App\Domain\Cards\PurchaseStatus;
@@ -38,10 +39,15 @@ trait WithBankInvariants
         $this->assertOneRecordPerTransaction('card_invoice_payment', DB::table('card_invoices'), 'paid_transaction_id');
         $this->assertOneRecordPerTransaction('card_credit_cashout', DB::table('card_invoice_items')->where('kind', InvoiceItemKind::CreditReceived->value), 'ledger_transaction_id');
 
+        $this->assertOneRecordPerTransaction('card_dispute_provisional', DB::table('card_disputes'), 'provisional_transaction_id');
+        $this->assertOneRecordPerTransaction('card_dispute_won', DB::table('card_disputes')->whereIn('status', [DisputeStatus::Won->value, DisputeStatus::WonByTimeout->value]), 'result_transaction_id');
+        $this->assertOneRecordPerTransaction('card_dispute_lost', DB::table('card_disputes')->where('status', DisputeStatus::Lost->value), 'result_transaction_id');
+
         $this->assertHeldMatchesWhatIsWaiting();
         $this->assertRefundsMatch();
         $this->assertReceivablesMatch();
         $this->assertCardsMatch();
+        $this->assertDisputesMatch();
         $this->assertReviewsMatch();
         $this->assertContestsMatch();
 
@@ -100,21 +106,36 @@ trait WithBankInvariants
             $items = DB::table('card_invoice_items')->join('card_invoices', 'card_invoices.id', '=', 'card_invoice_items.card_invoice_id')->where('card_id', $card->id);
 
             $this->assertSame($authorized - $balance, (int) $card->used_cents, "cartão {$card->id}: o limite em uso não é o autorizado mais o que se deve");
-            $this->assertLessThanOrEqual((int) $card->limit_cents, (int) $card->used_cents, "cartão {$card->id}: o uso passou do limite");
+            // Só a contestação perdida cobra de novo sem olhar o limite, e nunca mais do que ela mesma vale.
+            $lost = (int) DB::table('card_disputes')->join('card_purchases', 'card_purchases.id', '=', 'card_disputes.card_purchase_id')->where('card_id', $card->id)->where('card_disputes.status', DisputeStatus::Lost->value)->sum('card_disputes.amount_cents');
+            $this->assertLessThanOrEqual($card->limit_cents + $lost, (int) $card->used_cents, "cartão {$card->id}: o uso passou do limite");
             $this->assertSame(-$balance, (int) (clone $items)->sum('amount_cents'), "cartão {$card->id}: a soma das faturas não é o que se deve");
             $this->assertSame(1, DB::table('card_invoices')->where('card_id', $card->id)->where('status', InvoiceStatus::Open->value)->count(), "cartão {$card->id}: tem de haver uma fatura aberta, e uma só");
             $this->assertSame(0, (int) (clone $items)->where('card_invoices.status', InvoiceStatus::Paid->value)->sum('amount_cents'), "cartão {$card->id}: fatura paga não soma zero");
 
             foreach ((clone $purchases)->get() as $purchase) {
-                $refunded = (int) DB::table('card_refunds')->where('card_purchase_id', $purchase->id)->sum('amount_cents');
+                $returned = (int) DB::table('card_refunds')->where('card_purchase_id', $purchase->id)->sum('amount_cents')
+                    + (int) DB::table('card_disputes')->where('card_purchase_id', $purchase->id)->where('status', '!=', DisputeStatus::Lost->value)->sum('amount_cents');
                 $billed = (int) DB::table('card_invoice_items')->where('card_purchase_id', $purchase->id)->sum('amount_cents');
                 $isCaptured = $purchase->status === PurchaseStatus::Captured->value;
 
-                $this->assertSame($refunded, (int) $purchase->returned_cents, "compra {$purchase->id}: a soma dos estornos não é a guardada");
-                $this->assertLessThanOrEqual((int) $purchase->amount_cents, $refunded, "compra {$purchase->id}: estornou mais do que custou");
-                $this->assertSame($isCaptured ? $purchase->amount_cents - $refunded : 0, $billed, "compra {$purchase->id}: as linhas não somam o que ela custa");
+                $this->assertSame($returned, (int) $purchase->returned_cents, "compra {$purchase->id}: estornos e contestações não somam o guardado");
+                $this->assertLessThanOrEqual((int) $purchase->amount_cents, $returned, "compra {$purchase->id}: voltou mais do que custou");
+                $this->assertSame($isCaptured ? $purchase->amount_cents - $returned : 0, $billed, "compra {$purchase->id}: as linhas não somam o que ela custa");
             }
         }
+    }
+
+    /**
+     * A conta provisória guarda só o que ainda espera decisão, e o banco só paga o que venceu sem resposta.
+     */
+    private function assertDisputesMatch(): void
+    {
+        $sum = fn (DisputeStatus $status): int => (int) DB::table('card_disputes')->where('status', $status->value)->sum('amount_cents');
+
+        $this->assertSame($sum(DisputeStatus::Open), -$this->balanceOfAccount('disputes_provisional'), 'o crédito provisório não é o que está em contestação');
+        $this->assertSame($sum(DisputeStatus::WonByTimeout), -$this->balanceOfAccount('dispute_losses'), 'o custo do banco não é o que venceu sem resposta');
+        $this->assertSame(0, DB::table('card_disputes')->where('status', DisputeStatus::Open->value)->whereNotNull('result_transaction_id')->count(), 'contestação aberta com resultado');
     }
 
     /**

@@ -12,4 +12,6 @@ enum InvoiceItemKind: string
     case Payment = 'payment';
     case CreditReceived = 'credit_received';
     case CreditCarried = 'credit_carried';
+    case DisputeCredit = 'dispute_credit';
+    case DisputeUndone = 'dispute_undone';
 }

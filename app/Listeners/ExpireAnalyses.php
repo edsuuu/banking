@@ -4,24 +4,32 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Domain\Cards\DisputeStatus;
 use App\Domain\Fraud\ReviewStatus;
 use App\Domain\Pix\MedStatus;
 use App\Events\BusinessDayOpening;
 use App\Exceptions\Wallet\WalletException;
+use App\Models\CardDispute;
 use App\Models\FraudReview;
 use App\Models\PixMedCase;
 use App\Services\Bank\BusinessDate;
+use App\Services\Cards\CardDisputeService;
 use App\Services\Fraud\FraudReviewService;
 use App\Services\Pix\PixMedService;
 use Closure;
 use Illuminate\Support\Facades\Log;
 
 /**
- * O que o banco não respondeu no prazo devolve o dinheiro, antes dos débitos automáticos do dia. O dia do prazo ainda vale.
+ * O que o banco não respondeu no prazo se resolve a favor de quem espera, antes dos débitos automáticos do dia. O dia do prazo ainda vale.
  */
 final readonly class ExpireAnalyses
 {
-    public function __construct(private FraudReviewService $reviews, private PixMedService $contests, private BusinessDate $businessDate) {}
+    public function __construct(
+        private FraudReviewService $reviews,
+        private PixMedService $contests,
+        private CardDisputeService $disputes,
+        private BusinessDate $businessDate,
+    ) {}
 
     public function handle(BusinessDayOpening $event): void
     {
@@ -33,6 +41,10 @@ final readonly class ExpireAnalyses
 
         foreach (PixMedCase::query()->where('status', MedStatus::Analysing)->where('analysis_due_on', '<', $today)->lazyById() as $case) {
             $this->attempt(fn () => $this->contests->expire($case), ['pix_med_case_id' => $case->id]);
+        }
+
+        foreach (CardDispute::query()->where('status', DisputeStatus::Open)->where('due_on', '<', $today)->lazyById() as $dispute) {
+            $this->attempt(fn () => $this->disputes->expire($dispute), ['card_dispute_id' => $dispute->id]);
         }
     }
 

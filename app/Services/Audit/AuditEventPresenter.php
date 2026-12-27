@@ -8,6 +8,7 @@ use App\Domain\Access\UserRole;
 use App\Domain\Blocks\BlockStatus;
 use App\Domain\Blocks\BlockType;
 use App\Domain\Cards\CardStatus;
+use App\Domain\Cards\DisputeStatus;
 use App\Domain\Fraud\FraudOperation;
 use App\Domain\Fraud\FraudRule;
 use App\Domain\Fraud\ReviewStatus;
@@ -36,6 +37,7 @@ final class AuditEventPresenter
         'score' => 'Pontos',
         'rules' => 'Regras',
         'pix_payment_id' => 'Pix',
+        'card_purchase_id' => 'Compra',
         'requested_cents' => 'Valor contestado',
         'refunded_cents' => 'Devolvido',
     ];
@@ -101,6 +103,7 @@ final class AuditEventPresenter
             ?? CardStatus::tryFrom($value)?->label()
             ?? ReviewStatus::tryFrom($value)?->label()
             ?? MedStatus::tryFrom($value)?->label()
+            ?? DisputeStatus::tryFrom($value)?->label()
             ?? $value;
     }
 }

@@ -33,6 +33,8 @@ final class AccountKindTest extends TestCase
             'reserva' => ['consortium_reserve:3', AccountKind::ConsortiumReserve, false],
             'adiantamento' => ['consortium_receivable:3', AccountKind::ConsortiumReceivable, true],
             'cartão' => ['card_receivable:3', AccountKind::CardReceivable, true],
+            'crédito provisório' => ['disputes_provisional', AccountKind::DisputesProvisional, true],
+            'custo do banco' => ['dispute_losses', AccountKind::DisputeLosses, true],
         ];
     }
 
