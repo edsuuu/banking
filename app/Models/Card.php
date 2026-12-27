@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Domain\Cards\CardStatus;
+use App\Domain\Cards\DisputeStatus;
 use App\Domain\Cards\InvoiceStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -67,6 +68,14 @@ final class Card extends Model
     public function balanceCents(): int
     {
         return (int) LedgerAccount::query()->where('code', $this->ledgerCode())->value('balance_cents');
+    }
+
+    /**
+     * O que ainda espera decisão. Está no saldo como crédito provisório e continua tomando limite.
+     */
+    public function contestedCents(): int
+    {
+        return (int) CardDispute::query()->where('status', DisputeStatus::Open)->whereRelation('purchase', 'card_id', $this->id)->sum('amount_cents');
     }
 
     public function openInvoice(): CardInvoice

@@ -6,8 +6,10 @@ namespace Tests\Feature\Cards;
 
 use App\Domain\Audit\AuditAction;
 use App\Domain\Blocks\BlockType;
+use App\Domain\Cards\DeclineReason;
 use App\Domain\Cards\DisputeReason;
 use App\Domain\Cards\DisputeStatus;
+use App\Domain\Cards\PurchaseStatus;
 use App\Exceptions\Wallet\WalletException;
 use App\Models\AuditEvent;
 use App\Models\Card;
@@ -64,7 +66,7 @@ final class CardDisputeServiceTest extends TestCase
         $this->assertMatchesRegularExpression('/^CTC-\d{6}-[A-Z]{6}$/', $dispute->protocol);
         $this->assertSame([DisputeStatus::Open, 25000, 'A cadeira nunca chegou', '2027-02-10'], [$dispute->status, $dispute->amount_cents, $dispute->description, $dispute->due_on->toDateString()]);
         $this->assertSame([$this->card->ledgerCode() => 25000, 'disputes_provisional' => -25000], $this->legsOf($dispute->provisional));
-        $this->assertSame([25000, -25000, 25000], [$this->receivable($this->card), $this->used($this->card), $purchase->refresh()->returned_cents]);
+        $this->assertSame([25000, 0, 25000], [$this->receivable($this->card), $this->used($this->card), $purchase->refresh()->returned_cents]);
         $this->assertSame([1 => [25000, -25000], 2 => [-25000]], $this->invoiceLines($this->card));
 
         $event = AuditEvent::query()->where('event', AuditAction::DisputeOpened)->sole();
@@ -110,19 +112,97 @@ final class CardDisputeServiceTest extends TestCase
         ];
     }
 
-    public function test_lost_with_the_invoice_paid_charges_the_open_one_and_reverses_the_credit(): void
+    /**
+     * Um cartão de R$ 5.000,00 somava R$ 25.000,00 em compras confirmadas e contestadas em série, sem pagar nada.
+     */
+    public function test_buying_and_contesting_over_and_over_never_passes_the_limit(): void
+    {
+        for ($turn = 0; $turn < 10; $turn++) {
+            $purchase = $this->authorizePurchase($this->card, 100000);
+
+            if ($purchase->status === PurchaseStatus::Authorized) {
+                $this->dispute(app(CardPurchaseService::class)->capture($purchase));
+            }
+        }
+
+        $this->assertSame(500000, (int) CardPurchase::query()->where('status', PurchaseStatus::Captured)->sum('amount_cents'));
+        $this->assertSame([500000, 0], [$this->used($this->card), $this->invoice($this->card, 1)->totalCents()]);
+    }
+
+    /**
+     * Só R$ 200,00 da compra de R$ 300,00 são contestados: o resto continua devido em qualquer desfecho.
+     */
+    #[DataProvider('limits')]
+    public function test_the_limit_comes_back_once_and_only_when_the_client_wins(DisputeStatus $status, int $used): void
+    {
+        $dispute = $this->dispute($this->buy($this->card, 30000), 20000);
+        $this->assertSame(30000, $this->used($this->card));
+
+        match ($status) {
+            DisputeStatus::Won => $this->accept($dispute),
+            DisputeStatus::Lost => $this->reject($dispute),
+            default => $this->advance(31),
+        };
+
+        $this->assertSame([$status, $used], [$dispute->refresh()->status, $this->used($this->card)]);
+    }
+
+    /**
+     * @return array<string, array{DisputeStatus, int}>
+     */
+    public static function limits(): array
+    {
+        return [
+            'ganha' => [DisputeStatus::Won, 10000],
+            'perde' => [DisputeStatus::Lost, 30000],
+            'prazo vencido' => [DisputeStatus::WonByTimeout, 10000],
+        ];
+    }
+
+    public function test_the_provisional_credit_only_goes_to_the_account_after_the_client_wins(): void
+    {
+        $refunded = $this->buy($this->card, 10000);
+        $dispute = $this->dispute($this->paidPurchase());
+        $this->assertRefused('em contestação', fn () => $this->receiveCredit('antes'));
+
+        $this->refundPurchase($refunded, 10000);
+        $this->assertSame(10000, $this->receiveCredit('estorno'));
+        $this->assertRefused('em contestação', fn () => $this->receiveCredit('de novo'));
+
+        $this->accept($dispute);
+        $this->assertSame(25000, $this->receiveCredit('ganho'));
+        $this->assertSame([500000, 0], [$this->cents($this->marina), $this->used($this->card)]);
+    }
+
+    /**
+     * Sem o crédito provisório, o estorno só abateria a dívida da compra contestada.
+     */
+    public function test_a_refund_waits_while_the_contested_purchase_was_not_paid(): void
+    {
+        $paid = $this->paidPurchase();
+        $dispute = $this->dispute($this->buy($this->card, 40000));
+        $this->refundPurchase($paid, 25000);
+        $this->assertRefused('em contestação', fn () => $this->receiveCredit('antes'));
+
+        $this->accept($dispute);
+        $this->assertSame(25000, $this->receiveCredit('ganho'));
+    }
+
+    /**
+     * O crédito provisório paga a compra nova na fatura, mas o limite dela continua tomado.
+     */
+    public function test_losing_with_the_invoice_paid_charges_the_open_one_and_stays_within_the_limit(): void
     {
         $purchase = $this->paidPurchase();
         $dispute = $this->dispute($purchase);
-        app(CardInvoiceService::class)->receiveCredit($this->card, 'recebe');
-        $this->authorizePurchase($this->card, 500000);
+        $this->assertSame(DeclineReason::Limit, $this->authorizePurchase($this->card, 500001)->decline_reason);
+        $this->buy($this->card, 500000);
 
         $this->reject($dispute);
 
         $this->assertSame($dispute->provisional_transaction_id, $dispute->refresh()->result?->reverses_id);
-        $this->assertSame([25000, -25000], $this->invoiceLines($this->card)[1]);
-        $this->assertSame([-25000, 25000, 25000], $this->invoiceLines($this->card)[2]);
-        $this->assertSame([0, 525000], [$purchase->refresh()->returned_cents, $this->used($this->card)]);
+        $this->assertSame([1 => [25000, -25000], 2 => [-25000, 500000, 25000]], $this->invoiceLines($this->card));
+        $this->assertSame([0, 500000], [$purchase->refresh()->returned_cents, $this->used($this->card)]);
     }
 
     public function test_the_deadline_day_still_counts_and_the_next_one_pays_the_client(): void
@@ -249,6 +329,11 @@ final class CardDisputeServiceTest extends TestCase
     private function dispute(CardPurchase $purchase, ?int $cents = null, string $description = ''): CardDispute
     {
         return app(CardDisputeService::class)->open($purchase, DisputeReason::NotReceived, $cents ?? $purchase->refresh()->refundableCents(), $description, $this->marina);
+    }
+
+    private function receiveCredit(string $key): int
+    {
+        return (int) app(CardInvoiceService::class)->receiveCredit($this->card, $key)->entries()->max('amount_cents');
     }
 
     private function accept(CardDispute $dispute, ?User $operator = null): void

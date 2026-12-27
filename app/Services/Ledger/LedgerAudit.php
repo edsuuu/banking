@@ -11,7 +11,7 @@ use stdClass;
 final class LedgerAudit
 {
     /**
-     * Confere as cinco invariantes do livro-caixa. Cada uma é uma consulta só, então vale mesmo
+     * Confere as cinco invariantes do livro-caixa e o limite dos cartões. Cada uma é uma consulta só, então vale mesmo
      * com lançamentos entrando enquanto a conferência roda.
      *
      * @return list<string> uma frase por violação; vazio quando tudo fecha
@@ -24,6 +24,7 @@ final class LedgerAudit
             ...$this->storedBalancesThatDoNotMatch(),
             ...$this->runningBalancesThatDoNotMatch(),
             ...$this->negativeCustomers(),
+            ...$this->cardsWithAnotherLimitInUse(),
         ];
     }
 
@@ -100,6 +101,27 @@ final class LedgerAudit
             WHERE balance_cents < 0 AND (allow_negative = 0 OR wallet_id IS NOT NULL)
             ORDER BY id
             SQL, fn (stdClass $row): string => "conta {$row->code} está negativa: {$this->money($row->balance_cents)}");
+    }
+
+    /**
+     * Em uso é o autorizado, mais o que se deve nas faturas, mais o que ainda está em contestação.
+     *
+     * @return list<string>
+     */
+    private function cardsWithAnotherLimitInUse(): array
+    {
+        return $this->describe(<<<'SQL'
+            SELECT id, used_cents, expected_cents
+            FROM (
+                SELECT c.id, c.used_cents,
+                    (SELECT COALESCE(SUM(p.amount_cents), 0) FROM card_purchases p WHERE p.card_id = c.id AND p.status = 'authorized')
+                    + (SELECT COALESCE(SUM(i.amount_cents), 0) FROM card_invoice_items i JOIN card_invoices f ON f.id = i.card_invoice_id WHERE f.card_id = c.id)
+                    + (SELECT COALESCE(SUM(d.amount_cents), 0) FROM card_disputes d JOIN card_purchases p ON p.id = d.card_purchase_id WHERE p.card_id = c.id AND d.status = 'open') AS expected_cents
+                FROM cards c
+            ) limits
+            WHERE used_cents <> expected_cents
+            ORDER BY id
+            SQL, fn (stdClass $row): string => "cartão {$row->id} guarda {$this->money($row->used_cents)} em uso e o certo é {$this->money($row->expected_cents)}");
     }
 
     /**

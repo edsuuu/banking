@@ -31,7 +31,8 @@ use JsonException;
 
 /**
  * Compra contestada. O crédito provisório é um só, na fatura aberta: as parcelas da compra não mudam. A mesma coluna
- * returned_cents serve ao estorno da loja, e por isso os dois juntos nunca passam do valor da compra.
+ * returned_cents serve ao estorno da loja, e por isso os dois juntos nunca passam do valor da compra. O limite só volta
+ * quando a pessoa ganha: até lá, used_cents continua contando o valor contestado.
  */
 final readonly class CardDisputeService
 {
@@ -183,6 +184,8 @@ final readonly class CardDisputeService
             if ($status === DisputeStatus::Lost) {
                 $this->moveReturned($dispute->purchase, -$dispute->amount_cents);
                 $this->writeItem($card, $dispute->purchase, InvoiceItemKind::DisputeUndone, $dispute->amount_cents, "Crédito provisório desfeito, {$dispute->purchase->merchant_name}", $transaction);
+            } else {
+                Card::query()->whereKey($card->id)->decrement('used_cents', $dispute->amount_cents);
             }
 
             $dispute->refresh();
@@ -192,8 +195,6 @@ final readonly class CardDisputeService
     }
 
     /**
-     * O que volta da compra devolve limite, e o que é desfeito toma de novo, mesmo passando do limite: a dívida existe.
-     *
      * @throws CardException
      */
     private function moveReturned(CardPurchase $purchase, int $cents): void
@@ -206,8 +207,6 @@ final readonly class CardDisputeService
         if ($updated !== 1) {
             throw new CardException('Esta compra mudou enquanto você decidia. Atualize a página.');
         }
-
-        Card::query()->whereKey($purchase->card_id)->decrement('used_cents', $cents);
     }
 
     private function writeItem(Card $card, CardPurchase $purchase, InvoiceItemKind $kind, int $cents, string $description, LedgerTransaction $transaction): void

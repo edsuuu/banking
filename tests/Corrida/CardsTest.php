@@ -122,12 +122,15 @@ final class CardsTest extends RaceTestCase
     public function test_the_credit_is_received_once_even_with_forty_keys(): void
     {
         $purchase = $this->buy($this->card, 10000);
+        $contested = $this->buy($this->card, 25000);
         $this->advance(31);
         app(CardInvoiceService::class)->pay($this->invoice($this->card, 1), $this->confirmation());
         $this->refundPurchase($purchase, 10000);
+        app(CardDisputeService::class)->open($contested, DisputeReason::NotReceived, 25000, '', $this->marina);
 
         $this->assertEquals(['receber' => 1, 'receber recusado' => 39], $this->outcomes($this->use(['receber'], $this->card->id)));
-        $this->assertSame([1_000_000, 0], [$this->cents($this->marina), $this->used($this->card)]);
+        // O crédito provisório da compra contestada fica no cartão.
+        $this->assertSame([975_000, 0], [$this->cents($this->marina), $this->used($this->card)]);
     }
 
     public function test_the_same_purchase_contested_in_forty_processes_is_one_dispute(): void
@@ -135,7 +138,15 @@ final class CardsTest extends RaceTestCase
         $purchase = $this->buy($this->card, 25000);
 
         $this->assertEquals(['contestar' => 1, 'contestar recusado' => 39], $this->outcomes($this->use(['contestar'], $purchase->id, 25000)));
-        $this->assertSame([25000, 0], [$purchase->refresh()->returned_cents, $this->used($this->card)]);
+        $this->assertSame([25000, 25000], [$purchase->refresh()->returned_cents, $this->used($this->card)]);
+    }
+
+    public function test_buying_and_contesting_in_forty_processes_never_passes_the_limit(): void
+    {
+        $results = $this->use(['comprar e contestar'], $this->card->id, 30000);
+
+        $this->assertEquals(['contestada' => 16, 'sem limite' => 24], $this->outcomes($results));
+        $this->assertSame([480000, 0], [$this->used($this->card), $this->card->balanceCents()]);
     }
 
     public function test_the_store_refunding_while_the_client_contests_never_passes_the_purchase(): void

@@ -105,8 +105,8 @@ final readonly class CardInvoiceService
     }
 
     /**
-     * Leva para a conta o saldo credor inteiro. Crédito que já segura uma compra autorizada fica: sem ele, o uso
-     * passaria do limite.
+     * Leva para a conta o saldo credor, menos o crédito provisório de compra ainda em contestação. Crédito que já segura
+     * uma compra autorizada também fica: sem ele, o uso passaria do limite.
      *
      * @throws WalletException
      */
@@ -121,10 +121,11 @@ final readonly class CardInvoiceService
                 return $existing;
             }
 
-            $credit = $card->balanceCents();
+            $balance = $card->balanceCents();
+            $credit = $balance - $card->contestedCents();
 
             if ($credit <= 0) {
-                throw new CardException('Não há crédito do cartão para receber.');
+                throw new CardException($balance > 0 ? 'Este crédito espera a decisão de uma compra em contestação.' : 'Não há crédito do cartão para receber.');
             }
 
             $transaction = $this->ledger->post($key, 'card_credit_cashout', (new Posting)

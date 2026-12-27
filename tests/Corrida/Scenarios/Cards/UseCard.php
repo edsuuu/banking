@@ -55,6 +55,7 @@ final readonly class UseCard implements Scenario
     {
         return match ($operation) {
             'comprar' => $this->buy($targetId, $cents, $key),
+            'comprar e contestar' => $this->buyAndContest($targetId, $cents, $key),
             'confirmar' => ['outcome' => 'confirmar', 'id' => $this->purchases->capture(CardPurchase::query()->findOrFail($targetId))->id],
             'cancelar' => ['outcome' => 'cancelar', 'id' => $this->purchases->cancel(CardPurchase::query()->findOrFail($targetId))->id],
             'cliente cancela' => ['outcome' => 'cliente cancela', 'id' => $this->purchases->cancel(CardPurchase::query()->findOrFail($targetId), $this->holder())->id],
@@ -101,5 +102,21 @@ final readonly class UseCard implements Scenario
         $purchase = $this->purchases->authorize(Card::query()->findOrFail($cardId), 'Mercado da Vila', $cents, 1, $key);
 
         return ['outcome' => $purchase->decline_reason === DeclineReason::Limit ? 'sem limite' : $purchase->status->value, 'id' => $purchase->id];
+    }
+
+    /**
+     * @return array{outcome: string, id: int}
+     */
+    private function buyAndContest(int $cardId, int $cents, string $key): array
+    {
+        $bought = $this->buy($cardId, $cents, $key);
+
+        if ($bought['outcome'] === 'sem limite') {
+            return $bought;
+        }
+
+        $purchase = $this->purchases->capture(CardPurchase::query()->findOrFail($bought['id']));
+
+        return ['outcome' => 'contestada', 'id' => $this->disputes->open($purchase, DisputeReason::NotReceived, $cents, '', $this->holder())->id];
     }
 }
