@@ -6,10 +6,13 @@ namespace Tests\Feature\Audit;
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Access\UserRole;
+use App\Domain\Fraud\FraudOperation;
 use App\Livewire\Settings\Security\Password;
 use App\Livewire\Settings\Security\TwoFactor;
 use App\Models\AuditEvent;
 use App\Models\User;
+use App\Services\Fraud\FraudScreening;
+use App\Services\Fraud\ScreenedOperation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
@@ -63,6 +66,33 @@ final class SecurityEventsTest extends TestCase
         $this->assertEvents(['security.two_factor_enabled', 'security.two_factor_disabled']);
     }
 
+    /**
+     * As rotas do Fortify trocam o segredo e os códigos de quem já tem o 2FA ligado, sem passar pela tela.
+     */
+    public function test_replacing_the_secret_or_the_recovery_codes_leaves_an_event_and_counts_for_the_screening(): void
+    {
+        $this->travelTo(today()->setTime(14, 0));
+        $this->confirmed();
+        $this->post(route('two-factor.enable'))->assertRedirect();
+        $this->post(route('two-factor.regenerate-recovery-codes'))->assertRedirect();
+        $this->assertEvents([]);
+
+        $this->ana->refresh()->forceFill(['two_factor_confirmed_at' => now()->subYear()])->save();
+        $secret = $this->ana->two_factor_secret;
+        $this->confirmed();
+        $this->post(route('two-factor.enable'), ['force' => 1])->assertRedirect();
+        $this->assertNotSame($secret, $this->ana->refresh()->two_factor_secret);
+        $this->assertEvents(['security.two_factor_replaced']);
+        $this->assertSame(['recent_credential_change'], $this->rulesHit());
+
+        $this->travel(25)->hours();
+        $this->assertSame([], $this->rulesHit());
+        $this->confirmed();
+        $this->post(route('two-factor.regenerate-recovery-codes'))->assertRedirect();
+        $this->assertEvents(['security.two_factor_replaced', 'security.recovery_codes_replaced']);
+        $this->assertSame(['recent_credential_change'], $this->rulesHit());
+    }
+
     public function test_only_the_login_of_an_operator_is_recorded(): void
     {
         auth()->login($this->ana);
@@ -72,6 +102,17 @@ final class SecurityEventsTest extends TestCase
         auth()->login($this->ana);
 
         $this->assertEvents(['auth.operator_login'], 'operator');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function rulesHit(): array
+    {
+        config(['fraud.screening' => true, 'fraud.hold_at' => 0]);
+        $operation = new ScreenedOperation($this->walletOf($this->ana), FraudOperation::Transfer, 'pedido', 100, []);
+
+        return array_keys(app(FraudScreening::class)->suspicion($operation)->hits ?? []);
     }
 
     private function confirmed(): void

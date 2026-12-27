@@ -71,6 +71,11 @@ final class NothingSecretInTheTrailTest extends TestCase
         $olga->refresh();
         $secrets = [...$secrets, $twoFactor, $olga->two_factor_secret, ...$olga->recoveryCodes(), $olga->password];
         $this->confirmed($olga);
+        Livewire::test(TwoFactor::class)->call('regenerateRecoveryCodes');
+        $this->post(route('two-factor.enable'), ['force' => 1])->assertRedirect();
+        $olga->refresh();
+        $secrets = [...$secrets, decrypt((string) $olga->two_factor_secret), $olga->two_factor_secret, ...$olga->recoveryCodes()];
+        $this->confirmed($olga);
         Livewire::test(TwoFactor::class)->call('disable');
 
         $this->artisan('bank:operator', ['email' => $olga->email])->assertSuccessful();

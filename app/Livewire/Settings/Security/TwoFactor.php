@@ -69,7 +69,7 @@ class TwoFactor extends Component
             return;
         }
 
-        $generate(Auth::user());
+        DB::transaction(fn () => $generate(Auth::user()));
 
         $this->showingRecoveryCodes = true;
     }

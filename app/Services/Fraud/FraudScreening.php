@@ -43,7 +43,7 @@ final readonly class FraudScreening
 {
     private const array OUTFLOW_KINDS = [FraudOperation::Transfer->value, FraudOperation::Pix->value];
 
-    private const array CREDENTIAL_CHANGES = [AuditAction::PasswordChanged, AuditAction::PasswordReset, AuditAction::TwoFactorEnabled, AuditAction::TwoFactorDisabled];
+    private const array CREDENTIAL_CHANGES = [AuditAction::PasswordChanged, AuditAction::PasswordReset, AuditAction::TwoFactorEnabled, AuditAction::TwoFactorDisabled, AuditAction::TwoFactorReplaced, AuditAction::RecoveryCodesReplaced];
 
     public function __construct(
         private LedgerService $ledger,

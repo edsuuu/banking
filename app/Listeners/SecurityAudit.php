@@ -10,8 +10,10 @@ use App\Services\Audit\AuditTrail;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Model;
 use JsonException;
+use Laravel\Fortify\Events\RecoveryCodesGenerated;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationEnabled;
 
 final readonly class SecurityAudit
 {
@@ -50,6 +52,35 @@ final readonly class SecurityAudit
     {
         if (! is_null($this->previousConfirmation($event->user)['value'])) {
             $this->trail->record(AuditAction::TwoFactorDisabled, $event->user, $event->user);
+        }
+    }
+
+    /**
+     * A rota do Fortify aceita trocar o segredo com as duas etapas já ligadas. Começar a ativação avisa igual, e ali
+     * nada valia ainda.
+     *
+     * @throws JsonException
+     */
+    public function handleTwoFactorReplaced(TwoFactorAuthenticationEnabled $event): void
+    {
+        $this->recordReplacement(AuditAction::TwoFactorReplaced, $event->user);
+    }
+
+    /**
+     * @throws JsonException
+     */
+    public function handleRecoveryCodesReplaced(RecoveryCodesGenerated $event): void
+    {
+        $this->recordReplacement(AuditAction::RecoveryCodesReplaced, $event->user);
+    }
+
+    /**
+     * @throws JsonException
+     */
+    private function recordReplacement(AuditAction $action, User $user): void
+    {
+        if (! is_null($user->two_factor_confirmed_at)) {
+            $this->trail->record($action, $user, $user);
         }
     }
 

@@ -13,6 +13,8 @@ enum AuditAction: string
     case PasswordReset = 'security.password_reset';
     case TwoFactorEnabled = 'security.two_factor_enabled';
     case TwoFactorDisabled = 'security.two_factor_disabled';
+    case TwoFactorReplaced = 'security.two_factor_replaced';
+    case RecoveryCodesReplaced = 'security.recovery_codes_replaced';
     case AccountViewed = 'operator.account_viewed';
     case BlockCreated = 'account.block_created';
     case BlockReleased = 'account.block_released';
@@ -40,6 +42,8 @@ enum AuditAction: string
             self::PasswordReset => 'Senha redefinida por e-mail',
             self::TwoFactorEnabled => 'Verificação em duas etapas ligada',
             self::TwoFactorDisabled => 'Verificação em duas etapas desligada',
+            self::TwoFactorReplaced => 'Segredo das duas etapas trocado',
+            self::RecoveryCodesReplaced => 'Códigos de recuperação trocados',
             self::AccountViewed => 'Conta vista pelo operador',
             self::BlockCreated => 'Conta bloqueada',
             self::BlockReleased => 'Bloqueio encerrado',
