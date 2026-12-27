@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Corrida\Scenarios\Mixed;
 
 use App\Domain\Access\UserRole;
+use App\Domain\Blocks\BlockStatus;
+use App\Domain\Blocks\BlockType;
 use App\Domain\Cards\CardStatus;
 use App\Domain\Cards\DisputeReason;
 use App\Domain\Cards\DisputeStatus;
@@ -12,13 +14,18 @@ use App\Domain\Cards\InvoiceStatus;
 use App\Domain\Cards\PurchaseStatus;
 use App\Domain\Consortium\BidStatus;
 use App\Domain\Debts\AgreementStatus;
+use App\Domain\Fraud\ReviewStatus;
 use App\Domain\Loans\AmortizationSystem;
 use App\Domain\Loans\InstallmentStatus;
+use App\Domain\Pix\MedSituation;
+use App\Domain\Pix\MedStatus;
 use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixKeyType;
 use App\Domain\Pix\PixOrigin;
+use App\Exceptions\Fraud\OperationHeldException;
 use App\Exceptions\Ledger\IdempotencyConflictException;
 use App\Exceptions\Wallet\WalletException;
+use App\Models\AccountBlock;
 use App\Models\BankAccount;
 use App\Models\Card;
 use App\Models\CardDispute;
@@ -28,8 +35,10 @@ use App\Models\ConsortiumBid;
 use App\Models\ConsortiumInstallment;
 use App\Models\ConsortiumQuota;
 use App\Models\DebtAgreement;
+use App\Models\FraudReview;
 use App\Models\LoanInstallment;
 use App\Models\PixKeyRegistration;
+use App\Models\PixMedCase;
 use App\Models\PixPayment;
 use App\Models\User;
 use App\Models\Wallet;
@@ -37,6 +46,7 @@ use App\Models\WithdrawalMethod;
 use App\Models\WithdrawalRequest;
 use App\Services\Bank\BusinessDate;
 use App\Services\Bank\RecentConfirmation;
+use App\Services\Blocks\AccountBlockService;
 use App\Services\Cards\CardDisputeService;
 use App\Services\Cards\CardInvoiceService;
 use App\Services\Cards\CardPurchaseService;
@@ -46,8 +56,10 @@ use App\Services\Consortium\BidService;
 use App\Services\Consortium\ConsortiumService;
 use App\Services\Debts\AgreementService;
 use App\Services\Debts\AgreementSimulator;
+use App\Services\Fraud\FraudReviewService;
 use App\Services\Loans\LoanService;
 use App\Services\Pix\PixDirectoryService;
+use App\Services\Pix\PixMedService;
 use App\Services\Pix\PixPaymentService;
 use App\Services\Pix\PixRefundService;
 use App\Services\Wallet\WalletService;
@@ -71,6 +83,7 @@ final class MixedTraffic implements Scenario
         'finishWithdrawal', 'payLoan', 'contractLoan', 'agreement', 'payAgreement', 'payConsortium', 'bid', 'cancelBid', 'deposit',
         'buyOnCard', 'buyOnCard', 'decidePurchase', 'decidePurchase', 'refundPurchase', 'payCardInvoice', 'payCardInvoice', 'receiveCardCredit', 'toggleCard',
         'contestPurchase', 'contestPurchase', 'decideDispute', 'decideDispute',
+        'blockAccount', 'releaseBlock', 'releaseBlock', 'contestPix', 'decideContest', 'decideContest', 'holdTransfer', 'decideReview', 'decideReview',
     ];
 
     /** @var list<int> */
@@ -95,6 +108,9 @@ final class MixedTraffic implements Scenario
         private readonly CardRefundService $cardRefunds,
         private readonly CardInvoiceService $cardInvoices,
         private readonly CardDisputeService $disputes,
+        private readonly AccountBlockService $blocks,
+        private readonly PixMedService $contests,
+        private readonly FraudReviewService $reviews,
         private readonly BusinessDate $businessDate,
     ) {}
 
@@ -170,6 +186,11 @@ final class MixedTraffic implements Scenario
     private function confirmation(): RecentConfirmation
     {
         return RecentConfirmation::from(now()->getTimestamp()) ?? throw new RuntimeException('Confirmação vencida.');
+    }
+
+    private function operator(): User
+    {
+        return User::query()->where('role', UserRole::Operator)->firstOrFail();
     }
 
     private function deposit(int $seed): bool
@@ -401,10 +422,94 @@ final class MixedTraffic implements Scenario
             return false;
         }
 
-        $operator = User::query()->where('role', UserRole::Operator)->firstOrFail();
+        $operator = $this->operator();
         $seed % 2 === 0
             ? $this->disputes->accept($dispute, 'Loja não provou a entrega', $operator, $this->confirmation())
             : $this->disputes->reject($dispute, 'Loja provou a entrega', $operator, $this->confirmation());
+
+        return true;
+    }
+
+    // Conta parada para as outras operações: por isso sai o dobro do que entra.
+    private function blockAccount(int $seed): bool
+    {
+        $type = BlockType::cases()[$seed % count(BlockType::cases())];
+        $this->blocks->block($this->randomWallet(), $type, 'security_check', 'Conferência do cadastro', $type === BlockType::Amount ? 1000 + $seed : null, $this->operator(), $this->confirmation());
+
+        return true;
+    }
+
+    private function releaseBlock(int $seed): bool
+    {
+        $block = AccountBlock::query()->where('status', BlockStatus::Active)->whereNull('origin_type')->inRandomOrder()->first();
+
+        if (is_null($block)) {
+            return false;
+        }
+
+        $this->blocks->release($block, 'Cadastro conferido', $this->operator(), $this->confirmation());
+
+        return true;
+    }
+
+    // Entre os últimos: o calendário corre, e os antigos já passaram do prazo.
+    private function contestPix(int $seed): bool
+    {
+        $payment = PixPayment::query()->whereNotNull('payer_wallet_id')->whereNotNull('receiver_wallet_id')
+            ->whereNotIn('id', PixMedCase::query()->select('pix_payment_id'))->latest('id')->limit(20)->get()->shuffle()->first();
+
+        if (is_null($payment)) {
+            return false;
+        }
+
+        $payer = Wallet::query()->findOrFail($payment->payer_wallet_id);
+        $this->contests->open($payer, $payment, MedSituation::Scam, '', User::query()->where('business_id', $payer->business_id)->firstOrFail());
+
+        return true;
+    }
+
+    private function decideContest(int $seed): bool
+    {
+        $case = PixMedCase::query()->where('status', MedStatus::Analysing)->inRandomOrder()->first();
+
+        if (is_null($case)) {
+            return false;
+        }
+
+        $seed % 3 === 0
+            ? $this->contests->reject($case, 'Não é golpe, é desacordo', $this->operator(), $this->confirmation())
+            : $this->contests->accept($case, 'Golpe confirmado', $this->operator(), $this->confirmation());
+
+        return true;
+    }
+
+    // Só este envio passa pela triagem, e ela segura qualquer valor: ligada para todos, seguraria tudo pela velocidade.
+    private function holdTransfer(int $seed): bool
+    {
+        config(['fraud.screening' => true, 'fraud.hold_at' => 0, 'fraud.deny_at' => PHP_INT_MAX]);
+
+        try {
+            $this->walletService->transfer($this->wallet($seed), $this->wallet($seed + 1), 100 + $seed % 3000, "held-{$this->key}", $this->confirmation());
+        } catch (OperationHeldException) {
+            return true;
+        } finally {
+            config(['fraud.screening' => false]);
+        }
+
+        return false;
+    }
+
+    private function decideReview(int $seed): bool
+    {
+        $review = FraudReview::query()->where('status', ReviewStatus::Pending)->inRandomOrder()->first();
+
+        if (is_null($review)) {
+            return false;
+        }
+
+        $seed % 3 === 0
+            ? $this->reviews->reject($review, 'Titular não reconhece', $this->operator(), $this->confirmation())
+            : $this->reviews->approve($review, 'Titular confirmou o envio', $this->operator(), $this->confirmation());
 
         return true;
     }
