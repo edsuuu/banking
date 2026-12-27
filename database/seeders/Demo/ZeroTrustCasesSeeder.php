@@ -29,7 +29,7 @@ use RuntimeException;
 
 /**
  * Uma transferência em conferência, um Pix contestado em análise e um já devolvido em parte, que deixa o destino marcado.
- * É o último seeder da pasta, pela ordem do nome, e só abre conta nova: o número das contas dos outros não muda. Quem
+ * Vem depois dos mais antigos, pela ordem do nome, e só abre conta nova: o número das contas dos outros não muda. Quem
  * recebe é empresa, porque o limite dela é o mesmo de dia e de noite. A senha de todos é "password".
  */
 final class ZeroTrustCasesSeeder extends Seeder
