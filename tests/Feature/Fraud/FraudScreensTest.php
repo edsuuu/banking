@@ -143,7 +143,7 @@ final class FraudScreensTest extends FraudTestCase
     public function test_the_trail_reads_in_plain_words(): void
     {
         $this->heldTransfer();
-        $rows = app(AuditEventPresenter::class)->rows(AuditEvent::query()->where('event', AuditAction::FraudHeld)->get());
+        $rows = app(AuditEventPresenter::class)->rows(AuditEvent::query()->where('event', AuditAction::FraudHeld)->get(), $this->operator());
 
         $this->assertSame(['Valor', 'Operação', 'Regras', 'Pontos'], array_keys($rows[0]['after']));
         $this->assertSame(['Transferência', 'Valor fora do hábito, Destino novo', '60'], [$rows[0]['after']['Operação'], $rows[0]['after']['Regras'], $rows[0]['after']['Pontos']]);

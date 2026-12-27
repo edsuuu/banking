@@ -133,6 +133,7 @@ final class Show extends Component
     {
         $wallet = $this->wallet();
         $business = $wallet->business;
+        $isOwn = $wallet->business_id === $this->operator()->business_id;
 
         return view('livewire.operator.accounts.show', [
             'holder' => $business->holderName(),
@@ -144,11 +145,11 @@ final class Show extends Component
                 'Retido' => Money::label($walletService->getHeldBalance($wallet)),
                 'A liberar' => Money::label($walletService->getPendingBalance($wallet)),
             ],
-            'isOwn' => $wallet->business_id === $this->operator()->business_id,
+            'isOwn' => $isOwn,
             'blocks' => AccountBlock::query()->where('wallet_id', $wallet->id)->orderBy('status')->latest('id')->get()->map($this->row(...))->all(),
             'types' => BlockType::cases(),
             'reasons' => config('blocks.reasons'),
-            'events' => $presenter->rows(AuditEvent::query()->where('wallet_id', $wallet->id)->latest('id')->limit(self::EVENTS_SHOWN)->get()),
+            'events' => $isOwn ? [] : $presenter->rows(AuditEvent::query()->ofAccount($wallet->id)->latest('id')->limit(self::EVENTS_SHOWN)->get(), $this->operator()),
         ]);
     }
 }
