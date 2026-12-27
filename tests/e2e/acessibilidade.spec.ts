@@ -144,7 +144,9 @@ test('cartão e fatura: sem cartão, em uso, vencida e com crédito', async ({ p
         await visit(page, '/cartao');
         await follow(page, '/cartao', 'a[href*="/cartao/faturas/"]');
     }
+});
 
+test('cancelar compra: depois da loja, com o motivo, e antes dela', async ({ page }) => {
     await enter(page, 'cartao@example.com');
     await page.goto('/cartao');
     page.on('dialog', (dialog) => dialog.accept());
@@ -157,10 +159,13 @@ test('cartão e fatura: sem cartão, em uso, vencida e com crédito', async ({ p
     await expect(page.getByRole('alert')).toContainText('já foi confirmada pela loja');
     await audit(page, 'cancelar compra que a loja já confirmou');
 
-    await enter(page, 'faturavencida@example.com');
-    await page.goto('/cartao');
-    await page.getByRole('button', { name: 'Cancelar compra, Farmácia Central' }).click();
-    await expect(page.getByText('Compra em Farmácia Central cancelada')).toBeVisible();
+    await store.getByLabel('Loja', { exact: true }).fill('Banca Central');
+    await store.getByLabel('Valor da compra, em reais').pressSequentially('10,00');
+    await store.getByRole('button', { name: 'Passar no cartão' }).click();
+    await expect(store.getByText('Compra autorizada: R$ 10,00')).toBeVisible();
+    await page.reload();
+    await page.getByRole('button', { name: 'Cancelar compra, Banca Central' }).click();
+    await expect(page.getByText('Compra em Banca Central cancelada')).toBeVisible();
     await audit(page, 'compra cancelada pelo cliente');
 });
 
