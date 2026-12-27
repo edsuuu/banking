@@ -125,6 +125,7 @@ final class InterruptionTest extends RaceTestCase
             }
         }
 
+        $this->waitForTheServerToDropTheDead();
         $this->assertGreaterThan($posted + 40, DB::table('ledger_transactions')->count());
         $this->assertBankInvariants();
 
@@ -135,6 +136,25 @@ final class InterruptionTest extends RaceTestCase
 
         $this->artisan('bank:run-day')->assertExitCode(0);
         $this->assertBankInvariants();
+    }
+
+    /**
+     * Matar o processo não encerra a sessão dele no servidor: um COMMIT que já tinha chegado termina depois, e podia cair
+     * entre duas leituras da conferência.
+     */
+    private function waitForTheServerToDropTheDead(): void
+    {
+        $sessions = match (DB::getDriverName()) {
+            'mysql' => 'select count(*) from information_schema.processlist where db = database() and id <> connection_id()',
+            'pgsql' => "select count(*) from pg_stat_activity where datname = current_database() and backend_type = 'client backend' and pid <> pg_backend_pid()",
+            default => null,
+        };
+        $until = microtime(true) + 60;
+
+        while (! is_null($sessions) && (int) DB::scalar($sessions) > 0) {
+            $this->assertLessThan($until, microtime(true), 'O servidor ainda tem sessão de processo morto.');
+            usleep(20_000);
+        }
     }
 
     /**
