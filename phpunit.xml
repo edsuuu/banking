@@ -32,6 +32,7 @@
         <env name="APP_LOCALE" value="pt_BR"/>
         <env name="APP_FALLBACK_LOCALE" value="pt_BR"/>
         <env name="BANKING_SIMULATOR" value="true"/>
+        <env name="BANKING_FRAUD_SCREENING" value="false"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>

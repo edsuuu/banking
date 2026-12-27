@@ -65,6 +65,8 @@ app/Domain/            PHP puro, sem framework, sem banco, sem relógio
   Loans/{AmortizationSchedule,IofCalculator,LateCharges,EffectiveCost}
   Consortium/{QuotaPlan,AssemblyDraw,BidRanking}
   Debts/AgreementQuote
+  Cards/InstallmentPlan    parcelas da compra e a ordem em que o estorno as abate
+  Fraud/FraudAssessment    pontos de cada regra e a decisão: libera, segura ou recusa
 
 app/Services/          regra com banco; cada operação é uma classe ou um método
   Ledger/{LedgerService,LedgerAudit}     único lugar que escreve no livro-caixa
@@ -72,14 +74,21 @@ app/Services/          regra com banco; cada operação é uma classe ou um mét
   Bank/RecentConfirmation                prova de identidade confirmada há pouco; os serviços de saída exigem
   Accounts/OpenAccount
   Wallet/...                             fachada existente, agora sobre o Ledger
-  Pix/  Loans/  Consortium/  Debts/
+  Pix/  Loans/  Consortium/  Debts/  Cards/
+  Fraud/{FraudScreening,FraudReviewService}   triagem antes do lançamento e decisão do operador
+  Pix/PixMedService                      Pix contestado por golpe
+  Cards/CardDisputeService               compra contestada, do crédito provisório à decisão
+  Wallet/Queries/RefundHistoryService    a tela Reembolsos, lida das cinco tabelas que já existem
+  Bank/HealthReport                      os números da tela Saúde
 
-app/Livewire/<Area>/   telas: Account, Statement, Transfer, Pix, Loans, Consortium, Debts, Simulator, Parameters
+app/Livewire/<Area>/   telas: Account, Statement, Transfer, Pix, Loans, Consortium, Debts, Cards, Simulator, Parameters
 app/Livewire/Concerns/MovesMoney   conta do usuário, confirmação recente e trava do simulador (seção 9)
 app/Console/Commands/  bank:audit, bank:run-day
+app/Logging/CountErrors   erros do dia por canal, para a tela Saúde
+app/Logging/HideDatabaseValues   tira do log os valores do comando que falhou
 app/Listeners/         cada fase escuta BusinessDayStarted
 routes/bank/*.php      um arquivo por fase, carregados pelo web.php
-config/{banking,pix,loans,consortium,debts}.php   parâmetros com fonte
+config/{banking,pix,loans,consortium,debts,cards,fraud}.php   parâmetros com fonte
 ```
 
 Regra de dependência: `Domain` não conhece nada; `Services` conhecem `Domain` e Eloquent; `Livewire` e `Console` conhecem `Services`. Tela não fala com `LedgerService` direto: fala com o serviço da operação.
@@ -115,6 +124,9 @@ As três tabelas nascem por SQL escrito à mão, com tipos que os três bancos a
 | `discounts_granted` | Descontos de acordo | Sim |
 | `consortium_fund:{group}`, `consortium_reserve:{group}` | Fundo comum e fundo de reserva | Não |
 | `consortium_receivable:{group}` | Adiantamento do banco ao grupo, pela cota contemplada que parou de pagar | Sim |
+| `card_receivable:{card}` | O que a pessoa deve no cartão. Positiva é crédito dela | Sim |
+| `disputes_provisional` | Crédito provisório das compras contestadas ainda sem decisão | Sim |
+| `dispute_losses` | O que o banco pagou por não decidir no prazo | Sim |
 
 Conta interna nasce por `firstOrCreate` no primeiro uso. As contas do cliente (`customer`, `held`, `pending`) só nascem na abertura da conta: sem elas o `LedgerService` recusa com `AccountNotOpen`, e é isso que impede mover dinheiro de quem não abriu conta, venha o pedido de onde vier. Como tudo é crédito positivo, a soma de todos os saldos é sempre zero: é a conferência mais barata do `bank:audit`.
 
@@ -166,6 +178,11 @@ Só migrations que acrescentam. Nenhuma coluna existente é alterada ou apagada 
 | Empréstimo (T5) | `loans`, `loan_installments` (amortização, juros, multa e mora em colunas próprias, mais `paid_amortization_cents`, `paid_interest_cents` e `paid_charges_cents`) |
 | Renegociação (T5) | `debt_agreements` (valores e validade da proposta, `discount_cents`, tolerância, estado, data e motivo da quebra), `debt_agreement_loan_installment` (parcelas do empréstimo cobertas), `debt_agreement_installments` (`principal_cents`, `interest_cents`) |
 | Consórcio (T6) | `consortium_groups`, `consortium_quotas` (titular, assembleia e forma da contemplação), `consortium_installments` (fundo comum, reserva e taxa em colunas próprias, e se foi paga por saldo ou por lance), `consortium_assemblies` (único `(group_id, number)`, semente e ordem do sorteio), `consortium_bids` |
+| Operação (v2, fase 1) | `users` ganha `role`; `audit_events` e `audit_head`; `account_blocks` e `account_block_holds` |
+| Cartão (v2, fase 2) | `cards` (`last4`, `limit_cents`, `used_cents`), `card_purchases` (estado, motivo da recusa, `returned_cents`), `card_invoices` (única por cartão e número), `card_invoice_items` (uma linha por parcela, estorno, pagamento ou crédito; só acréscimo), `card_refunds` |
+| Antifraude (v2, fase 3) | `fraud_reviews` (única por conta e chave do pedido; `payload`, `score`, `hits`, estado, `wallet_hold_id`, `expires_on`, `result_transaction_id`) |
+| Pix contestado (v2, fase 3) | `pix_med_cases` (um por Pix; protocolo, situação, relato, `account_block_id`, estado, `analysis_due_on`, `refunded_cents`, `pix_refund_id`) |
+| Compra contestada (v2, fase 4) | `card_disputes` (uma por compra; protocolo, motivo, relato, `amount_cents`, estado, `due_on`, `provisional_transaction_id`, `result_transaction_id`) |
 
 Dinheiro sempre em coluna `*_cents` inteira. Taxa sempre inteira, em partes por milhão (`*_ppm`): 2,9% ao mês é 29.000; 0,0082% ao dia é 82. Potência do Price sai do `bcmath`, com arredondamento para o centavo num lugar só.
 
@@ -308,7 +325,15 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 - Propriedade pública do Livewire é fronteira: valor passa pelo `Money`, com mínimo e máximo; chave e ids ficam em propriedade travada.
 - Limite de tentativas por usuário nas ações de dinheiro e na consulta de chave Pix, para ninguém varrer o diretório. Documento de terceiro aparece mascarado.
 - O banco é a última barreira: `CHECK`, índices únicos e gatilhos valem mesmo se o código errar.
-- Canal de log `banking`, mensagem fixa com `[INFO]`, `[WARN]`, `[ERRO]`, sem senha, token ou documento inteiro.
+- **Operador.** O papel é uma coluna de `users`, dada só pelo comando `bank:operator`. Quem não é operador recebe 404 em `/operador/*`, pela rota (`EnsureOperator`) e dentro do componente, a cada pedido (`ActsAsOperator`). Ninguém decide sobre a própria conta, e toda decisão exige motivo e confirmação recente.
+- **Bloqueio de conta.** Conferido dentro de `LedgerService::post`, pelo tipo do lançamento e pelas pernas de débito em `customer:*` (`config/blocks.php`). Tipo novo que não esteja nas listas nasce barrado. A recusa estende `WalletException`, e a rotina do dia segue em frente.
+- **Cartão.** Autorizar só reserva limite: o lançamento entra quando a loja confirma. Toda operação trava a linha do cartão antes de qualquer conta. O `WithBankInvariants` confere, para todo cartão, que o limite em uso é a soma das autorizadas menos o saldo de `card_receivable`, e que as linhas de fatura são o inverso desse saldo. Só existem os 4 dígitos finais.
+- **Antifraude.** Transferência, Pix e compra no cartão passam pela triagem depois de travar a conta e antes do lançamento. Segurar é uma retenção comum, com prazo: quem não responde devolve, nunca aprova. A pessoa lê o prazo; a regra e os pontos só aparecem para o operador, no log `fraud` e na trilha. `BANKING_FRAUD_SCREENING=false` desliga a triagem, e o que já estava em análise continua na fila.
+- **Pix contestado.** O caso separa o valor com um bloqueio de valor na conta de quem recebeu, e aceitar devolve só o que está separado, com `reverses_id` no Pix original e o mesmo `refunded_cents` da devolução comum. O `WithBankInvariants` confere que toda análise pendente tem a retenção do mesmo valor, que só a aprovada virou lançamento e que o bloqueio de cada contestação acaba junto com ela.
+- **Compra contestada.** Abrir credita `card_receivable` contra `disputes_provisional`, numa linha da fatura aberta. A decisão zera essa conta: `settlement` paga se a pessoa ganha, `dispute_losses` se o prazo venceu, e `card_receivable` devolve, com `reverses_id`, se ela perde. Contestação e estorno dividem o `returned_cents` da compra. O `WithBankInvariants` confere que `disputes_provisional` é a soma das que estão abertas.
+- **Trilha de auditoria.** Decisão do banco e mudança de segurança gravam uma linha em `audit_events` na mesma transação, cada uma com o hash da anterior. O banco de dados recusa `UPDATE` e `DELETE`, e o `bank:audit` refaz a corrente. A trava de `audit_head` é sempre a última da transação.
+- **Identificador.** Cada pedido web ganha um `request_id`, devolvido em `X-Request-Id`; cada comando, um `run_id`. Os dois entram em todo log, inclusive no dos jobs que o pedido pôs na fila.
+- Canais de log `banking`, `operator`, `audit`, `cards` e `fraud`, em JSON, um arquivo por dia, mensagem fixa com `[INFO]`, `[WARN]`, `[ERRO]`, sem senha, token ou documento inteiro. Erro de banco de dados perde os valores do comando antes de ser gravado, em qualquer canal (`HideDatabaseValues`).
 - Nenhum segredo no repositório: `APP_KEY` vazia no `.env.example`; os testes geram a chave na hora e não existe `.env.testing` (D23); `tools/conferir-publicacao.sh` reprova qualquer `APP_KEY` preenchida em arquivo versionado, além de caminho da máquina, e-mail e nome do dono.
 - Pedidos a terceiros. As telas do banco não carregam nada de outro servidor (critério 43). Pelo servidor, a única chamada para fora no banco é a busca de CEP, opcional e com tempo limite; a lista de bancos do saque, que também vinha da BrasilAPI, passa a ser local (D26). O que já existia e só funciona com credenciais do dono fica como está: login pelo Google e arquivos da loja no S3. Todo teste roda com `Http::preventStrayRequests()`.
 - Limite conhecido: sem CSP estrita (D14).
@@ -329,6 +354,9 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 | Limite de tentativas de confirmação estourado | 429 no código 2FA e senha recusada até a janela passar; a confirmação não é gravada |
 | Busca de CEP fora do ar ou lenta | Desiste em 3 s, somando os dois serviços; a pessoa digita o endereço e abre a conta |
 | Débito automático sem saldo | Nada é debitado em parte. Tenta de novo até o primeiro dia útil; depois dele a parcela atrasa, e quem escolhe quando pagar é a pessoa |
+| Conta bloqueada na rotina do dia | O débito é recusado, a parcela atrasa pela regra de sempre, o dia fecha e a assembleia acontece |
+| Trilha adulterada por fora | `bank:audit` sai diferente de 0 e diz o id do evento; a tela Auditoria mostra o mesmo |
+| Banco de dados caído, livro que não soma zero ou rotina com dois dias de atraso | `/saude` responde 503 com `{"status":"falha"}`; o motivo vai só para o log |
 | Saldos divergentes | `bank:audit` sai diferente de 0 e aponta a conta; o CI roda o comando depois de cada suíte |
 | Dado antigo da carteira | Não é importado na v1 (D21): a conta começa em zero e as linhas antigas ficam em `wallet_transactions`, sem leitura. Está nos limites conhecidos do README |
 

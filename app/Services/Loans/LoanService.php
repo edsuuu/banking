@@ -26,6 +26,8 @@ use Illuminate\Support\Facades\DB;
 
 final readonly class LoanService
 {
+    private const string CHANGED = 'Esta parcela mudou de situação agora há pouco. Abra o contrato de novo.';
+
     public function __construct(
         private LedgerService $ledger,
         private BusinessDate $businessDate,
@@ -106,7 +108,12 @@ final readonly class LoanService
                 $posting = $posting->credit($account, $cents, $memo);
             }
 
-            $transaction = $this->ledger->post("loan-installment:{$installment->id}:payment", 'loan_installment', $posting);
+            try {
+                $transaction = $this->ledger->post("loan-installment:{$installment->id}:payment", 'loan_installment', $posting);
+            } catch (IdempotencyConflictException) {
+                // A chave é só desta parcela: outro pagamento entrou depois da leitura, com a multa ou a mora de outro dia.
+                throw new LoanException(self::CHANGED);
+            }
 
             if (! $transaction->wasRecentlyCreated) {
                 return $transaction;
@@ -122,7 +129,7 @@ final readonly class LoanService
             ]);
 
             if ($updated !== 1) {
-                throw new LoanException('Esta parcela mudou de situação agora há pouco. Abra o contrato de novo.');
+                throw new LoanException(self::CHANGED);
             }
 
             $this->settleWhenPaid($installment->loan_id);

@@ -1,6 +1,6 @@
 # Teste final
 
-Os 45 critérios de `docs/objetivo.md`, um por um. As provas são da corrida [51982264971](https://github.com/edsuuu/banking/actions/runs/51982264971) do CI, em Linux, numa cópia limpa montada só com os comandos do README.
+Os 45 critérios da v1, em `docs/objetivo.md`, um por um. Os 48 da v2 estão mais abaixo. As provas da v1 são da corrida [51982264971](https://github.com/edsuuu/banking/actions/runs/51982264971) do CI, em Linux, numa cópia limpa montada só com os comandos do README.
 
 | Trabalho | O que rodou | Saída |
 |---|---|---|
@@ -14,7 +14,7 @@ Os 45 critérios de `docs/objetivo.md`, um por um. As provas são da corrida [51
 
 ## O banco usado por uma pessoa e por quem cuida dele
 
-`tests/e2e/jornada.spec.ts` faz a história inteira em 375, 768 e 1440 px. O sistema não tem painel de operador, que ficou fora da v1: o papel do banco é do simulador e da rotina do dia.
+`tests/e2e/jornada.spec.ts` faz a história inteira em 375, 768 e 1440 px. Na v1 não havia operador: o papel do banco é do simulador e da rotina do dia.
 
 | Quem | O que fez |
 |---|---|
@@ -117,6 +117,114 @@ As 39 fotos da jornada foram olhadas nesta corrida, em 375, 768 e 1440 px. Os pr
 | 43 | Nada de outro servidor; CEP em 3 segundos | Todo `.spec.ts` reprova com pedido para fora; `OpenAccountScreenTest` | Sim |
 | 44 | Dados inventados e nenhum segredo | `tools/conferir-publicacao.sh` e o teste que planta vazamentos | Sim no que o script confere |
 | 45 | Documentos, licença, CI e página com prints e vídeo | `site.spec.ts` e conferência dos arquivos | Sim no repositório. A página não foi publicada |
+
+## V2
+
+Os 48 critérios da seção 16 de `docs/plano-v2.md`. As provas são da corrida [52045686202](https://github.com/edsuuu/banking/actions/runs/52045686202) do CI, já com o cancelamento de compra pelo cliente. Os números das tabelas de cima são da v1.
+
+| Trabalho | O que rodou | Saída |
+|---|---|---|
+| `sqlite` | `composer check` | 1340 testes, 13348 verificações, estilo e análise sem erro |
+| `sqlite` | `composer corrida` | 104 testes passaram; 4 de ordem de trava só valem nos outros bancos |
+| `sqlite` | `npm run e2e`, no Chrome | 81 testes passaram |
+| `telas` | `prints.mjs todos` e `video.mjs jornada` | 472 prints e o vídeo |
+| `postgresql` | Corrida, funcionalidade, seed e `bank:audit`, em PostgreSQL 18 | 108 e 1101 testes; livro e trilha fecham |
+| `mysql` | Corrida, funcionalidade, seed e `bank:audit`, em MySQL 8.4 | 108 e 1101 testes; livro e trilha fecham |
+
+`tests/e2e/jornada-v2.spec.ts` faz o papel dos dois lados do balcão, em 375, 768 e 1440 px:
+
+| Quem | O que fez |
+|---|---|
+| Cliente | Abriu a conta, pediu o cartão, comprou, cancelou uma compra, recebeu estorno, contestou o resto, mandou um Pix por golpe e contestou |
+| Operador | Decidiu a compra (a favor em duas larguras, contra na outra), devolveu o Pix, bloqueou a conta, conferiu os livros na tela Saúde e desbloqueou |
+| Cliente | Leu o bloqueio e o desfecho em Conta, Reembolsos e fatura, sem ver o motivo escrito pelo operador |
+| Auditoria | `php artisan bank:audit` no banco que o navegador usou: livro e trilha fecham, nas três larguras |
+
+Foram olhadas fotos da jornada e dos prints de contestação, reembolsos e saúde, nas três larguras. Elas mostraram três defeitos, corrigidos: estado e prazo espremidos em Reembolsos no computador, a etapa "Valor e relato" quebrada em três linhas no celular, e "7 dias" quebrado na tela Saúde. A jornada achou outro: o leitor de tela ouvia um espaço sobrando no nome do link de contestar.
+
+### Fase 1: auditoria e bloqueio
+
+| # | Critério | Prova | Resultado |
+|---|---|---|---|
+| 1 a 3 | Trilha acusa evento alterado ou apagado, o banco recusa `UPDATE` e `DELETE`, e 40 processos deixam uma corrente que fecha | `AuditTrailTest`, nos três bancos | Sim |
+| 4 | Sem senha, token, documento inteiro nem número de cartão na trilha e no log | `NothingSecretInTheTrailTest` | Sim |
+| 5 e 6 | `request_id` em todo log do pedido e do job, `run_id` na rotina | `RequestIdTest` | Sim |
+| 7 | Operação responde 404 a cliente, no endereço e em cada ação | `OperatorScreensTest`, `ActionMatrixTest`, `operator.spec.ts` | Sim |
+| 8 a 11 | Tabela de bloqueios, captura do que falta, rotina com gente bloqueada, regras da decisão | `BlockMatrixTest`, `AccountBlockServiceTest` | Sim |
+| 12 | A pessoa lê o bloqueio, sem a nota interna | `OperatorScreensTest`, `jornada-v2.spec.ts` | Sim |
+| 13 | `/saude` responde 200 ou 503, sem dizer o motivo | `HealthTest` | Sim |
+| 14 | Nenhuma transferência passa depois do bloqueio | `BlockRaceTest`, nos três bancos | Sim |
+| 15 | Suíte antiga sem asserção alterada | Histórico da fase 1 no pull request | Sim |
+
+### Fase 2: cartão
+
+| # | Critério | Prova | Resultado |
+|---|---|---|---|
+| 16 a 18 | Autorização, recusa com motivo, confirmação e parcelas | `CardPurchaseServiceTest` | Sim |
+| 19 a 22 | Cinco passos do exemplo, estorno parcial, limite e fatura que fecham, crédito | `CardInvoiceServiceTest`, `WithBankInvariants` | Sim |
+| 23 | Autorização some no oitavo dia; fatura vence na rotina | `CardPurchaseServiceTest`, `CardInvoiceServiceTest` | Sim |
+| 24 | Limite, confirmação com cancelamento e estornos em disputa | `CardsTest`, nos três bancos | Sim |
+| 25 e 26 | Bloqueio pelo dono, 404 no cartão de outro, só 4 dígitos | `CardServiceTest`, `CardScreensTest`, `cards.spec.ts` | Sim |
+
+### Fase 3: antifraude e Pix contestado
+
+| # | Critério | Prova | Resultado |
+|---|---|---|---|
+| 27 | Cada regra no limiar, e os exemplos do plano | `FraudAssessmentTest`, `FraudScreeningTest` | Sim |
+| 28 a 32 | Segurar, aprovar, rejeitar, vencer, reenviar e recusar | `FraudScreeningTest`, `FraudReviewServiceTest`, `FraudScreensTest` | Sim |
+| 33 | 40 envios em segundos, com a triagem ligada | `FraudTest`, nos três bancos | Sim |
+| 34 | Suíte antiga com a triagem desligada, navegador com ela ligada | Trabalho `sqlite` | Sim |
+| 35 a 39 | Desfechos, recusas, o que quem recebeu vê, prazo, desistência e destino marcado | `PixMedServiceTest`, `ContestScreensTest`, `fraud.spec.ts` | Sim |
+
+### Fase 4: compra contestada, reembolsos e saúde
+
+| # | Critério | Prova | Resultado |
+|---|---|---|---|
+| 40 | Quatro desfechos de R$ 250,00; `disputes_provisional` termina em zero | `CardDisputeServiceTest` | Sim |
+| 41 | Perdida com a fatura paga: valor na fatura aberta, com `reverses_id` | `CardDisputeServiceTest` | Sim |
+| 42 | Segunda contestação, valor acima do que resta e estorno acima do que sobrou são recusados | `CardDisputeServiceTest`, `CardsTest` nos três bancos | Sim |
+| 43 | Trinta dias sem decisão: a favor do cliente, com o custo em `dispute_losses` | `CardDisputeServiceTest` | Sim |
+| 44 | Cinco tipos com estado e prazo, nada de outra pessoa, vazio | `RefundsScreenTest` | Sim |
+| 45 | Cada indicador da Saúde igual à consulta direta; atraso em dias | `HealthScreenTest` | Sim |
+| 46 | Jornada da v2 em 375, 768 e 1440 px, com `bank:audit` no fim | `jornada-v2.spec.ts` | Sim |
+| 47 | Acessibilidade nas telas novas, sem rolar para o lado | `acessibilidade.spec.ts`, trabalho `telas` | Sim |
+| 48 | Conferência de publicação e nenhuma dependência nova | `tools/conferir-publicacao.sh`, `git diff origin/main -- composer.json package.json` | Sim |
+
+### Consertos da revisão
+
+Cada defeito foi reproduzido por um teste que falhava antes do conserto. Os do canal `monthly` e da operadora que pagou entraram depois da corrida acima, com mais 3 testes.
+
+| Defeito | Prova |
+|---|---|
+| Aceitar um Pix contestado com uma análise pendente devolvia ao golpista o que estava retido | `PixMedServiceTest`, `ContestScreensTest`, `fraud.spec.ts` |
+| Trocar o segredo das duas etapas ou os códigos de recuperação não deixava evento | `SecurityEventsTest` |
+| Comando recusado pelo banco de dados levava CPF e cartão para o log | `NothingSecretInTheTrailTest` |
+| Nota de 500 caracteres com documento não cabia na trilha | `NothingSecretInTheTrailTest` |
+| Operador que é parte do caso lia a investigação | `OwnCaseTest`, `fraud.spec.ts` |
+| Reenviar um Pix aprovado, com a chave já fora do cadastro, dizia que o valor voltou | `FraudReviewServiceTest` |
+| O canal `monthly`, que o Laravel junta aos do projeto, gravava os valores do comando | `NothingSecretInTheTrailTest` |
+| Operadora que pagou lia a nota e os valores do caso na conta de quem recebeu, e quem é parte via o aviso da análise | `OwnCaseTest` |
+| Bloqueio, contestação de Pix e análise ficavam fora da prova misturada | `MixedRaceTest`, nos três bancos |
+
+### Cancelar compra pelo cliente
+
+Pedido do dono depois dos 48 critérios (V2.18 a V2.23 em `docs/decisoes/V2.md`). As provas são da mesma corrida, [52045686202](https://github.com/edsuuu/banking/actions/runs/52045686202), no [PR 9](https://github.com/edsuuu/banking/pull/9).
+
+| O quê | Prova | Resultado |
+|---|---|---|
+| Só a compra autorizada, uma vez, e o limite volta inteiro; vale com o cartão ou a conta bloqueados | `CardScreensTest` | Sim |
+| Loja confirma e cliente cancela juntos: um vence. Loja e cliente cancelam juntos: o limite volta uma vez | `CardsTest`, com 40 processos, nos três bancos | Sim |
+| Quem chega depois lê o motivo, o cliente e a loja | `CardScreensTest`, `acessibilidade.spec.ts` | Sim |
+| Compra de outra pessoa dá 404 | `IsolationTest` | Sim |
+| A trilha diz se foi o cliente ou a loja | `CardScreensTest`, `NothingSecretInTheTrailTest` | Sim |
+| Pergunta antes de cancelar; desistir da pergunta não muda nada | `cards.spec.ts` | Sim |
+| Faturas passadas à parte, futura de R$ 0,00 fora da lista, também com a tela aberta | `CardScreensTest`, `cards.spec.ts`, prints da tela Cartão olhados nas três larguras | Sim |
+
+### Não testado na v2
+
+- Leitor de tela, Safari, Firefox e celular de verdade.
+- A contagem de erros com mais de um servidor.
+- A tela Saúde com um livro-caixa de milhões de lançamentos.
 
 ## O que este teste achou e corrigiu
 

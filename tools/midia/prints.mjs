@@ -4,7 +4,7 @@
  *   node tools/midia/prints.mjs todos     todos os grupos
  *
  * Cada tela do grupo: { "nome", "como": e-mail de quem entra (sem ele, visitante), "confirma": true pede a senha
- * antes, "elemento": só esse pedaço, em dobro, até "altura", e "destino": onde gravar; "larguras": só essas, "dobra": true só a primeira dobra, "passos": [[ação, ...]] }. Ações: ir, preencher, escolher, clicar, link, tecla, esperar.
+ * antes, "elemento": só esse pedaço, em dobro, até "altura", e "destino": onde gravar; "larguras": só essas, "dobra": true só a primeira dobra, "passos": [[ação, ...]] }. Ações: ir, preencher, escolher, clicar, link, linha, abrir, tecla, esperar.
  */
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { Passos } from './Passos.mjs';

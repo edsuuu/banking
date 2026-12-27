@@ -6,6 +6,7 @@ namespace App\Livewire\Transfer;
 
 use App\Domain\Accounts\AccountNumber;
 use App\Domain\Money;
+use App\Livewire\Concerns\AwaitsReview;
 use App\Livewire\Concerns\MovesMoney;
 use App\Models\Wallet;
 use App\Services\Wallet\WalletService;
@@ -19,6 +20,7 @@ use Livewire\Component;
 
 final class Index extends Component
 {
+    use AwaitsReview;
     use MovesMoney;
 
     public string $branch = AccountNumber::BRANCH;
@@ -85,16 +87,15 @@ final class Index extends Component
 
         $destination = Wallet::query()->findOrFail($this->destinationId);
 
-        $transaction = $this->moveMoney('amount', fn () => $walletService->transfer($wallet, $destination, $this->reviewedCents, $this->operationKey, $confirmation));
+        $transaction = $this->sendMoney('amount', fn () => $walletService->transfer($wallet, $destination, $this->reviewedCents, $this->operationKey, $confirmation));
 
-        $this->transactionId = $transaction->id;
-
-        $this->step = 'done';
+        $this->transactionId = $transaction?->id;
+        $this->step = is_null($transaction) ? 'held' : 'done';
     }
 
     public function startOver(): void
     {
-        $this->reset('number', 'amount', 'step', 'destinationId', 'reviewedCents', 'transactionId');
+        $this->reset('number', 'amount', 'step', 'destinationId', 'reviewedCents', 'transactionId', 'answerBy');
         $this->renewKey();
     }
 
@@ -124,7 +125,7 @@ final class Index extends Component
         return view('livewire.transfer.index', [
             'stepNumber' => match ($this->step) {
                 'review' => 2,
-                'done' => 3,
+                'done', 'held' => 3,
                 default => 1,
             },
             'holderName' => $wallet->business->holderName(),

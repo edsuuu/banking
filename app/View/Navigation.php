@@ -18,6 +18,8 @@ final class Navigation
         ['transfer.index', 'Transferir', 'swap_horiz', 'Para outra conta, vendo o nome de quem recebe antes de enviar.'],
         ['pix.index', 'Pix', 'qr_code_2', 'Chaves, copia e cola, limites e devolução.'],
         ['withdrawals.index', 'Saques', 'outbound', 'O valor fica retido até o saque sair ou voltar.'],
+        ['cards.index', 'Cartão', 'credit_card', 'Limite, compras, faturas e bloqueio do cartão simulado.'],
+        ['refunds.index', 'Reembolsos', 'currency_exchange', 'O que voltou e o que pode voltar: Pix, compras e contestações.'],
         ['loans.index', 'Empréstimos', 'request_quote', 'Price e SAC, parcela a parcela, com atraso e encargos.'],
         ['debts.index', 'Dívidas', 'handshake', 'Acordo com desconto, e o que acontece quando ele quebra.'],
         ['consortium.index', 'Consórcio', 'groups', 'Cota, lance e assembleia com sorteio conferível.'],
@@ -33,6 +35,18 @@ final class Navigation
         ['links.index', 'Links', 'link', ''],
         ['webhooks.index', 'Webhooks', 'webhook', ''],
     ];
+
+    private const array OPERATION = [
+        ['operator.dashboard', 'Painel', 'monitoring', ''],
+        ['operator.reviews.index', 'Análises', 'policy', ''],
+        ['operator.contestations.index', 'Contestações', 'gavel', ''],
+        ['operator.accounts.index', 'Contas', 'manage_accounts', ''],
+        ['operator.audit', 'Auditoria', 'fact_check', ''],
+        ['operator.health', 'Saúde', 'monitor_heart', ''],
+    ];
+
+    /** Quatro e o "Mais": com seis, os nomes se encostam em 375 px. */
+    private const int BAR_SIZE = 4;
 
     private const array BAR = ['account.index', 'statement.index', 'transfer.index', 'pix.index'];
 
@@ -55,9 +69,25 @@ final class Navigation
     /**
      * @return list<array{route: string, label: string, icon: string, description: string, url: string, isActive: bool}>
      */
+    public function operation(): array
+    {
+        return $this->links(self::OPERATION);
+    }
+
+    /**
+     * @return list<array{route: string, label: string, icon: string, description: string, url: string, isActive: bool}>
+     */
     public function bar(): array
     {
         return array_values(array_filter($this->bank(), fn (array $link): bool => in_array($link['route'], self::BAR, true)));
+    }
+
+    /**
+     * @return list<array{route: string, label: string, icon: string, description: string, url: string, isActive: bool}>
+     */
+    public function operationBar(): array
+    {
+        return array_slice($this->operation(), 0, self::BAR_SIZE);
     }
 
     /**

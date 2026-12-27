@@ -1,6 +1,6 @@
 # banking
 
-Um banco para estudar por dentro. Tem conta, extrato, transferência, saque, Pix, empréstimo, acordo de dívida e consórcio, em Laravel e Livewire. Na tela ele se chama FinPay.
+Um banco para estudar por dentro. Tem conta, extrato, transferência, saque, Pix, empréstimo, acordo de dívida, cartão de crédito e consórcio, em Laravel e Livewire. Do outro lado do balcão há o operador, com bloqueio de conta, antifraude, contestações e trilha de auditoria. Na tela ele se chama FinPay.
 
 Todo dinheiro passa por um livro-caixa de partida dobrada: cada operação soma zero, saldo de cliente nunca fica negativo e um lançamento gravado nunca muda.
 
@@ -39,17 +39,24 @@ php artisan serve
 2. Abra a conta e faça um depósito pelo simulador, na própria tela da conta.
 3. Mande um Pix para `rafael@vizinho.example.com`, que é o banco de fora, também simulado. Antes de tirar dinheiro ele pede sua senha de novo.
 4. Contrate um empréstimo, gaste o dinheiro e avance os dias no simulador para ver a parcela atrasar.
+5. Peça um cartão, passe uma compra em três vezes pelo simulador e estorne uma parte para ver o que muda nas faturas.
+6. Conteste essa compra, ou um Pix pelo comprovante. Entre como operador para decidir, e veja o resultado em Reembolsos.
 
-Com o `db:seed` você também entra como `joao@example.com`, `ana@example.com` ou `bruno@example.com`, com a senha `password`.
+Com o `db:seed` você também entra como `joao@example.com`, `ana@example.com` ou `bruno@example.com`, com a senha `password`. Para ver o lado do banco, em `/operador`, entre como `operadora@example.com`.
 
 | Comando | O que faz |
 |---|---|
-| `php artisan bank:audit` | Confere o livro-caixa inteiro: soma zero, saldo igual ao extrato, ninguém negativo |
+| `php artisan bank:audit` | Confere o livro-caixa inteiro (soma zero, saldo igual ao extrato, ninguém negativo) e a trilha de auditoria |
 | `php artisan bank:run-day` | Fecha os dias pendentes: cobra parcela, quebra acordo vencido, faz assembleia. Repetir não repete efeito |
+| `php artisan bank:operator pessoa@example.com` | Dá o papel de operador a quem já tem cadastro. Com `--revoke`, tira |
 | `composer check` | Estilo, análise estática e testes |
 | `composer corrida` | Processos de verdade disputando o mesmo saldo, em SQLite |
 | `composer corrida:pg` | O mesmo em PostgreSQL 18, que o comando baixa para `tools/pg`, sobe e desliga |
 | `npm run e2e` | Teste de navegador, com o Chrome instalado |
+
+O operador vê filas, valores retidos, recusas, erros do dia e a última conferência dos livros na tela Saúde.
+
+`GET /saude`, para um monitor, responde 200 com `{"status":"ok"}` quando o banco de dados responde, o livro-caixa soma zero e a rotina do dia não está dois dias atrasada. Senão, 503. Os logs ficam em `storage/logs`, em JSON, e cada linha leva o `request_id` do pedido, o mesmo do cabeçalho `X-Request-Id`.
 
 O simulador é ligado por `BANKING_SIMULATOR` no `.env`. Ele cria dinheiro de mentira: desligue em qualquer lugar que outras pessoas acessem.
 
@@ -69,17 +76,20 @@ Com MySQL e log binário ligado, criar os gatilhos do livro-caixa pede um usuár
 
 **Geral**
 
-- Nada sai para fora: sem SPI, DICT, TED, boleto ou cartão. A exceção é a busca de CEP, que pergunta à BrasilAPI e à ViaCEP e pode falhar sem travar o cadastro.
+- Nada sai para fora: sem SPI, DICT, TED, boleto ou bandeira de cartão. A exceção é a busca de CEP, que pergunta à BrasilAPI e à ViaCEP e pode falhar sem travar o cadastro.
 - Quem tinha saldo na carteira antiga (`wallet_transactions`) começa do zero. O saldo não é importado.
 - Uma conta por titular. Não há conta conjunta nem encerramento.
-- Não há painel de operador. O papel do banco é do simulador e da rotina do dia.
+- O operador bloqueia conta, decide análises e contestações e lê a trilha e a tela Saúde. O resto do papel do banco é do simulador e da rotina do dia.
+- O antifraude soma pontos de sete regras fixas. Não vê aparelho, lugar nem rede.
+- A trilha acusa alteração, mas quem manda no servidor pode refazer a corrente inteira. Guarde fora dele o último hash que o `bank:audit` imprime.
 - Não há CSP estrita: as telas usam expressões Alpine na marcação.
 - O login pelo Google não foi testado com credenciais reais.
 - Só tema claro.
 
 **Pix**
 
-- Só QR estático. Sem QR dinâmico, agendamento, Pix automático, saque, troco ou MED.
+- Só QR estático. Sem QR dinâmico, agendamento, Pix automático, saque ou troco.
+- Só dá para contestar por golpe um Pix entre contas daqui, e o bloqueio não segue o dinheiro para a conta seguinte.
 - E-mail e celular viram chave sem provar a posse por código. Não há portabilidade nem reivindicação de chave.
 
 **Empréstimo e acordo**
@@ -88,6 +98,12 @@ Com MySQL e log binário ligado, criar os gatilhos do livro-caixa pede um usuár
 - Só pessoa física contrata.
 - Num acordo, um banco de verdade cobraria IOF complementar. Aqui a tela avisa e não cobra.
 - Parcela de acordo em atraso não ganha multa: dentro da tolerância é paga pelo valor, e depois dela o acordo quebra.
+
+**Cartão**
+
+- Crédito simulado, um por conta, só com os 4 dígitos finais. O simulador faz o papel da loja.
+- Só se paga o total da fatura fechada. Sem juros, multa ou rotativo: fatura vencida só para as compras novas.
+- A loja não responde à contestação: o operador decide com o que a pessoa contou.
 
 **Consórcio**
 

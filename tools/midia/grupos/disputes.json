@@ -1,0 +1,19 @@
+[
+    { "nome": "cartao", "como": "reembolsos@example.com", "passos": [["ir", "/cartao"]] },
+    { "nome": "motivo", "como": "reembolsos@example.com", "passos": [["ir", "/cartao"], ["link", "Contestar, compra em Livraria Aurora"], ["esperar", "Por que você contesta?"]] },
+    { "nome": "motivo-erro", "como": "reembolsos@example.com", "larguras": [375], "passos": [["ir", "/cartao"], ["link", "Contestar, compra em Livraria Aurora"], ["esperar", "Por que você contesta?"], ["clicar", "Continuar"], ["esperar", "Escolha o motivo."]] },
+    { "nome": "relato", "como": "reembolsos@example.com", "passos": [["ir", "/cartao"], ["link", "Contestar, compra em Livraria Aurora"], ["escolher", "Fui cobrado em dobro"], ["clicar", "Continuar"], ["esperar", "Quanto, e o que houve"]] },
+    { "nome": "relato-erro", "como": "reembolsos@example.com", "larguras": [375], "passos": [["ir", "/cartao"], ["link", "Contestar, compra em Livraria Aurora"], ["escolher", "Fui cobrado em dobro"], ["clicar", "Continuar"], ["esperar", "Quanto, e o que houve"], ["preencher", "Valor contestado, em reais", "900,00"], ["clicar", "Continuar"], ["esperar", "passa do que resta"]] },
+    { "nome": "conferencia", "como": "reembolsos@example.com", "passos": [["ir", "/cartao"], ["link", "Contestar, compra em Livraria Aurora"], ["escolher", "Fui cobrado em dobro"], ["clicar", "Continuar"], ["esperar", "Quanto, e o que houve"], ["preencher", "Relato (se quiser)", "Passei o cartão uma vez e a loja mandou duas notas."], ["clicar", "Continuar"], ["esperar", "Confira antes de contestar"]] },
+    { "nome": "em-analise", "como": "reembolsos@example.com", "passos": [["ir", "/cartao"], ["link", "Ver a contestação, compra em Móveis do Bairro"], ["esperar", "Resposta do banco até"]] },
+    { "nome": "perdida", "como": "reembolsos@example.com", "larguras": [375, 1440], "passos": [["ir", "/cartao"], ["link", "Ver a contestação, compra em Tênis do Porto"], ["esperar", "Não aceita"]] },
+    { "nome": "fatura", "como": "reembolsos@example.com", "passos": [["ir", "/cartao"], ["link", "Ver linhas"], ["esperar", "Voltar ao cartão"]] },
+    { "nome": "reembolsos", "como": "reembolsos@example.com", "passos": [["ir", "/reembolsos"]] },
+    { "nome": "reembolsos-vazio", "como": "vazia@example.com", "passos": [["ir", "/reembolsos"]] },
+    { "nome": "operador-fila", "como": "operadora@example.com", "confirma": true, "passos": [["ir", "/operador/contestacoes/cartao"]] },
+    { "nome": "operador-caso", "como": "operadora@example.com", "confirma": true, "passos": [["ir", "/operador/contestacoes/cartao"], ["clicar", "Analisar contestação de Rosa Lemos"], ["esperar", "Relato"]] },
+    { "nome": "operador-erro", "como": "operadora@example.com", "confirma": true, "larguras": [375], "passos": [["ir", "/operador/contestacoes/cartao"], ["clicar", "Analisar contestação de Rosa Lemos"], ["preencher", "Motivo da decisão", "curto"], ["clicar", "Decidir a favor do cliente"], ["esperar", "pelo menos 10"]] },
+    { "nome": "saude", "como": "operadora@example.com", "passos": [["ir", "/operador/saude"]] },
+    { "nome": "saude-conferida", "como": "operadora@example.com", "larguras": [1440], "passos": [["ir", "/operador/saude"], ["clicar", "Conferir agora"], ["esperar", "Tudo fecha"]] },
+    { "nome": "operador-decidida", "como": "operadora@example.com", "confirma": true, "larguras": [1440], "passos": [["ir", "/operador/contestacoes/cartao"], ["clicar", "Analisar contestação de Rosa Lemos"], ["preencher", "Motivo da decisão", "A loja não provou a entrega da poltrona."], ["clicar", "Decidir a favor do cliente"], ["esperar", "Decidida a favor do cliente"], ["esperar", "Nenhuma compra contestada"]] }
+]

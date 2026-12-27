@@ -1,7 +1,7 @@
 <div class="max-w-2xl">
     <x-bank.header title="Transferir">Disponível: <b class="figure whitespace-nowrap text-ink">{{ $available }}</b></x-bank.header>
 
-    <x-bank.steps :steps="['Dados', 'Conferência', 'Comprovante']" :current="$stepNumber" />
+    <x-bank.steps :steps="['Dados', 'Conferência', $step === 'held' ? 'Resposta' : 'Comprovante']" :current="$stepNumber" />
 
     @if($step === 'form')
         <form wire:key="step-form" wire:submit="review" class="mt-8 space-y-6">
@@ -37,6 +37,12 @@
                 <x-bank.button wire:click="confirm" class="max-sm:w-full" target="confirm" loading="Enviando...">Confirmar transferência</x-bank.button>
                 <x-bank.button variant="secondary" wire:click="back" class="max-sm:w-full" target="back">Voltar e corrigir</x-bank.button>
             </div>
+        </div>
+    @elseif($step === 'held')
+        <div wire:key="step-held" class="mt-8">
+            <x-bank.held limit="Se foi entre pessoas e à noite, o limite noturno usado não volta." :amount="$reviewedAmount" :to="$destinationName" :answer-by="$answerBy">
+                <x-bank.button variant="secondary" wire:click="startOver">Fazer outra</x-bank.button>
+            </x-bank.held>
         </div>
     @else
         <div wire:key="step-done" class="mt-8">

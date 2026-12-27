@@ -4,21 +4,39 @@ declare(strict_types=1);
 
 namespace Tests\Corrida;
 
+use App\Domain\Cards\DisputeReason;
+use App\Domain\Cards\PurchaseStatus;
+use App\Domain\Pix\MedSituation;
+use App\Domain\Pix\PixKey;
+use App\Domain\Pix\PixOrigin;
+use App\Exceptions\Fraud\OperationHeldException;
+use App\Models\Card;
+use App\Models\CardDispute;
+use App\Models\CardInvoice;
+use App\Models\CardPurchase;
 use App\Models\ConsortiumGroup;
 use App\Models\ConsortiumInstallment;
 use App\Models\ConsortiumQuota;
 use App\Models\DebtAgreement;
+use App\Models\FraudReview;
 use App\Models\Loan;
 use App\Models\LoanInstallment;
+use App\Models\PixKeyRegistration;
+use App\Models\PixMedCase;
 use App\Models\PixPayment;
+use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawalRequest;
 use App\Services\Bank\BusinessDate;
+use App\Services\Cards\CardDisputeService;
+use App\Services\Cards\CardInvoiceService;
+use App\Services\Cards\CardRefundService;
 use App\Services\Consortium\BidService;
 use App\Services\Consortium\ConsortiumService;
 use App\Services\Debts\AgreementService;
 use App\Services\Debts\AgreementSimulator;
 use App\Services\Pix\PixDirectoryService;
+use App\Services\Pix\PixMedService;
 use App\Services\Pix\PixPaymentService;
 use App\Services\Wallet\WalletService;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +45,7 @@ use RuntimeException;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Tests\Concerns\WithBankInvariants;
 use Tests\Concerns\WithDatabaseSnapshot;
+use Tests\Concerns\WithOperators;
 use Tests\Corrida\Scenarios\Mixed\KillMidway;
 use Tests\Corrida\Scenarios\Mixed\MixedTraffic;
 
@@ -38,18 +57,22 @@ final class InterruptionTest extends RaceTestCase
     use WithBankInvariants;
     use WithBankWorld;
     use WithDatabaseSnapshot;
+    use WithOperators;
 
     private const array OPERATIONS = [
         'abrir conta', 'depósito', 'transferência', 'Pix interno', 'Pix para fora', 'Pix de fora', 'devolução',
         'pedir saque', 'liquidar saque', 'cancelar saque', 'recusar saque', 'contratar empréstimo', 'pagar empréstimo',
         'aceitar acordo', 'pagar acordo', 'entrar no consórcio', 'pagar consórcio', 'lance', 'cancelar lance', 'assembleia',
+        'pedir cartão', 'comprar no cartão', 'confirmar compra', 'cancelar compra', 'estornar compra', 'pagar fatura', 'receber crédito', 'bloquear cartão',
+        'segurar envio', 'aprovar análise', 'rejeitar análise', 'contestar Pix', 'aceitar contestação',
+        'contestar compra', 'compra a favor do cliente', 'compra contra o cliente',
     ];
 
     #[DataProvider('operations')]
     public function test_killed_after_any_write_the_operation_leaves_nothing(string $operation): void
     {
         $wallets = $this->bankWorld();
-        $arguments = ['operation' => $operation, 'wallet_id' => $wallets[0], 'other_id' => $wallets[1], 'target_id' => $this->target($operation, $wallets)];
+        $arguments = ['operation' => $operation, 'wallet_id' => $wallets[0], 'other_id' => $operation === 'pedir cartão' ? $wallets[8] : $wallets[1], 'target_id' => $this->target($operation, $wallets)];
         $before = $this->snapshot();
 
         $kills = $this->killUntilItFinishes($arguments, step: 1, afterEachKill: function (int $killAfter) use ($before, $operation): void {
@@ -83,6 +106,7 @@ final class InterruptionTest extends RaceTestCase
     public function test_forty_processes_killed_at_random_leave_the_books_closed(): void
     {
         $wallets = $this->bankWorld();
+        $this->operator();
         $workers = $this->start(MixedTraffic::class, 40, ['wallet_ids' => $wallets, 'seconds' => 90]);
         $deaths = array_map(fn (): int => random_int(500, 12_000), $workers);
         asort($deaths);
@@ -101,6 +125,7 @@ final class InterruptionTest extends RaceTestCase
             }
         }
 
+        $this->waitForTheServerToDropTheDead();
         $this->assertGreaterThan($posted + 40, DB::table('ledger_transactions')->count());
         $this->assertBankInvariants();
 
@@ -111,6 +136,25 @@ final class InterruptionTest extends RaceTestCase
 
         $this->artisan('bank:run-day')->assertExitCode(0);
         $this->assertBankInvariants();
+    }
+
+    /**
+     * Matar o processo não encerra a sessão dele no servidor: um COMMIT que já tinha chegado termina depois, e podia cair
+     * entre duas leituras da conferência.
+     */
+    private function waitForTheServerToDropTheDead(): void
+    {
+        $sessions = match (DB::getDriverName()) {
+            'mysql' => 'select count(*) from information_schema.processlist where db = database() and id <> connection_id()',
+            'pgsql' => "select count(*) from pg_stat_activity where datname = current_database() and backend_type = 'client backend' and pid <> pg_backend_pid()",
+            default => null,
+        };
+        $until = microtime(true) + 60;
+
+        while (! is_null($sessions) && (int) DB::scalar($sessions) > 0) {
+            $this->assertLessThan($until, microtime(true), 'O servidor ainda tem sessão de processo morto.');
+            usleep(20_000);
+        }
     }
 
     /**
@@ -159,6 +203,9 @@ final class InterruptionTest extends RaceTestCase
         $wallets = $this->bankWorld();
         $agreement = $this->proposal($wallets);
         app(AgreementService::class)->accept($agreement);
+        $this->heldTransfer($wallets);
+        $this->contestedPix($wallets);
+        $this->contestedPurchase($wallets[0]);
         app(BusinessDate::class)->advance(45);
 
         return $wallets;
@@ -179,6 +226,13 @@ final class InterruptionTest extends RaceTestCase
             'parcelas' => $count('loan_installments', 'status'),
             'acordos' => $count('debt_agreements', 'status'),
             'assembleias' => DB::table('consortium_assemblies')->count(),
+            'faturas' => $count('card_invoices', 'status'),
+            'compras' => $count('card_purchases', 'status'),
+            'linhas de fatura' => $count('card_invoice_items', 'kind'),
+            'análises' => $count('fraud_reviews', 'status'),
+            'contestações' => $count('pix_med_cases', 'status'),
+            'compras contestadas' => $count('card_disputes', 'status'),
+            'limite em uso' => (int) DB::table('cards')->sum('used_cents'),
             'dia' => (string) DB::table('bank_settings')->value('last_run_date'),
         ];
     }
@@ -219,8 +273,55 @@ final class InterruptionTest extends RaceTestCase
             'lance' => ConsortiumQuota::query()->where('wallet_id', $wallets[0])->firstOrFail()->id,
             'cancelar lance' => app(BidService::class)->place(ConsortiumQuota::query()->where('wallet_id', $wallets[0])->firstOrFail(), 1, 'antes')->id,
             'assembleia' => $this->groupOnAssemblyDay()->id,
+            'comprar no cartão', 'bloquear cartão' => $this->cardOf($wallets[0])->id,
+            'confirmar compra', 'cancelar compra' => $this->purchaseOf($wallets[0], PurchaseStatus::Authorized)->id,
+            'contestar compra', 'estornar compra' => $this->purchaseOf($wallets[0], PurchaseStatus::Captured)->id,
+            'pagar fatura' => $this->closedInvoice($wallets[0])->id,
+            'receber crédito' => $this->cardInCredit($wallets[0])->id,
+            'aprovar análise', 'rejeitar análise' => $this->heldTransfer($wallets)->id,
+            'contestar Pix' => $this->paidPix($wallets)->id,
+            'aceitar contestação' => $this->contestedPix($wallets)->id,
+            'compra a favor do cliente', 'compra contra o cliente' => $this->contestedPurchase($wallets[0])->id,
             default => 0,
         };
+    }
+
+    /**
+     * @param  list<int>  $wallets
+     */
+    private function heldTransfer(array $wallets): FraudReview
+    {
+        $this->operator();
+        config(['fraud.screening' => true, 'fraud.hold_at' => 0]);
+
+        try {
+            app(WalletService::class)->transfer($this->walletById($wallets[0]), $this->walletById($wallets[1]), 1000, 'segurada', $this->recentConfirmation());
+        } catch (OperationHeldException) {
+            config(['fraud.screening' => false]);
+        }
+
+        return FraudReview::query()->sole();
+    }
+
+    /**
+     * @param  list<int>  $wallets
+     */
+    private function paidPix(array $wallets): PixPayment
+    {
+        $key = PixKey::fromStored(PixKeyRegistration::query()->where('wallet_id', $wallets[1])->oldest('id')->firstOrFail()->key);
+
+        return app(PixPaymentService::class)->send($this->walletById($wallets[0]), $key, app(PixDirectoryService::class)->find($key)?->registrationId, 5000, PixOrigin::Key, 'golpe', $this->recentConfirmation());
+    }
+
+    /**
+     * @param  list<int>  $wallets
+     */
+    private function contestedPix(array $wallets): PixMedCase
+    {
+        $this->operator();
+        $payer = $this->walletById($wallets[0]);
+
+        return app(PixMedService::class)->open($payer, $this->paidPix($wallets), MedSituation::Scam, '', User::query()->where('business_id', $payer->business_id)->sole());
     }
 
     /**
@@ -278,5 +379,40 @@ final class InterruptionTest extends RaceTestCase
         app(BusinessDate::class)->advance(40);
 
         return ConsortiumGroup::query()->where('name', 'Longo')->sole();
+    }
+
+    private function cardOf(int $walletId): Card
+    {
+        return Card::query()->where('wallet_id', $walletId)->sole();
+    }
+
+    private function purchaseOf(int $walletId, PurchaseStatus $status): CardPurchase
+    {
+        return $this->cardOf($walletId)->purchases()->where('status', $status)->sole();
+    }
+
+    private function contestedPurchase(int $walletId): CardDispute
+    {
+        $this->operator();
+        $purchase = $this->purchaseOf($walletId, PurchaseStatus::Captured);
+        $holder = User::query()->where('business_id', $this->walletById($walletId)->business_id)->sole();
+
+        return app(CardDisputeService::class)->open($purchase, DisputeReason::NotReceived, $purchase->refundableCents(), '', $holder);
+    }
+
+    private function closedInvoice(int $walletId): CardInvoice
+    {
+        app(BusinessDate::class)->advance(31);
+        $this->artisan('bank:run-day')->assertExitCode(0);
+
+        return $this->cardOf($walletId)->invoices()->where('number', 1)->sole();
+    }
+
+    private function cardInCredit(int $walletId): Card
+    {
+        app(CardInvoiceService::class)->pay($this->closedInvoice($walletId), $this->recentConfirmation());
+        app(CardRefundService::class)->refund($this->purchaseOf($walletId, PurchaseStatus::Captured), 30000, 'antes');
+
+        return $this->cardOf($walletId);
     }
 }

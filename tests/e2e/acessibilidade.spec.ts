@@ -7,15 +7,15 @@ const WIDTHS = [375, 1440];
 
 type Route = { uri: string; middleware: string[] };
 
-// Endereços com conta aberta já conferidos. A última prova compara com as rotas do Laravel: tela nova sem conferência reprova.
+// Endereços com conta aberta ou da operação já conferidos. A última prova compara com as rotas do Laravel: tela nova sem conferência reprova.
 const seen = new Set<string>();
 
 async function audit(page: Page, label: string, ignored: string[] = []): Promise<void> {
     for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 812 });
         await page.waitForLoadState('networkidle');
-        // A entrada da página anima a opacidade: medir no meio daria contraste falso.
-        await page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished)));
+        // A entrada da página anima a opacidade: medir no meio daria contraste falso. Animação cancelada também acabou.
+        await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished)));
         // "region" não é regra da WCAG e acusa o nome de quem entrou, no rodapé do menu lateral (docs/decisoes/T7.md).
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).disableRules(['region', ...ignored]).analyze();
 
@@ -101,6 +101,23 @@ test('Pix, chaves, cobrança, limites e devolução', async ({ page }) => {
     await follow(page, '/pix', 'a[href*="/pix/devolver/"]');
 });
 
+test('Pix contestado, por quem pagou e por quem recebeu, e o que está em conferência', async ({ page }) => {
+    await enter(page, 'contestou@example.com');
+    await confirm(page, '/pix');
+
+    for (const amount of ['300,00', '900,00']) {
+        await page.goto('/extrato');
+        await page.getByRole('row').filter({ hasText: `− ${amount}` }).getByRole('link').click();
+        await page.waitForURL('**/comprovante/*');
+        await follow(page, new URL(page.url()).pathname, 'a[href*="/pix/contestar/"]');
+    }
+
+    for (const email of ['contestada@example.com', 'emconferencia@example.com']) {
+        await enter(page, email);
+        await audit(page, `conta de ${email}`);
+    }
+});
+
 test('empréstimos, dívidas e acordos', async ({ page }) => {
     await enter(page, 'atraso@example.com');
     await visit(page, '/emprestimos');
@@ -118,6 +135,65 @@ test('empréstimos, dívidas e acordos', async ({ page }) => {
     }
 });
 
+test('cartão e fatura: sem cartão, em uso, vencida e com crédito', async ({ page }) => {
+    await enter(page, 'vazia@example.com');
+    await visit(page, '/cartao');
+
+    for (const email of ['cartao@example.com', 'faturavencida@example.com', 'creditocartao@example.com']) {
+        await enter(page, email);
+        await visit(page, '/cartao');
+        await follow(page, '/cartao', 'a[href*="/cartao/faturas/"]');
+    }
+});
+
+test('cancelar compra: depois da loja, com o motivo, e antes dela', async ({ page }) => {
+    await enter(page, 'cartao@example.com');
+    await page.goto('/cartao');
+    page.on('dialog', (dialog) => dialog.accept());
+    // A loja confirma em outra aba: quem cancela depois lê por quê.
+    const store = await page.context().newPage();
+    await store.goto('/cartao');
+    await store.getByRole('button', { name: 'Confirmar compra em Hotel Beira-Mar' }).click();
+    await expect(store.getByText('Hotel Beira-Mar já está na fatura')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancelar compra, Hotel Beira-Mar' }).click();
+    await expect(page.getByRole('alert')).toContainText('já foi confirmada pela loja');
+    await audit(page, 'cancelar compra que a loja já confirmou');
+
+    await store.getByLabel('Loja', { exact: true }).fill('Banca Central');
+    await store.getByLabel('Valor da compra, em reais').pressSequentially('10,00');
+    await store.getByRole('button', { name: 'Passar no cartão' }).click();
+    await expect(store.getByText('Compra autorizada: R$ 10,00')).toBeVisible();
+    await page.reload();
+    await page.getByRole('button', { name: 'Cancelar compra, Banca Central' }).click();
+    await expect(page.getByText('Compra em Banca Central cancelada')).toBeVisible();
+    await audit(page, 'compra cancelada pelo cliente');
+});
+
+test('compra contestada, em análise e passo a passo, e reembolsos com e sem linhas', async ({ page }) => {
+    await enter(page, 'vazia@example.com');
+    await visit(page, '/reembolsos');
+
+    await enter(page, 'reembolsos@example.com');
+    await visit(page, '/reembolsos');
+    await page.goto('/cartao');
+    await page.getByRole('link', { name: 'Ver a contestação, compra em Móveis do Bairro' }).click();
+    await expect(page.getByRole('heading', { name: 'Em análise' })).toBeVisible();
+    await visit(page, new URL(page.url()).pathname);
+
+    await page.goto('/cartao');
+    await page.getByRole('link', { name: 'Contestar, compra em Livraria Aurora' }).click();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByText('Escolha o motivo.')).toBeVisible();
+    await audit(page, 'motivo da contestação de compra, com erro');
+    await page.getByLabel('Fui cobrado em dobro').check();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByRole('heading', { name: 'Quanto, e o que houve' })).toBeFocused();
+    await audit(page, 'valor e relato da contestação de compra');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByRole('heading', { name: 'Confira antes de contestar' })).toBeFocused();
+    await audit(page, 'conferência da contestação de compra');
+});
+
 test('consórcio: grupos, cota e ata da assembleia', async ({ page }) => {
     await enter(page, 'consorcio@example.com');
     await visit(page, '/consorcio');
@@ -131,10 +207,37 @@ test('consórcio: grupos, cota e ata da assembleia', async ({ page }) => {
     await follow(page, new URL(group!).pathname, 'a[href*="/assembleias/"]');
 });
 
-test('nenhuma tela com conta aberta ficou sem conferência', () => {
+test('operação: painel, contas, conta, filas e auditoria, e o aviso para quem está bloqueado', async ({ page }) => {
+    await Navegador.login(page, 'operadora@example.com');
+    await page.waitForURL('**/operador');
+
+    for (const path of ['/operador', '/operador/contas', '/operador/saude', '/operador/auditoria']) {
+        await visit(page, path);
+    }
+
+    await page.locator('summary', { hasText: 'Conta bloqueada' }).first().click();
+    await audit(page, 'evento aberto');
+    await page.goto('/user/confirm-password');
+    await Navegador.confirmIdentity(page);
+    await page.waitForURL('**/operador');
+
+    for (const path of ['/operador/analises', '/operador/contestacoes', '/operador/contestacoes/cartao']) {
+        await visit(page, path);
+        await page.getByRole('button', { name: /^Analisar/ }).first().click();
+        await expect(page.getByLabel('Motivo da decisão')).toBeVisible();
+        await audit(page, `${path} com o caso aberto`);
+    }
+
+    await follow(page, '/operador/contas?bloqueadas=1', 'a[href*="/operador/contas/"]');
+
+    await enter(page, 'bloqueiovalor@example.com');
+    await audit(page, 'conta com aviso de bloqueio');
+});
+
+test('nenhuma tela com conta aberta ou da operação ficou sem conferência', () => {
     const routes = JSON.parse(execFileSync('php', ['artisan', 'route:list', '--json'], { encoding: 'utf8' })) as Route[];
     const expected = routes
-        .filter((route) => route.middleware.some((middleware) => middleware.endsWith('EnsureAccountIsOpen')))
+        .filter((route) => route.middleware.some((middleware) => /Ensure(AccountIsOpen|Operator)$/.test(middleware)))
         .map((route) => `/${route.uri.replace(/\{\w+\}/g, '{id}')}`);
 
     expect(expected.length).toBeGreaterThan(20);

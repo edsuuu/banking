@@ -13,6 +13,7 @@ use App\Models\LedgerTransaction;
 use App\Models\Loan;
 use App\Models\LoanInstallment;
 use App\Models\User;
+use App\Services\Bank\BusinessDate;
 use App\Services\Loans\LoanService;
 use App\Services\Loans\LoanSimulator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -141,6 +142,32 @@ final class LoanServiceTest extends TestCase
         $this->assertSame(979157 - 99863, $this->cents($this->marina));
         $this->assertSame(['customer:'.$loan->wallet_id => -99863, 'interest_income' => 29000, 'loans_receivable' => 70863], $this->legsOf($first));
         $this->assertSame([InstallmentStatus::Paid, 70863, 29000, 0, '2027-01-23'], $this->paid($installment));
+    }
+
+    /**
+     * O gancho paga a parcela por fora assim que ela é lida, e o dia vira: o valor calculado já é outro. Aqui os dois usam
+     * a mesma conexão, e a recusa desfaz tudo; que só um pagamento entra, quem prova é a corrida.
+     */
+    public function test_who_read_the_installment_before_another_payment_is_told_it_changed(): void
+    {
+        $loan = $this->borrow($this->marina);
+        $this->emptyAccount($this->marina);
+        $this->startOn('2027-01-23');
+        $this->advance(3);
+        $this->deposit($this->marina, 500000);
+        $installment = $this->installment($loan, 1);
+        $this->assertSame(InstallmentStatus::Overdue, $installment->status);
+
+        $isFirstRead = true;
+        LoanInstallment::retrieved(function () use ($installment, &$isFirstRead): void {
+            if ($isFirstRead) {
+                $isFirstRead = false;
+                app(LoanService::class)->pay($installment);
+                app(BusinessDate::class)->advance(1);
+            }
+        });
+
+        $this->assertRefused('Esta parcela mudou de situação agora há pouco', fn () => app(LoanService::class)->pay($installment));
     }
 
     public function test_an_installment_is_not_paid_before_the_due_date(): void

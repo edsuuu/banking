@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Services\Bank\BusinessDate;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -32,6 +33,8 @@ final class RunBankDay extends Command
             $this->error('A rotina parou no meio de um dia. Rode de novo: ela retoma desse dia.');
 
             return self::FAILURE;
+        } finally {
+            Context::forget('business_date');
         }
 
         $this->info('Nenhum dia pendente.');

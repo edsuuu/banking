@@ -1,0 +1,19 @@
+[
+    { "nome": "sem-cartao", "como": "vazia@example.com", "passos": [["ir", "/cartao"]] },
+    { "nome": "cartao-novo", "como": "lia@example.com", "larguras": [375], "passos": [["ir", "/cartao"], ["clicar", "Pedir cartão"], ["esperar", "Nenhuma compra ainda"]] },
+    { "nome": "cartao-novo", "como": "caio@example.com", "larguras": [768], "passos": [["ir", "/cartao"], ["clicar", "Pedir cartão"], ["esperar", "Nenhuma compra ainda"]] },
+    { "nome": "cartao-novo", "como": "tres@example.com", "larguras": [1440], "passos": [["ir", "/cartao"], ["clicar", "Pedir cartão"], ["esperar", "Nenhuma compra ainda"]] },
+    { "nome": "cartao-bloqueado", "como": "lia@example.com", "larguras": [375], "passos": [["ir", "/cartao"], ["clicar", "Bloquear cartão"], ["esperar", "Cartão bloqueado. Nenhuma"]] },
+    { "nome": "cartao-bloqueado", "como": "caio@example.com", "larguras": [768], "passos": [["ir", "/cartao"], ["clicar", "Bloquear cartão"], ["esperar", "Cartão bloqueado. Nenhuma"]] },
+    { "nome": "cartao-bloqueado", "como": "tres@example.com", "larguras": [1440], "passos": [["ir", "/cartao"], ["clicar", "Bloquear cartão"], ["esperar", "Cartão bloqueado. Nenhuma"]] },
+    { "nome": "cartao", "como": "cartao@example.com", "passos": [["ir", "/cartao"]] },
+    { "nome": "fatura-aberta", "como": "cartao@example.com", "passos": [["ir", "/cartao"], ["link", "Ver linhas"], ["esperar", "Voltar ao cartão"]] },
+    { "nome": "fatura-fechada", "como": "cartao@example.com", "passos": [["ir", "/cartao"], ["link", "Ver e pagar"], ["esperar", "Voltar ao cartão"]] },
+    { "nome": "cartao-vencido", "como": "faturavencida@example.com", "passos": [["ir", "/cartao"]] },
+    { "nome": "fatura-sem-saldo", "como": "faturavencida@example.com", "confirma": true, "passos": [["ir", "/cartao"], ["link", "Ver e pagar"], ["clicar", "Pagar R$ 189,90"], ["esperar", "Saldo insuficiente"]] },
+    { "nome": "cartao-credito", "como": "creditocartao@example.com", "passos": [["ir", "/cartao"]] },
+    { "nome": "fatura-vazia", "como": "lia@example.com", "passos": [["ir", "/cartao"], ["link", "Ver linhas"], ["esperar", "Nenhuma linha nesta fatura"]] },
+    { "nome": "loja-erro", "como": "cartao@example.com", "passos": [["ir", "/cartao"], ["clicar", "Passar no cartão"], ["esperar", "é obrigatório"]] },
+    { "nome": "loja-recusada", "como": "faturavencida@example.com", "passos": [["ir", "/cartao"], ["preencher", "Loja", "Banca Central"], ["preencher", "Valor da compra, em reais", "10,00"], ["clicar", "Passar no cartão"], ["esperar", "Compra recusada"]] },
+    { "nome": "fatura-paga", "como": "cartao@example.com", "confirma": true, "larguras": [1440], "passos": [["ir", "/cartao"], ["link", "Ver e pagar"], ["clicar", "Pagar R$ 175,00"], ["esperar", "Fatura paga"]] }
+]

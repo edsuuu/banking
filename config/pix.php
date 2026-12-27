@@ -13,6 +13,10 @@ $keysRule = [
     'url' => 'https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/X_ManualOperacionaldoDICT.pdf',
     'checked_at' => '2026-12-23',
 ];
+$contestRule = [
+    'url' => 'https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Guia_MED.pdf',
+    'checked_at' => '2026-12-26',
+];
 
 return [
     'institution' => ['name' => 'FinPay (banco de estudo)', 'ispb' => '99999999'],
@@ -34,6 +38,13 @@ return [
 
     'refund_days' => 90,
 
+    // Pix contestado por golpe, o Mecanismo Especial de Devolução.
+    'contest' => [
+        'days' => 80,
+        'analysis_days' => 7,
+        'description_max' => 2000,
+    ],
+
     'received_at_night_lock' => 'Não aplicado nesta versão',
 
     'parameters' => [
@@ -54,6 +65,9 @@ return [
                 'url' => 'https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=Resolu%C3%A7%C3%A3o%20BCB&p2=1',
                 'checked_at' => '2026-12-23',
             ],
+            'contest.days' => ['label' => 'Prazo para contestar um Pix por golpe, contando o último dia', 'unit' => 'dias', 'source' => 'Guia do MED 4.4, itens 4.2.4 e 6', ...$contestRule],
+            'contest.analysis_days' => ['label' => 'Prazo do banco para analisar um Pix contestado', 'unit' => 'dias corridos', 'source' => 'Guia do MED 4.4, item 6, etapa 5', ...$contestRule],
+            'contest.description_max' => ['label' => 'Tamanho do relato de quem contesta', 'unit' => 'caracteres', 'source' => 'Guia do MED 4.4, item 6', ...$contestRule],
             'institution.ispb' => ['label' => 'ISPB fictício deste banco', 'unit' => '', ...$projectRule],
             'external_institution.ispb' => ['label' => 'ISPB fictício do banco de fora', 'unit' => '', ...$projectRule],
             'received_at_night_lock' => [

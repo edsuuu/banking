@@ -1,6 +1,6 @@
 # banking: decisões
 
-As decisões de arquitetura, com alternativa e motivo, estão em `docs/arquitetura.md`, seção 7 (D1 a D26). As de cada tarefa vão em `docs/decisoes/T<n>.md`. Aqui fica o que o pedido do dono manda listar.
+As decisões de arquitetura, com alternativa e motivo, estão em `docs/arquitetura.md`, seção 7 (D1 a D26). As de cada tarefa vão em `docs/decisoes/T<n>.md`, e as da v2 em `docs/decisoes/V<n>.md`. Aqui fica o que o pedido do dono manda listar.
 
 ## Colunas e tabelas existentes
 
@@ -14,6 +14,20 @@ Ficam no banco, sem uso pelo código novo, à espera do dono:
 | `wallets.available_balance`, `wallets.pending_balance` | Já não eram escritas; o saldo vem do livro-caixa |
 | `withdrawal_requests.transaction_id` | Apontava para `wallet_transactions`; entra `ledger_transaction_id` |
 | `wallet_holds.amount`, `withdrawal_requests.amount` | Decimais e obrigatórias: continuam preenchidas a partir de `amount_cents`, que é a verdade |
+
+### Migrations da v2
+
+Só acrescentam. Nenhuma coluna que já existia muda.
+
+| Migration | O que cria | Para quê |
+|---|---|---|
+| `2026_12_26_000001_add_role_to_users` | `users.role`, com `customer` para quem já existe | Separar quem trabalha no banco de quem tem conta |
+| `2026_12_26_000002_create_audit_trail_tables` | `audit_events`, `audit_head` e os gatilhos que recusam `UPDATE` e `DELETE` | Trilha de auditoria encadeada |
+| `2026_12_26_000003_create_account_blocks_tables` | `account_blocks`, `account_block_holds` | Bloqueio de conta e as retenções de cada um |
+| `2026_12_26_000004_create_cards_tables` | `cards`, `card_purchases`, `card_invoices`, `card_invoice_items`, `card_refunds`, quatro tipos de lançamento e os gatilhos que recusam `UPDATE` e `DELETE` nas linhas de fatura | Cartão de crédito simulado |
+| `2026_12_26_000005_create_fraud_reviews_table` | `fraud_reviews` | O que a triagem segurou ou recusou, com a decisão do operador |
+| `2026_12_26_000006_create_pix_med_cases_table` | `pix_med_cases` | Pix contestado por golpe, da abertura ao resultado |
+| `2026_12_26_000007_create_card_disputes_table` | `card_disputes` e três tipos de lançamento | Compra contestada, com o crédito provisório e o resultado |
 
 ## Onde o pedido do dono vence a `style-edsu`
 

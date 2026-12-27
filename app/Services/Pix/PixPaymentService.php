@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services\Pix;
 
+use App\Domain\Fraud\FraudOperation;
 use App\Domain\Ledger\Posting;
 use App\Domain\Pix\EndToEndId;
 use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixOrigin;
 use App\Domain\Pix\PixParty;
 use App\Exceptions\Wallet\WalletException;
+use App\Models\FraudReview;
 use App\Models\LedgerTransaction;
+use App\Models\PixKeyRegistration;
 use App\Models\PixPayment;
 use App\Models\Wallet;
 use App\Services\Bank\RecentConfirmation;
+use App\Services\Fraud\FraudScreening;
+use App\Services\Fraud\ScreenedOperation;
 use App\Services\Ledger\LedgerService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -25,11 +30,13 @@ final readonly class PixPaymentService
         private LedgerService $ledger,
         private PixDirectoryService $directory,
         private PixLimitService $limits,
+        private FraudScreening $screening,
     ) {}
 
     /**
      * $reviewedRegistrationId é o cadastro da chave que a pessoa viu na conferência, nulo no banco de fora. Se a
-     * chave trocou de dono desde então, o dinheiro não sai.
+     * chave trocou de dono desde então, o dinheiro não sai. Segurado para conferência ou recusado, sobe exceção:
+     * OperationHeldException ou OperationDeniedException.
      *
      * @throws WalletException
      */
@@ -52,15 +59,51 @@ final readonly class PixPaymentService
         }
 
         if (is_null($receiver) || $receiver->registrationId !== $reviewedRegistrationId) {
+            $this->screening->assertNotReviewed($wallet, $ledgerKey);
+
             return $this->alreadySent($ledgerKey) ?? throw new WalletException('Essa chave mudou desde a conferência. Volte e confira o destino de novo.');
         }
 
-        return $this->record($ledgerKey, $this->directory->partyOf($wallet), $receiver, $cents, [
-            'key' => $key->value,
+        $request = ['key' => $key->value, 'origin' => $origin->value, 'txid' => $txid, 'description' => $description];
+        $operation = new ScreenedOperation($wallet, FraudOperation::Pix, $ledgerKey, $cents, [
+            'to_wallet_id' => $receiver->walletId,
+            'registration_id' => $receiver->registrationId,
+            'external_key' => is_null($receiver->walletId) ? $key->value : null,
             'origin' => $origin->value,
             'txid' => $txid,
             'description' => $description,
-        ], $wallet);
+        ]);
+
+        return $this->screening->run(
+            $operation,
+            fn (): PixPayment => $this->record($ledgerKey, $this->directory->partyOf($wallet), $receiver, $cents, $request, $wallet),
+            fn () => $this->limits->consume($wallet, $receiver, $cents),
+        );
+    }
+
+    /**
+     * Executa o que o operador aprovou, com a chave do pedido, se a chave Pix ainda leva à mesma conta. O limite já foi
+     * gasto quando a operação foi segurada.
+     *
+     * @throws WalletException
+     */
+    public function resume(FraudReview $review): PixPayment
+    {
+        $payload = $review->payload;
+        $registration = PixKeyRegistration::query()->where('wallet_id', $payload['to_wallet_id'])->whereKey($payload['registration_id'])->first();
+        $key = $payload['external_key'] ?? $registration?->key;
+        $receiver = is_null($registration) ? $this->directory->external((string) $key) : $this->directory->partyOf($registration->wallet, $registration->id);
+
+        if (is_null($receiver)) {
+            throw new WalletException('A chave Pix de destino mudou depois do pedido. Esta operação só pode ser rejeitada.');
+        }
+
+        return $this->record($review->request_key, $this->directory->partyOf($review->wallet), $receiver, $review->amount_cents, [
+            'key' => $key,
+            'origin' => $payload['origin'],
+            'txid' => $payload['txid'],
+            'description' => $payload['description'],
+        ]);
     }
 
     /**

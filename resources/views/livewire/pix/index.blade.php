@@ -52,6 +52,12 @@
                     <x-bank.button variant="secondary" wire:click="back" class="max-sm:w-full" target="back">Voltar e corrigir</x-bank.button>
                 </div>
             </div>
+        @elseif($step === 'held')
+            <div wire:key="step-held" class="mt-8">
+                <x-bank.held limit="O limite de Pix usado hoje não volta." :amount="$reviewedAmount" :to="$receiverName" :answer-by="$answerBy">
+                    <x-bank.button variant="secondary" wire:click="startOver">Fazer outro</x-bank.button>
+                </x-bank.held>
+            </div>
         @else
             <div wire:key="step-done" class="mt-8">
                 <h2 data-step-title tabindex="-1" class="display text-3xl text-ok outline-none">Pix enviado</h2>

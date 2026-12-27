@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Socialite\Facades\Socialite;
@@ -146,12 +147,12 @@ class AuthController extends Controller
         $action = app(ConfirmTwoFactorAuthentication::class);
 
         try {
-            $action($user, $request->code);
+            DB::transaction(fn () => $action($user, $request->code));
 
             if ($user->two_factor_confirmed_at) {
                 session(['auth.password_confirmed_at' => time()]);
 
-                Log::channel('daily')->info('Sudo Mode: 2FA Confirmed', [
+                Log::channel('auth')->info('[INFO] identidade confirmada pelo código de duas etapas', [
                     'user_id' => $user->id,
                     'ip' => $request->ip()
                 ]);
@@ -159,7 +160,7 @@ class AuthController extends Controller
                 return redirect()->intended(route('settings.index'));
             }
         } catch (\Exception $e) {
-            Log::channel('daily')->error('Sudo Mode: 2FA Confirmation Error', [
+            Log::channel('auth')->error('[ERRO] confirmação de identidade pelo código de duas etapas falhou', [
                 'user_id' => $user->id,
                 'message' => $e->getMessage(),
                 'ip' => $request->ip()

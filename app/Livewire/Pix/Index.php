@@ -9,6 +9,7 @@ use App\Domain\Pix\BrCode;
 use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixLimitPeriod;
 use App\Domain\Pix\PixOrigin;
+use App\Livewire\Concerns\AwaitsReview;
 use App\Livewire\Concerns\MovesMoney;
 use App\Models\PixPayment;
 use App\Models\Wallet;
@@ -27,6 +28,7 @@ use Livewire\Component;
 
 final class Index extends Component
 {
+    use AwaitsReview;
     use MovesMoney;
 
     private const int LONGEST_CODE = 1000;
@@ -151,7 +153,7 @@ final class Index extends Component
 
         $this->validate(['description' => ['string', 'max:140']]);
 
-        $this->transactionId = $this->moveMoney('amount', fn (): PixPayment => $payments->send(
+        $payment = $this->sendMoney('amount', fn (): PixPayment => $payments->send(
             $wallet,
             PixKey::fromStored($this->key),
             $this->registrationId,
@@ -161,9 +163,10 @@ final class Index extends Component
             $confirmation,
             $this->sentDescription(),
             $this->txid,
-        ))->ledger_transaction_id;
+        ));
 
-        $this->step = 'done';
+        $this->transactionId = $payment?->ledger_transaction_id;
+        $this->step = is_null($payment) ? 'held' : 'done';
     }
 
     public function startOver(): void
@@ -249,7 +252,7 @@ final class Index extends Component
             'stepNumber' => match ($this->step) {
                 'amount' => 2,
                 'review' => 3,
-                'done' => 4,
+                'done', 'held' => 4,
                 default => 1,
             },
             'available' => Money::label($available),

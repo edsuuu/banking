@@ -74,7 +74,9 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: telas
-          path: docs/evidencias
+          path: |
+            docs/evidencias
+            site/assets/*.png
           retention-days: 7
 
   # Bancos descartáveis e sem senha: não há segredo para guardar.
@@ -111,7 +113,9 @@ jobs:
       - run: vendor/bin/phpunit --testsuite Feature
       # Os testes deixam o banco vazio. A auditoria daqui confere o que o seed gravou neste servidor.
       - run: php artisan migrate:fresh --seed --force
-      - run: php artisan bank:audit | tee /dev/stderr | grep -q '^[1-9][0-9.]* lançamentos conferidos. O livro-caixa fecha'
+      # Dois passos: num pipe, a saída com erro da trilha se perderia.
+      - run: php artisan bank:audit > bank-audit.txt || { cat bank-audit.txt; exit 1; }
+      - run: cat bank-audit.txt && grep -q '^[1-9][0-9.]* lançamentos conferidos. O livro-caixa fecha' bank-audit.txt
 
   mysql:
     runs-on: ubuntu-latest

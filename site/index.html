@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>FinPay, um banco para estudar por dentro</title>
-    <meta name="description" content="Conta, extrato, transferência, Pix, empréstimo, acordo de dívida e consórcio em Laravel e Livewire, com livro-caixa de partida dobrada. Sistema de estudo.">
+    <meta name="description" content="Conta, extrato, transferência, Pix, cartão, empréstimo, acordo de dívida e consórcio em Laravel e Livewire, com livro-caixa de partida dobrada. Sistema de estudo.">
     <meta name="theme-color" content="#f6f1e7">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
@@ -29,7 +29,7 @@
         <div class="largura dobra">
             <div>
                 <h1>Um banco para estudar por dentro</h1>
-                <p>Conta, Pix, empréstimo, acordo de dívida e consórcio, em Laravel e Livewire. Cada centavo fica num livro-caixa de partida dobrada.</p>
+                <p>Conta, Pix, cartão, empréstimo, acordo de dívida e consórcio, em Laravel e Livewire. Cada centavo fica num livro-caixa de partida dobrada.</p>
                 <p>Este extrato saiu do sistema rodando. Abra um lançamento e veja de onde o dinheiro veio e para onde foi.</p>
                 <div class="acoes">
                     <a class="botao cheio" href="#rodar">Rodar no seu computador</a>
@@ -208,6 +208,70 @@
                 </div>
             </section>
 
+            <section aria-labelledby="titulo-cartao">
+                <div class="margem"><div>
+                    <h2 id="titulo-cartao">Cartão de crédito</h2>
+                    <p>Autorizar reserva o limite. O dinheiro só entra no livro-caixa quando a loja confirma, com uma linha por parcela.</p>
+                    <p>O estorno sai da última parcela para a primeira. Do cartão só existem os quatro dígitos finais.</p>
+                </div></div>
+                <div class="corpo">
+                    <figure>
+                        <picture>
+                            <source media="(width >= 48rem)" srcset="assets/cartao.png" width="2192" height="1800">
+                            <img src="assets/cartao-celular.png" width="686" height="1960" loading="lazy" alt="Tela do cartão, com o limite disponível, a fatura aberta e o cartão desenhado só com os quatro dígitos finais.">
+                        </picture>
+                    </figure>
+                </div>
+            </section>
+
+            <section aria-labelledby="titulo-golpe">
+                <div class="margem"><div>
+                    <h2 id="titulo-golpe">Pix contestado por golpe</h2>
+                    <p>Quem pagou contesta pelo comprovante. O valor fica separado na conta de quem recebeu, e um operador decide em até sete dias.</p>
+                    <p>Só volta o que ainda estava lá.</p>
+                </div></div>
+                <div class="corpo">
+                    <figure>
+                        <picture>
+                            <source media="(width >= 48rem)" srcset="assets/golpe.png" width="1344" height="900">
+                            <img src="assets/golpe-celular.png" width="686" height="1092" loading="lazy" alt="Contestação de Pix em análise, com o protocolo e a data até quando o banco responde.">
+                        </picture>
+                    </figure>
+                </div>
+            </section>
+
+            <section aria-labelledby="titulo-reembolsos">
+                <div class="margem"><div>
+                    <h2 id="titulo-reembolsos">Reembolsos</h2>
+                    <p>Pix devolvido, compra cancelada, estorno, compra contestada e golpe numa lista só, com estado e prazo.</p>
+                    <p>Na compra contestada, o crédito entra na hora. Sem decisão em 30 dias, quem paga é o banco.</p>
+                </div></div>
+                <div class="corpo">
+                    <figure>
+                        <picture>
+                            <source media="(width >= 48rem)" srcset="assets/reembolsos.png" width="2192" height="764">
+                            <img src="assets/reembolsos-celular.png" width="686" height="1504" loading="lazy" alt="Lista de reembolsos com Pix contestado, Pix devolvido, compra contestada, compra cancelada e estorno, cada um com valor, estado e prazo.">
+                        </picture>
+                    </figure>
+                </div>
+            </section>
+
+            <section aria-labelledby="titulo-saude">
+                <div class="margem"><div>
+                    <h2 id="titulo-saude">Do outro lado do balcão</h2>
+                    <p>O operador bloqueia contas, decide o que o antifraude segurou e as contestações. Cada decisão entra numa trilha encadeada, que acusa linha alterada ou apagada.</p>
+                    <p>A tela Saúde mostra filas, valores retidos, erros do dia e se os livros fecham.</p>
+                </div></div>
+                <div class="corpo">
+                    <figure>
+                        <picture>
+                            <source media="(width >= 48rem)" srcset="assets/saude.png" width="2192" height="1640">
+                            <img src="assets/saude-celular.png" width="686" height="2200" loading="lazy" alt="Tela Saúde: a conferência do livro-caixa e da trilha diz que tudo fecha, a rotina do dia está em dia, e as filas mostram quantos casos esperam decisão.">
+                        </picture>
+                    </figure>
+                </div>
+            </section>
+
             <section aria-labelledby="titulo-corrida">
                 <div class="margem"><div>
                     <h2 id="titulo-corrida">Todo mundo ao mesmo tempo</h2>
@@ -221,6 +285,7 @@
                             <tr><td>40 Pix de R$&nbsp;100,00 com limite de R$&nbsp;500,00</td><td>5</td></tr>
                             <tr><td>40 envios da mesma operação, com a mesma chave</td><td>1</td></tr>
                             <tr><td>20 pagamentos da mesma parcela</td><td>1</td></tr>
+                            <tr><td>40 contestações da mesma compra no cartão</td><td>1</td></tr>
                         </tbody>
                     </table>
                     <p class="nota">No fim, <code>php artisan bank:audit</code> confere que a soma de todas as contas é zero e que nenhum cliente ficou negativo.</p>

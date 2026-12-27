@@ -1,5 +1,8 @@
 <?php
 
+use App\Logging\CountErrors;
+use App\Logging\HideDatabaseValues;
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -50,7 +53,9 @@ return [
     |
     */
 
-    'channels' => [
+    // Todo canal desta lista passa por HideDatabaseValues, menos o emergency, que o Laravel monta sem olhar o tap. O
+    // Laravel ainda junta os canais padrão dele que faltarem aqui, e esses entram sem o filtro: declare todos.
+    'channels' => array_map(fn (array $channel): array => [...$channel, 'tap' => [...$channel['tap'] ?? [], HideDatabaseValues::class]], [
 
         'stack' => [
             'driver' => 'stack',
@@ -60,6 +65,7 @@ return [
 
         'single' => [
             'driver' => 'single',
+            'tap' => [CountErrors::class.':single'],
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
@@ -70,6 +76,14 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
+            'replace_placeholders' => true,
+        ],
+
+        'monthly' => [
+            'driver' => 'monthly',
+            'path' => storage_path('logs/laravel.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'max_files' => 3,
             'replace_placeholders' => true,
         ],
 
@@ -129,20 +143,24 @@ return [
 
         'auth' => [
             'driver' => 'daily',
+            'tap' => [CountErrors::class.':auth'],
             'path' => storage_path('logs/auth.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
         ],
 
-        'banking' => [
+        ...array_map(fn (string $channel): array => [
             'driver' => 'daily',
-            'path' => storage_path('logs/banking.log'),
+            'name' => $channel,
+            'tap' => [CountErrors::class.":{$channel}"],
+            'path' => storage_path("logs/{$channel}.log"),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
-            'replace_placeholders' => true,
-        ],
+            'formatter' => JsonFormatter::class,
+            'formatter_with' => ['includeStacktraces' => true],
+        ], array_combine($channels = ['banking', 'cards', 'fraud', 'operator', 'audit'], $channels)),
 
-    ],
+    ]),
 
 ];

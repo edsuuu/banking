@@ -5,6 +5,7 @@ namespace App\Livewire\Settings\Security;
 use App\Livewire\Concerns\ConfirmsIdentity;
 use App\Services\Bank\RecentConfirmation;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
@@ -40,7 +41,7 @@ class TwoFactor extends Component
             'code' => 'required|string',
         ]);
 
-        $confirm(Auth::user(), $this->code);
+        DB::transaction(fn () => $confirm(Auth::user(), $this->code));
 
         if (Auth::user()->fresh()->two_factor_confirmed_at) {
             $this->showingRecoveryCodes = true;
@@ -55,7 +56,7 @@ class TwoFactor extends Component
             return;
         }
 
-        $disable(Auth::user());
+        DB::transaction(fn () => $disable(Auth::user()));
 
         $this->showingRecoveryCodes = false;
         
@@ -68,7 +69,7 @@ class TwoFactor extends Component
             return;
         }
 
-        $generate(Auth::user());
+        DB::transaction(fn () => $generate(Auth::user()));
 
         $this->showingRecoveryCodes = true;
     }

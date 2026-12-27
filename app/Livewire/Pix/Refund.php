@@ -78,7 +78,7 @@ final class Refund extends Component
             'refundable' => Money::label($payment->refundableCents()),
             'available' => Money::label($walletService->getAvailableBalance($this->account())),
             'deadline' => $refunds->deadline($payment)->format('d/m/Y'),
-            'isOpen' => $refunds->isOpen($payment),
+            'closedReason' => $refunds->closedReason($payment),
             'refundedAmount' => Money::label($this->refundedCents),
         ]);
     }

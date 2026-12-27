@@ -43,7 +43,7 @@ final class OpenAccountTest extends TestCase
         app(OpenAccount::class)->open($this->holder(), self::ADDRESS);
 
         $this->assertSame(
-            ['admin_fee_income', 'agreements_receivable', 'discounts_granted', 'interest_income', 'iof_payable', 'late_fee_income', 'loans_receivable', 'settlement'],
+            ['admin_fee_income', 'agreements_receivable', 'discounts_granted', 'dispute_losses', 'disputes_provisional', 'interest_income', 'iof_payable', 'late_fee_income', 'loans_receivable', 'settlement'],
             LedgerAccount::query()->whereNull('wallet_id')->where('allow_negative', 1)->orderBy('code')->pluck('code')->all(),
         );
     }

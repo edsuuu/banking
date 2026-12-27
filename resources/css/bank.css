@@ -398,6 +398,11 @@
             width: 100%;
         }
 
+        /* Reembolsos: estado e prazo são texto, e dividem a largura com o quê. */
+        .refunds .ledger-memo {
+            width: auto;
+        }
+
         .ledger :is(th, td).ledger-money {
             border-left: 1px solid var(--color-rule);
             text-align: right;
@@ -418,6 +423,41 @@
         .ledger-tag {
             display: none;
         }
+    }
+
+    /* Fatura e compras no celular: a data em cima, e o valor na linha da descrição. */
+    @container (width < 38rem) {
+        .ledger-pair .ledger-memo {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        /* Reembolsos: o quê e valor na primeira linha, estado e prazo na segunda. */
+        .refunds .ledger-memo {
+            flex-basis: calc(100% - 9rem);
+        }
+
+        .refunds .refund-status {
+            margin-right: auto;
+        }
+    }
+
+    /* Cartão desenhado, na proporção de um de verdade. */
+    .credit-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        width: 100%;
+        max-width: 22rem;
+        aspect-ratio: 1.586;
+        padding: 1.25rem;
+        border-radius: 14px;
+        background: var(--color-ink);
+        color: var(--color-paper);
+    }
+
+    .credit-card-blocked {
+        background: repeating-linear-gradient(135deg, transparent 0 14px, rgb(255 255 255 / 0.07) 14px 28px) var(--color-ink-soft);
     }
 
     /* Folha pautada em branco: o vazio parece uma folha esperando o primeiro lançamento. */

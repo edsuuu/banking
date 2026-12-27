@@ -18,6 +18,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // O exemplo é o passado de cada conta, contado em segundos: a triagem veria uma rajada.
+        config(['fraud.screening' => false]);
+
         $this->call([
             PlanSeeder::class,
             WebhookEventSeeder::class,

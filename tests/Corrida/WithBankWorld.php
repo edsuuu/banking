@@ -13,6 +13,8 @@ use App\Models\Wallet;
 use App\Models\WithdrawalMethod;
 use App\Services\Bank\BusinessDate;
 use App\Services\Bank\RecentConfirmation;
+use App\Services\Cards\CardPurchaseService;
+use App\Services\Cards\CardService;
 use App\Services\Consortium\ConsortiumService;
 use App\Services\Loans\LoanService;
 use App\Services\Pix\PixKeyService;
@@ -21,8 +23,8 @@ use RuntimeException;
 use Tests\Concerns\WithHolders;
 
 /**
- * Um banco em funcionamento: gente com saldo, chave Pix e conta para saque, devedores com parcela atrasada e dois
- * grupos de consórcio. Vem tudo pelos serviços da tela.
+ * Um banco em funcionamento: gente com saldo, chave Pix e conta para saque, devedores com parcela atrasada dois
+ * grupos de consórcio e cartões em uso. Vem tudo pelos serviços da tela.
  */
 trait WithBankWorld
 {
@@ -65,6 +67,10 @@ trait WithBankWorld
         $this->group('Longo', 120000, 12, array_slice($wallets, 0, 6));
         $this->group('Curto', 60000, 3, array_slice($wallets, 6, 3));
 
+        foreach (array_slice($users, 0, 8) as $user) {
+            $this->cardInUse($user);
+        }
+
         return array_map(fn (Wallet $wallet): int => $wallet->id, $wallets);
     }
 
@@ -93,6 +99,18 @@ trait WithBankWorld
         }
 
         return $user;
+    }
+
+    /**
+     * Uma compra em três vezes já na fatura e outra que a loja ainda não confirmou.
+     */
+    private function cardInUse(User $user): void
+    {
+        $card = app(CardService::class)->order($this->walletOf($user), $user);
+        $purchases = app(CardPurchaseService::class);
+
+        $purchases->capture($purchases->authorize($card, 'Mercado da Vila', 30000, 3, 'mundo-confirmada'));
+        $purchases->authorize($card, 'Livraria Central', 5000, 1, 'mundo-autorizada');
     }
 
     /**
