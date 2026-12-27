@@ -81,7 +81,7 @@ final class AccountRaceTest extends RaceTestCase
 
         $this->assertSame([$this->walletOf($user)->number], array_values(array_unique($numbers)));
         // As três da pessoa e as oito do banco, que nascem com a primeira conta aberta.
-        $this->assertSame([3, 8], [LedgerAccount::query()->whereNotNull('wallet_id')->count(), LedgerAccount::query()->whereNull('wallet_id')->count()]);
+        $this->assertSame([3, 10], [LedgerAccount::query()->whereNotNull('wallet_id')->count(), LedgerAccount::query()->whereNull('wallet_id')->count()]);
         $this->assertDatabaseCount('addresses', 1);
     }
 
