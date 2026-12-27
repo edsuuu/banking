@@ -38,13 +38,13 @@
                         @if($block['amount'])
                             <p class="mt-1 text-sm">Valor: <b class="figure whitespace-nowrap">{{ $block['amount'] }}</b>@if($block['isActive'] && $block['pending']). Falta separar <b class="figure whitespace-nowrap">{{ $block['pending'] }}</b>@endif</p>
                         @endif
-                        @unless($isOwn)
+                        @if($block['note'])
                             <p class="mt-1 text-sm [overflow-wrap:anywhere]">Nota interna: {{ $block['note'] }}</p>
-                        @endunless
+                        @endif
                         @if($block['releasedAt'])
-                            <p class="mt-1 text-sm [overflow-wrap:anywhere]">Encerrado em <span class="figure">{{ $block['releasedAt'] }}</span>@unless($isOwn): {{ $block['releaseNote'] }}@endunless</p>
+                            <p class="mt-1 text-sm [overflow-wrap:anywhere]">Encerrado em <span class="figure">{{ $block['releasedAt'] }}</span>@if($block['releaseNote']): {{ $block['releaseNote'] }}@endif</p>
                         @elseif($block['hasOrigin'])
-                            <p class="mt-2 text-sm font-semibold">Este bloqueio nasceu de um caso e sai pelo resultado dele.</p>
+                            <p class="mt-2 text-sm font-semibold">Este bloqueio nasceu de um caso{{ $block['isFromOwnCase'] ? ' em que a sua conta é parte' : '' }} e sai pelo resultado dele.</p>
                         @elseif(! $isOwn)
                             <form wire:submit="releaseBlock({{ $block['id'] }})" class="mt-3 space-y-3">
                                 <x-bank.textarea name="releaseNotes.{{ $block['id'] }}" label="Motivo para desbloquear" maxlength="500" />

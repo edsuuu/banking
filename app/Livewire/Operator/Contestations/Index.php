@@ -53,6 +53,7 @@ final class Index extends Component
     private function row(PixMedCase $case, PixMedService $contests, WalletService $wallets): array
     {
         $isDeciding = $case->id === $this->openId && $case->status === MedStatus::Analysing;
+        $isOwn = in_array($this->operator()->business_id, [$case->payer->business_id, $case->receiver->business_id], true);
         $heldElsewhereCents = $isDeciding ? $wallets->getHeldBalance($case->receiver) - (int) $case->block?->heldCents() : 0;
 
         return [
@@ -67,13 +68,13 @@ final class Index extends Component
             'requested' => Money::label($case->requested_cents),
             'held' => Money::label((int) $case->block?->heldCents()),
             'heldElsewhere' => $heldElsewhereCents > 0 ? Money::label($heldElsewhereCents) : null,
-            'isWaitingForReview' => $isDeciding && $contests->isWaitingForReview($case),
+            'isWaitingForReview' => $isDeciding && ! $isOwn && $contests->isWaitingForReview($case),
             'situation' => $case->situation->label(),
             'description' => $case->description,
             'openedAt' => $case->created_at->format('d/m/Y H:i'),
             'answerBy' => $case->analysis_due_on->format('d/m/Y'),
             'isPending' => $case->status === MedStatus::Analysing,
-            'isOwn' => in_array($this->operator()->business_id, [$case->payer->business_id, $case->receiver->business_id], true),
+            'isOwn' => $isOwn,
         ];
     }
 

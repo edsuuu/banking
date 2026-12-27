@@ -6,6 +6,7 @@ namespace Tests\Feature\Operator;
 
 use App\Domain\Audit\AuditAction;
 use App\Domain\Blocks\BlockType;
+use App\Domain\Money;
 use App\Domain\Pix\MedSituation;
 use App\Exceptions\Fraud\OperationHeldException;
 use App\Livewire\Operator;
@@ -35,6 +36,10 @@ final class OwnCaseTest extends PixTestCase
     private const string RELEASE_NOTE = 'Cadastro conferido com o titular';
 
     private const string REVIEW_NOTE = 'Envio não reconhecido pelo titular';
+
+    private const string CASE_NOTE = 'Quem pagou reconheceu a compra';
+
+    private const int MISSING_CENTS = 7654321;
 
     private User $olga;
 
@@ -79,6 +84,29 @@ final class OwnCaseTest extends PixTestCase
 
         $this->contestation($this->bruno)->assertSee('Você faz parte deste caso')->assertDontSee($secrets);
         $this->contestation($this->olga)->assertSee($secrets);
+    }
+
+    public function test_the_operator_in_the_case_is_not_told_about_the_operation_under_review(): void
+    {
+        $this->leaveTheCaseIncomplete();
+
+        $this->contestation($this->bruno)->assertSee('Você faz parte deste caso')->assertDontSee('operação em conferência');
+        $this->contestation($this->olga)->assertSee('operação em conferência');
+    }
+
+    public function test_the_operator_who_paid_reads_nothing_of_the_case_in_the_account_of_who_received(): void
+    {
+        $this->leaveTheCaseIncomplete();
+        $this->marina->forceFill(['role' => 'operator'])->save();
+        $secrets = [$this->case->protocol, 'Falta separar', Money::label(self::MISSING_CENTS)];
+
+        // As notas dos outros bloqueios da conta continuam à vista: neles ela não é parte.
+        $this->accountOf($this->marina, $this->bruno)->assertDontSee($secrets)->assertSee([self::NOTE, 'em que a sua conta é parte']);
+        $this->accountOf($this->olga, $this->bruno)->assertSee($secrets)->assertDontSee('em que a sua conta é parte');
+
+        app(PixMedService::class)->reject($this->case, self::CASE_NOTE, $this->olga, $this->justConfirmed());
+        $this->accountOf($this->marina, $this->bruno)->assertDontSee([self::CASE_NOTE, ...$secrets]);
+        $this->accountOf($this->olga, $this->bruno)->assertSee(self::CASE_NOTE);
     }
 
     public function test_the_operator_does_not_read_the_rules_that_held_an_operation_of_theirs(): void
@@ -135,6 +163,14 @@ final class OwnCaseTest extends PixTestCase
         );
 
         return FraudReview::query()->latest('id')->firstOrFail();
+    }
+
+    /**
+     * Bruno já gastou parte do que o caso pede, e tem um envio em conferência que pode voltar para completar.
+     */
+    private function leaveTheCaseIncomplete(): void
+    {
+        $this->case->block?->update(['amount_cents' => self::MISSING_CENTS, 'pending_cents' => self::MISSING_CENTS]);
     }
 
     private function accountOf(User $operator, User $holder): Testable
