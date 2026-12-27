@@ -43,7 +43,7 @@ final class Dashboard extends Component
                 'holder' => $block->wallet->business->holderName(),
                 'number' => $block->wallet->number,
                 'type' => $block->type->label(),
-                'reason' => $block->publicReason(),
+                'reason' => is_null($block->origin_type) ? $block->publicReason() : 'Pix recebido e contestado',
                 'since' => $block->created_at->format('d/m/Y'),
             ])
             ->all());

@@ -108,6 +108,11 @@ final class OwnCaseTest extends PixTestCase
         $this->assertCount(1, $rows);
     }
 
+    public function test_the_panel_says_why_the_account_is_blocked_to_who_works_in_the_bank(): void
+    {
+        Livewire::actingAs($this->olga)->test(Operator\Dashboard::class)->assertSee('Pix recebido e contestado')->assertDontSee('que você recebeu');
+    }
+
     private function heldTransfer(User $from, User $to, string $key): FraudReview
     {
         $this->assertThrows(
