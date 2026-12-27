@@ -13,6 +13,7 @@ use App\Models\CardDispute;
 use App\Models\CardPurchase;
 use App\Models\User;
 use App\Services\Cards\CardDisputeService;
+use App\Services\Cards\CardInvoiceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -62,10 +63,11 @@ final class DisputeScreensTest extends TestCase
             ->set('reason', DisputeReason::NotReceived->value)->call('choose')->assertHasNoErrors()->assertSee('Quanto, e o que houve')
             ->set('amount', '250,01')->call('review')->assertHasErrors('amount')->assertSee('O valor passa do que resta desta compra, R$ 250,00.')
             ->set('amount', '0,00')->call('review')->assertHasErrors('amount')
-            ->set('amount', '200,00')->set('description', self::STORY)->call('review')->assertHasNoErrors()->assertSee('Confira antes de contestar')->assertSee('03/02/2027')
-            ->call('open')->assertHasNoErrors()->assertSee('Em análise')->assertSee(CardDispute::query()->sole()->protocol)->assertSee('Resposta do banco até');
+            ->set('amount', '200,00')->set('description', self::STORY)->call('review')->assertHasNoErrors()->assertSee('Confira antes de contestar')->assertSee('03/02/2027')->assertSee('Ele só libera limite, e só vai para a conta, se a decisão for a seu favor')
+            ->call('open')->assertHasNoErrors()->assertSee('Em análise')->assertSee(CardDispute::query()->sole()->protocol)->assertSee('Resposta do banco até')->assertSee('Ele só libera limite, e só vai para a conta, se a decisão for a seu favor');
 
-        $this->get(route('cards.index'))->assertSee('Em contestação')->assertSee('R$ 200,00')->assertSee('Ver a contestação');
+        $this->get(route('cards.index'))->assertSee('Em contestação')->assertSee('R$ 200,00')->assertSee('Ver a contestação')
+            ->assertSeeHtml('data-testid="card-used">R$ 250,00<')->assertSeeText('R$ 200,00 em contestação. O limite só volta se você ganhar.');
         $this->get(route('cards.invoice', $this->card->openInvoice()->id))->assertSee('Crédito provisório de Mercado da Vila, em contestação');
     }
 
@@ -106,6 +108,25 @@ final class DisputeScreensTest extends TestCase
 
         $this->screen()->assertSee('Aceita, crédito definitivo');
         $this->get(route('cards.index'))->assertSee('Contestação aceita');
+    }
+
+    public function test_the_provisional_credit_is_shown_apart_and_cannot_be_received(): void
+    {
+        $refunded = $this->buy($this->card, 10000);
+        $this->advance(6);
+        app(CardInvoiceService::class)->pay($this->invoice($this->card, 1), $this->confirmation());
+        $dispute = $this->dispute();
+        $card = fn (): Testable => Livewire::actingAs($this->marina)->test(Cards\Index::class);
+
+        $card()->assertSeeText('R$ 250,00 de crédito provisório')->assertDontSee('Receber crédito na conta')
+            ->call('receiveCredit')->assertHasErrors('credit');
+
+        $this->refundPurchase($refunded, 10000);
+        $card()->assertSeeText('Você tem R$ 100,00 de crédito no cartão')->assertSeeText('R$ 250,00 de crédito provisório')
+            ->call('receiveCredit')->assertHasNoErrors()->assertSee('R$ 100,00 na sua conta')->assertDontSee('Receber crédito na conta');
+
+        app(CardDisputeService::class)->expire($dispute);
+        $card()->assertSeeText('Você tem R$ 250,00 de crédito no cartão')->assertDontSeeText('provisório');
     }
 
     public function test_who_is_in_the_case_does_not_decide_it(): void

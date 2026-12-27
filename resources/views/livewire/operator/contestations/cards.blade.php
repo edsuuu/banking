@@ -1,5 +1,5 @@
 <div class="max-w-6xl">
-    <x-bank.header title="Contestações">Compra no cartão contestada. O cliente já tem o crédito provisório; sem decisão no prazo, ele fica com ele e o banco paga</x-bank.header>
+    <x-bank.header title="Contestações">Compra no cartão contestada. O cliente tem o crédito provisório na fatura, mas o limite só volta se ele ganhar. Sem decisão no prazo, ele ganha e o banco paga</x-bank.header>
 
     @if($done)
         <x-bank.notice tone="ok" class="mb-6">{{ $done }}</x-bank.notice>

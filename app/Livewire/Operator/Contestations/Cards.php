@@ -22,7 +22,7 @@ final class Cards extends Component
 
     public function accept(CardDisputeService $disputes): void
     {
-        $this->decide(fn (RecentConfirmation $confirmation) => $disputes->accept($this->disputed(), $this->note, $this->operator(), $confirmation), 'Decidida a favor do cliente. O crédito dele virou definitivo.');
+        $this->decide(fn (RecentConfirmation $confirmation) => $disputes->accept($this->disputed(), $this->note, $this->operator(), $confirmation), 'Decidida a favor do cliente. O crédito dele virou definitivo e o limite foi liberado.');
     }
 
     public function reject(CardDisputeService $disputes): void
