@@ -123,9 +123,13 @@ final class AuditTrail
         });
     }
 
+    /**
+     * A marca nunca é maior que o número mais curto que ela encobre, de 11 algarismos: a nota de quem decidiu já vem no
+     * tamanho da coluna.
+     */
     private function withoutLongNumbers(string $text): string
     {
-        return (string) preg_replace('~\d(?:[ ./-]?\d){10,}~', '[número removido]', $text);
+        return (string) preg_replace('~\d(?:[ ./-]?\d){10,}~', '[removido]', $text);
     }
 
     /**

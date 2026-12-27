@@ -6,6 +6,7 @@ namespace Tests\Feature\Audit;
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Audit\AuditAction;
+use App\Domain\Blocks\BlockType;
 use App\Domain\Cards\DisputeReason;
 use App\Domain\Pix\MedSituation;
 use App\Domain\Pix\PixKey;
@@ -25,6 +26,8 @@ use App\Models\FraudReview;
 use App\Models\PixMedCase;
 use App\Models\PixPayment;
 use App\Models\User;
+use App\Services\Bank\OperatorDecision;
+use App\Services\Blocks\AccountBlockService;
 use App\Services\Cards\CardDisputeService;
 use App\Services\Cards\CardPurchaseService;
 use App\Services\Fraud\FraudReviewService;
@@ -108,7 +111,7 @@ final class NothingSecretInTheTrailTest extends TestCase
         $this->assertEqualsCanonicalizing(array_column(AuditAction::cases(), 'value'), $events->pluck('event')->unique()->values()->all(), 'Ação nova na trilha entra nesta jornada.');
 
         $trail = json_encode($events->map(fn (AuditEvent $event): array => $event->getAttributes())->all(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $this->assertStringContainsString('[número removido]', $trail);
+        $this->assertStringContainsString('[removido]', $trail);
         $this->assertHasNoSecret($trail, array_filter($secrets));
 
         foreach (['audit', 'operator', 'banking', 'cards', 'fraud'] as $channel) {
@@ -151,6 +154,21 @@ final class NothingSecretInTheTrailTest extends TestCase
             $this->assertMatchesRegularExpression("/SQLSTATE\\[\\w+\\].*{$statement} [^\\n]*\\?/s", $text, 'a falha precisa continuar diagnosticável');
             $this->assertHasNoSecret($text, ['529.982.247-25', '4111 1111 1111 1111', 'Pediram', '$2y$', $email]);
         }
+    }
+
+    /**
+     * A coluna aceita 500 caracteres, e a nota também: encobrir não pode fazer o motivo crescer.
+     */
+    public function test_a_note_of_the_maximum_size_still_fits_without_the_documents(): void
+    {
+        $marina = $this->holderWithAccount('Marina Costa', 50000);
+        $note = mb_str_pad(str_repeat('52998224725, 529.982.247-25. ', 12), OperatorDecision::NOTE_MAX, 'á');
+
+        app(AccountBlockService::class)->block($this->walletOf($marina), BlockType::Outbound, 'security_check', $note, null, $this->operator(), $this->justConfirmed());
+
+        $reason = (string) AuditEvent::query()->sole()->reason;
+        $this->assertSame(24, mb_substr_count($reason, '[removido]'));
+        $this->assertLessThanOrEqual(OperatorDecision::NOTE_MAX, mb_strlen($reason));
     }
 
     private function disputedPurchase(User $marina): void
