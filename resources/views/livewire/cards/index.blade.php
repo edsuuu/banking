@@ -96,7 +96,7 @@
                                                 <span>{{ $purchase['installments'] }}</span>
                                                 @if($purchase['refunded'])<span>estornado <span class="figure whitespace-nowrap">{{ $purchase['refunded'] }}</span></span>@endif
                                                 @if($purchase['disputed'])<span>contestado <span class="figure whitespace-nowrap">{{ $purchase['disputed'] }}</span></span>@endif
-                                                @if($purchase['disputeLabel'])<a wire:navigate href="{{ route('cards.dispute', $purchase['id']) }}" class="inline-flex min-h-11 items-center font-semibold text-action underline underline-offset-4">{{ $purchase['disputeLabel'] }}<span class="sr-only">, compra em {{ $purchase['merchant'] }}</span></a>@endif
+                                                @if($purchase['disputeLabel'])<a wire:navigate href="{{ route('cards.dispute', $purchase['id']) }}" class="inline-flex min-h-11 items-center font-semibold text-action underline underline-offset-4" aria-label="{{ $purchase['disputeLabel'] }}, compra em {{ $purchase['merchant'] }}">{{ $purchase['disputeLabel'] }}</a>@endif
                                             </span>
                                         </td>
                                         <td role="cell" class="ledger-money font-semibold">{{ $purchase['amount'] }}</td>
