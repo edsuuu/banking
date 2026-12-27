@@ -147,17 +147,7 @@ final class CardScreensTest extends TestCase
         $this->advance(8);
 
         $screen->call('cancelPurchase', $purchase->id)->assertSee('O prazo da loja para confirmar esta compra venceu.');
-        $this->assertSame(PurchaseStatus::Expired, $purchase->refresh()->status);
-    }
-
-    public function test_the_purchase_of_someone_else_is_not_found(): void
-    {
-        $this->cardOf($this->marina);
-        $bruno = $this->holderWithAccount('Bruno Dias', 0);
-        $purchase = $this->authorizePurchase($this->cardOf($bruno), 30000);
-
-        $this->screen()->call('cancelPurchase', $purchase->id)->assertNotFound();
-        $this->assertSame(PurchaseStatus::Authorized, $purchase->refresh()->status);
+        $this->assertSame([PurchaseStatus::Expired, 0], [$purchase->refresh()->status, AuditEvent::query()->where('event', 'card.purchase_cancelled')->count()]);
     }
 
     public function test_invoices_come_in_the_order_people_expect_without_the_empty_future_ones(): void

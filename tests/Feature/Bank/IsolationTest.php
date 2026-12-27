@@ -56,6 +56,7 @@ final class IsolationTest extends TestCase
     private const array ACTIONS = [
         'compra: confirmar' => [Cards\Index::class, 'capture', 'purchase'],
         'compra: cancelar' => [Cards\Index::class, 'cancel', 'purchase'],
+        'compra: cancelar como cliente' => [Cards\Index::class, 'cancelPurchase', 'purchase'],
         'chave: remover' => [Pix\Keys::class, 'remove', 'key'],
         'saque: cancelar' => [Withdrawals\Index::class, 'cancel', 'withdrawal'],
         'saque: liquidar' => [Withdrawals\Index::class, 'settle', 'withdrawal'],

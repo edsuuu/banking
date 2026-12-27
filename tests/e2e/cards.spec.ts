@@ -96,6 +96,33 @@ test('a pessoa cancela a compra que a loja ainda não confirmou, depois de confi
     await expect(page.getByTestId('card-used')).not.toHaveText(used);
 });
 
+test('a fatura que vira passada com a tela aberta vai para a lista dela', async ({ page }) => {
+    await openCard(page, 'vazia@example.com');
+    await page.getByRole('button', { name: 'Pedir cartão' }).click();
+    const current = page.getByRole('region', { name: 'Faturas', exact: true });
+    const past = page.getByRole('region', { name: 'Faturas passadas' });
+    await expect(current.getByRole('listitem')).toHaveCount(1);
+    await expect(past).toHaveCount(0);
+
+    const simulator = await page.context().newPage();
+    await simulator.goto('/conta');
+    await simulator.getByLabel('Avançar dias, de 1 a 60').fill('31');
+    await simulator.getByRole('button', { name: 'Avançar' }).click();
+    await expect(simulator.getByText('Hoje, no banco, é')).toBeVisible();
+
+    await buy(page, 'Banca Central', '10,00', '1');
+    await expect(past).toHaveCount(1);
+    await expect(past.getByRole('listitem').first()).toContainText('Paga');
+    await expect(current.getByRole('listitem')).toHaveCount(1);
+    await expect(current).toContainText('Aberta');
+
+    // Outro pedido, com as duas listas já na tela.
+    await page.getByRole('button', { name: 'Bloquear cartão' }).click();
+    await expect(page.getByText('Cartão bloqueado. Nenhuma compra nova passa')).toBeVisible();
+    await expect(past).toHaveCount(1);
+    await expect(current.getByRole('listitem')).toHaveCount(1);
+});
+
 test('paga a fatura fechada, e o pagamento sai no comprovante e no extrato', async ({ page }) => {
     await openCard(page, 'cartao@example.com');
     await page.getByRole('link', { name: 'Ver e pagar' }).click();
