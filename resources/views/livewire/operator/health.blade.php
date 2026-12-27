@@ -76,7 +76,7 @@
                     <table class="w-full text-sm">
                         <caption class="sr-only">Lançamentos por tipo, hoje e nos últimos 7 dias</caption>
                         <thead>
-                            <tr class="border-b-3 border-double border-ink text-left text-xs text-ink-soft"><th scope="col" class="px-4 py-2">Tipo</th><th scope="col" class="px-3 py-2 text-right">Hoje</th><th scope="col" class="px-4 py-2 text-right">7 dias</th></tr>
+                            <tr class="border-b-3 border-double border-ink text-left text-xs text-ink-soft"><th scope="col" class="px-4 py-2">Tipo</th><th scope="col" class="px-3 py-2 text-right">Hoje</th><th scope="col" class="px-4 py-2 text-right whitespace-nowrap">7 dias</th></tr>
                         </thead>
                         <tbody class="divide-y divide-rule">
                             @foreach($movements as $movement)

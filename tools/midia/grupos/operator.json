@@ -10,7 +10,7 @@
     { "nome": "bloquear-erro", "como": "operadora@example.com", "confirma": true, "passos": [["ir", "/operador/contas?bloqueadas=1"], ["link", "Célia Bastos"], ["escolher", "Bloqueio de valor"], ["esperar", "Se o saldo for menor"], ["preencher", "Motivo da decisão", "curto"], ["clicar", "Bloquear conta"], ["esperar", "pelo menos 10"]] },
     { "nome": "bloqueada", "como": "operadora@example.com", "confirma": true, "passos": [["ir", "/operador/contas?bloqueadas=1"], ["link", "Célia Bastos"], ["escolher", "Bloqueio de valor"], ["preencher", "Valor em reais", "300,00"], ["preencher", "Motivo da decisão", "Ofício de exemplo número 30, da vara cível."], ["clicar", "Bloquear conta"], ["esperar", "Conta bloqueada. A pessoa"]] },
     { "nome": "auditoria", "como": "operadora@example.com", "passos": [["ir", "/operador/auditoria"]] },
-    { "nome": "auditoria-evento", "como": "operadora@example.com", "passos": [["ir", "/operador/auditoria"], ["abrir", "Bloqueio encerrado"]] },
+    { "nome": "auditoria-evento", "como": "operadora@example.com", "passos": [["ir", "/operador/auditoria?evento=account.block_released"], ["abrir", "Bloqueio encerrado"]] },
     { "nome": "auditoria-filtros", "como": "operadora@example.com", "dobra": true, "larguras": [375], "passos": [["ir", "/operador/auditoria"], ["clicar", "Filtros"]] },
     { "nome": "auditoria-vazio", "como": "operadora@example.com", "passos": [["ir", "/operador/auditoria?conta=999999-9"], ["esperar", "Nenhum evento com esses filtros"]] },
     { "nome": "cliente-bloqueio-saida", "como": "bloqueiosaida@example.com", "passos": [["ir", "/conta"]] },

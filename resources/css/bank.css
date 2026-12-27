@@ -398,6 +398,11 @@
             width: 100%;
         }
 
+        /* Reembolsos: estado e prazo são texto, e dividem a largura com o quê. */
+        .refunds .ledger-memo {
+            width: auto;
+        }
+
         .ledger :is(th, td).ledger-money {
             border-left: 1px solid var(--color-rule);
             text-align: right;
