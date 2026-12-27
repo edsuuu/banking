@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Cards;
 
 use App\Domain\Cards\CardStatus;
+use App\Domain\Cards\DisputeStatus;
 use App\Domain\Cards\InvoiceItemKind;
 use App\Domain\Cards\InvoiceStatus;
 use App\Domain\Cards\PurchaseStatus;
@@ -181,7 +182,9 @@ final class Index extends Component
      */
     private function purchaseRow(CardPurchase $purchase): array
     {
-        $isReturned = $purchase->returned_cents > 0;
+        $refundedCents = (int) $purchase->getAttribute('refunded_cents');
+        $dispute = $purchase->dispute;
+        $isDisputed = ! is_null($dispute) && $dispute->status !== DisputeStatus::Lost;
 
         return [
             'id' => $purchase->id,
@@ -191,16 +194,23 @@ final class Index extends Component
             'amount' => Money::digits($purchase->amount_cents),
             'status' => match (true) {
                 ! is_null($purchase->decline_reason) => 'Recusada: '.mb_strtolower($purchase->decline_reason->label()),
-                $isReturned => $purchase->refundableCents() === 0 ? 'Estornada' : 'Estornada em parte',
+                $isDisputed => $dispute->status === DisputeStatus::Open ? 'Em contestação' : 'Contestação aceita',
+                $refundedCents > 0 => $purchase->refundableCents() === 0 ? 'Estornada' : 'Estornada em parte',
                 default => $purchase->status->label(),
             },
             'tone' => match ($purchase->status) {
                 PurchaseStatus::Authorized => 'warn',
-                PurchaseStatus::Captured => $isReturned ? 'info' : 'ok',
+                PurchaseStatus::Captured => $isDisputed || $refundedCents > 0 ? 'info' : 'ok',
                 PurchaseStatus::Declined => 'error',
                 PurchaseStatus::Cancelled, PurchaseStatus::Expired => 'info',
             },
-            'returned' => $isReturned ? Money::label($purchase->returned_cents) : null,
+            'refunded' => $refundedCents > 0 ? Money::label($refundedCents) : null,
+            'disputed' => $isDisputed ? Money::label($dispute->amount_cents) : null,
+            'disputeLabel' => match (true) {
+                ! is_null($dispute) => 'Ver a contestação',
+                $purchase->refundableCents() > 0 => 'Contestar',
+                default => null,
+            },
         ];
     }
 
@@ -246,7 +256,7 @@ final class Index extends Component
         }
 
         // ponytail: só as últimas compras, sem página. Se alguém precisar das antigas, usar WithPagination como o extrato.
-        $purchases = $card->purchases()->latest('id')->limit(self::PURCHASES_SHOWN)->get();
+        $purchases = $card->purchases()->with('dispute')->withSum('refunds as refunded_cents', 'amount_cents')->latest('id')->limit(self::PURCHASES_SHOWN)->get();
         $invoices = $this->invoiceRows($card);
         $credit = $card->balanceCents();
 

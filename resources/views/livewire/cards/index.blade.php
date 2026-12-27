@@ -94,7 +94,9 @@
                                             <span class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-soft">
                                                 <x-bank.badge :tone="$purchase['tone']">{{ $purchase['status'] }}</x-bank.badge>
                                                 <span>{{ $purchase['installments'] }}</span>
-                                                @if($purchase['returned'])<span>estornado <span class="figure whitespace-nowrap">{{ $purchase['returned'] }}</span></span>@endif
+                                                @if($purchase['refunded'])<span>estornado <span class="figure whitespace-nowrap">{{ $purchase['refunded'] }}</span></span>@endif
+                                                @if($purchase['disputed'])<span>contestado <span class="figure whitespace-nowrap">{{ $purchase['disputed'] }}</span></span>@endif
+                                                @if($purchase['disputeLabel'])<a wire:navigate href="{{ route('cards.dispute', $purchase['id']) }}" class="inline-flex min-h-11 items-center font-semibold text-action underline underline-offset-4">{{ $purchase['disputeLabel'] }}<span class="sr-only">, compra em {{ $purchase['merchant'] }}</span></a>@endif
                                             </span>
                                         </td>
                                         <td role="cell" class="ledger-money font-semibold">{{ $purchase['amount'] }}</td>

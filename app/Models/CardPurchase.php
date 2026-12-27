@@ -9,6 +9,8 @@ use App\Domain\Cards\InstallmentPlan;
 use App\Domain\Cards\PurchaseStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $captured_on
  * @property int|null $capture_transaction_id
  * @property Card $card
+ * @property CardDispute|null $dispute
  */
 final class CardPurchase extends Model
 {
@@ -73,5 +76,21 @@ final class CardPurchase extends Model
     public function card(): BelongsTo
     {
         return $this->belongsTo(Card::class);
+    }
+
+    /**
+     * @return HasMany<CardRefund, $this>
+     */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(CardRefund::class);
+    }
+
+    /**
+     * @return HasOne<CardDispute, $this>
+     */
+    public function dispute(): HasOne
+    {
+        return $this->hasOne(CardDispute::class);
     }
 }
