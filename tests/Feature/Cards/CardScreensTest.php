@@ -302,7 +302,7 @@ final class CardScreensTest extends TestCase
      */
     private function whoCancelled(): array
     {
-        [$row] = app(AuditEventPresenter::class)->rows(AuditEvent::query()->where('event', 'card.purchase_cancelled')->get());
+        [$row] = app(AuditEventPresenter::class)->rows(AuditEvent::query()->where('event', 'card.purchase_cancelled')->get(), $this->operator());
         $this->assertSame('R$ 300,00', str_replace("\u{a0}", ' ', $row['after']['Valor']));
 
         return [$row['who'], $row['after']['Quem cancelou']];

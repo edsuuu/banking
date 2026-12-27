@@ -190,6 +190,20 @@ Foram olhadas fotos da jornada e dos prints de contestação, reembolsos e saúd
 | 47 | Acessibilidade nas telas novas, sem rolar para o lado | `acessibilidade.spec.ts`, trabalho `telas` | Sim |
 | 48 | Conferência de publicação e nenhuma dependência nova | `tools/conferir-publicacao.sh`, `git diff origin/main -- composer.json package.json` | Sim |
 
+### Cancelar compra pelo cliente
+
+Pedido do dono depois dos 48 critérios (V2.18 a V2.23 em `docs/decisoes/V2.md`). As provas passaram na corrida [52042698367](https://github.com/edsuuu/banking/actions/runs/52042698367) e rodam de novo no [PR 9](https://github.com/edsuuu/banking/pull/9), com as correções da revisão da v2.
+
+| O quê | Prova | Resultado |
+|---|---|---|
+| Só a compra autorizada, uma vez, e o limite volta inteiro; vale com o cartão ou a conta bloqueados | `CardScreensTest` | Sim |
+| Loja confirma e cliente cancela juntos: um vence. Loja e cliente cancelam juntos: o limite volta uma vez | `CardsTest`, com 40 processos, nos três bancos | Sim |
+| Quem chega depois lê o motivo, o cliente e a loja | `CardScreensTest`, `acessibilidade.spec.ts` | Sim |
+| Compra de outra pessoa dá 404 | `IsolationTest` | Sim |
+| A trilha diz se foi o cliente ou a loja | `CardScreensTest`, `NothingSecretInTheTrailTest` | Sim |
+| Pergunta antes de cancelar; desistir da pergunta não muda nada | `cards.spec.ts` | Sim |
+| Faturas passadas à parte, futura de R$ 0,00 fora da lista, também com a tela aberta | `CardScreensTest`, `cards.spec.ts`, prints da tela Cartão olhados nas três larguras | Sim |
+
 ### Não testado na v2
 
 - Leitor de tela, Safari, Firefox e celular de verdade.

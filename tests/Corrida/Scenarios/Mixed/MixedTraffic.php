@@ -382,7 +382,9 @@ final class MixedTraffic implements Scenario
             return false;
         }
 
-        $seed % 4 === 0 ? $this->purchases->cancel($purchase) : $this->purchases->capture($purchase);
+        // Metade dos cancelamentos é da pessoa, metade da loja.
+        $holder = $seed % 8 === 0 ? User::query()->where('business_id', $purchase->card->wallet->business_id)->firstOrFail() : null;
+        $seed % 4 === 0 ? $this->purchases->cancel($purchase, $holder) : $this->purchases->capture($purchase);
 
         return true;
     }

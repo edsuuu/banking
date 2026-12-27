@@ -52,6 +52,7 @@ final class MixedRaceTest extends RaceTestCase
         $this->assertGreaterThan(0, DB::table('pix_med_cases')->where('refunded_cents', '>', 0)->count());
         $this->assertGreaterThan(0, DB::table('fraud_reviews')->where('status', 'approved')->count());
         $this->assertGreaterThan(0, DB::table('fraud_reviews')->where('status', 'rejected')->count());
+        $this->assertEqualsCanonicalizing(['system', 'user'], DB::table('audit_events')->where('event', 'card.purchase_cancelled')->distinct()->pluck('actor_type')->all());
         $this->assertGreaterThan(0, DB::table('consortium_assemblies')->count());
         $this->assertGreaterThan(45 + 30, (int) DB::table('bank_settings')->value('day_offset'));
     }

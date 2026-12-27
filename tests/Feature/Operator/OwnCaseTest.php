@@ -12,6 +12,8 @@ use App\Livewire\Operator;
 use App\Models\FraudReview;
 use App\Models\PixMedCase;
 use App\Models\User;
+use App\Services\Cards\CardPurchaseService;
+use App\Services\Cards\CardService;
 use App\Services\Fraud\FraudReviewService;
 use App\Services\Pix\PixMedService;
 use App\Services\Wallet\WalletService;
@@ -22,7 +24,7 @@ use Tests\Feature\Pix\PixTestCase;
 
 /**
  * Bruno trabalha no banco e é cliente dele. Marina contestou um Pix que ele recebeu, Olga bloqueou a conta dele e a
- * triagem segurou um envio dele e outro para ele.
+ * triagem segurou um envio dele e outro para ele. Antes disso, ele cancelou uma compra no cartão.
  */
 final class OwnCaseTest extends PixTestCase
 {
@@ -44,6 +46,10 @@ final class OwnCaseTest extends PixTestCase
 
         session()->put('auth.password_confirmed_at', now()->getTimestamp());
         $this->olga = $this->operator('Olga Ferraz');
+
+        $purchases = app(CardPurchaseService::class);
+        $card = app(CardService::class)->order($this->walletOf($this->bruno), $this->bruno);
+        $purchases->cancel($purchases->authorize($card, 'Mercado da Vila', 1000, 1, 'dele'), $this->bruno);
 
         config(['fraud.screening' => true, 'fraud.hold_at' => 20]);
         $sent = $this->heldTransfer($this->bruno, $this->marina, 'dele');
@@ -97,6 +103,14 @@ final class OwnCaseTest extends PixTestCase
 
         // A contestação é gravada na conta de quem pagou, e por ali quem recebeu também não lê.
         $this->accountOf($this->bruno, $this->marina)->assertSee(AuditAction::MedDecided->label())->assertDontSee('Golpe confirmado por telefone');
+    }
+
+    public function test_the_trail_hides_who_cancelled_a_purchase_of_the_operator(): void
+    {
+        $trail = fn (User $operator): Testable => Livewire::actingAs($operator)->test(Operator\Audit\Index::class)->set('event', AuditAction::PurchaseCancelled->value);
+
+        $trail($this->bruno)->assertSee('a sua conta é parte')->assertDontSee('Quem cancelou');
+        $trail($this->olga)->assertSee('Quem cancelou')->assertSee('Cliente');
     }
 
     public function test_the_case_appears_among_the_events_of_the_account_it_blocks(): void
