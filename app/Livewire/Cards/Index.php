@@ -215,8 +215,8 @@ final class Index extends Component
     }
 
     /**
-     * Primeiro o que falta pagar, depois a aberta e as futuras; as pagas no fim, da mais nova para a mais velha, com o
-     * valor que foi cobrado.
+     * Primeiro o que falta pagar, depois a aberta e as futuras com valor; as pagas no fim, da mais nova para a mais velha,
+     * com o valor que foi cobrado.
      *
      * @return list<array<string, mixed>>
      */
@@ -233,6 +233,7 @@ final class Index extends Component
      * @return array<string, mixed>
      */
     private function store(Card $card, Collection $purchases): array
+            ->reject(fn (CardInvoice $invoice): bool => $invoice->status === InvoiceStatus::Scheduled && (int) $invoice->getAttribute('billed_cents') === 0)
     {
         return [
             'waiting' => $purchases->where('status', PurchaseStatus::Authorized)->map($this->purchaseRow(...))->values()->all(),
@@ -271,7 +272,10 @@ final class Index extends Component
             'credit' => $credit > 0 ? Money::label($credit) : null,
             'openInvoice' => collect($invoices)->firstWhere('isOpen', true),
             'toPay' => array_filter($invoices, fn (array $invoice): bool => $invoice['isPayable']),
-            'invoices' => $invoices,
+            'invoiceLists' => array_filter([
+                'Faturas' => array_values(array_filter($invoices, fn (array $invoice): bool => ! $invoice['isPaid'])),
+                'Faturas passadas' => array_values(array_filter($invoices, fn (array $invoice): bool => $invoice['isPaid'])),
+            ]),
             'purchases' => $purchases->map($this->purchaseRow(...))->all(),
             'purchasesShown' => self::PURCHASES_SHOWN,
             'store' => config('banking.simulator') ? $this->store($card, $purchases) : null,

@@ -111,21 +111,23 @@
                 </div>
             </section>
 
-            <section aria-labelledby="invoices-title">
-                <h2 id="invoices-title" class="mb-3 text-lg font-bold">Faturas</h2>
-                <ul class="sheet divide-y divide-rule overflow-hidden">
-                    @foreach($invoices as $invoice)
-                        <li wire:key="invoice-{{ $invoice['id'] }}">
-                            <a wire:navigate href="{{ route('cards.invoice', $invoice['id']) }}" class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-1 px-4 py-3 hover:bg-action/5 sm:grid-cols-[6rem_minmax(0,1fr)_auto_7rem]">
-                                <span class="figure font-semibold">{{ $invoice['month'] }}</span>
-                                <span class="figure font-semibold sm:order-last sm:text-right">{{ $invoice['total'] }}</span>
-                                <span class="text-sm text-ink-soft">vence em <span class="figure">{{ $invoice['dueOn'] }}</span></span>
-                                <span class="text-right"><x-bank.badge :tone="$invoice['tone']">{{ $invoice['status'] }}</x-bank.badge></span>
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
-            </section>
+            @foreach($invoiceLists as $title => $invoices)
+                <section wire:key="{{ $title }}" aria-label="{{ $title }}">
+                    <h2 class="mb-3 text-lg font-bold">{{ $title }}</h2>
+                    <ul class="sheet divide-y divide-rule overflow-hidden">
+                        @foreach($invoices as $invoice)
+                            <li wire:key="invoice-{{ $invoice['id'] }}">
+                                <a wire:navigate href="{{ route('cards.invoice', $invoice['id']) }}" class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-1 px-4 py-3 hover:bg-action/5 sm:grid-cols-[6rem_minmax(0,1fr)_auto_7rem]">
+                                    <span class="figure font-semibold">{{ $invoice['month'] }}</span>
+                                    <span class="figure font-semibold sm:order-last sm:text-right">{{ $invoice['total'] }}</span>
+                                    <span class="text-sm text-ink-soft">vence em <span class="figure">{{ $invoice['dueOn'] }}</span></span>
+                                    <span class="text-right"><x-bank.badge :tone="$invoice['tone']">{{ $invoice['status'] }}</x-bank.badge></span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endforeach
         </div>
 
         @if($store)

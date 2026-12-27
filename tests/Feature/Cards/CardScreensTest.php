@@ -77,6 +77,30 @@ final class CardScreensTest extends TestCase
         $this->assertSame([0, PurchaseStatus::Cancelled], [$this->used($card), CardPurchase::query()->sole()->status]);
     }
 
+    public function test_invoices_come_in_the_order_people_expect_without_the_empty_future_ones(): void
+    {
+        $card = $this->cardOf($this->marina);
+        $refunded = $this->buy($card, 50000, 5);
+        $this->buy($card, 9000, 4);
+        $this->refundPurchase($refunded, 50000);
+        $this->buy($card, 5000);
+
+        // 01 e 02 pagas, 03 fechada, 04 aberta. Mais uma futura com parcela, a 05, e outra que o estorno zerou, a 06.
+        foreach ([6, 31] as $number => $days) {
+            $this->advance($days);
+            app(CardInvoiceService::class)->pay($this->invoice($card, $number + 1), $this->confirmation());
+        }
+
+        $this->advance(28);
+        $this->buy($card, 4000, 2);
+        $this->refundPurchase($this->buy($card, 9000, 3), 9000);
+
+        $lists = $this->screen()->viewData('invoiceLists');
+        $this->assertSame(['Faturas' => ['03/2027', '04/2027', '05/2027'], 'Faturas passadas' => ['02/2027', '01/2027']], array_map(fn (array $invoices): array => array_column($invoices, 'month'), $lists));
+        $this->assertSame(['Fechada', 'Aberta', 'Futura'], array_column($lists['Faturas'], 'status'));
+        $this->assertSame('scheduled', $this->invoice($card, 6)->status->value);
+    }
+
     public function test_a_declined_purchase_says_why_and_stays_in_the_list(): void
     {
         $this->cardOf($this->marina);
