@@ -188,7 +188,7 @@ test('operação: painel, contas, conta, filas e auditoria, e o aviso para quem 
     await Navegador.login(page, 'operadora@example.com');
     await page.waitForURL('**/operador');
 
-    for (const path of ['/operador', '/operador/contas', '/operador/auditoria', '/operador/saude']) {
+    for (const path of ['/operador', '/operador/contas', '/operador/saude', '/operador/auditoria']) {
         await visit(page, path);
     }
 
