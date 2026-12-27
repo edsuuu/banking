@@ -64,7 +64,7 @@ final class DisputeScreensTest extends TestCase
             ->set('amount', '250,01')->call('review')->assertHasErrors('amount')->assertSee('O valor passa do que resta desta compra, R$ 250,00.')
             ->set('amount', '0,00')->call('review')->assertHasErrors('amount')
             ->set('amount', '200,00')->set('description', self::STORY)->call('review')->assertHasNoErrors()->assertSee('Confira antes de contestar')->assertSee('03/02/2027')->assertSee('Ele só libera limite, e só vai para a conta, se a decisão for a seu favor')
-            ->call('open')->assertHasNoErrors()->assertSee('Em análise')->assertSee(CardDispute::query()->sole()->protocol)->assertSee('Resposta do banco até')->assertSee('Ele só libera limite, e só vai para a conta, se a decisão for a seu favor');
+            ->call('open')->assertHasNoErrors()->assertSee('Em análise')->assertSee(CardDispute::query()->sole()->protocol)->assertSee('Resposta do banco até')->assertSee('Ele só libera limite, e só vai para a conta, se a decisão for a seu favor')->assertDontSee('Já voltou');
 
         $this->get(route('cards.index'))->assertSee('Em contestação')->assertSee('R$ 200,00')->assertSee('Ver a contestação')
             ->assertSeeHtml('data-testid="card-used">R$ 250,00<')->assertSeeText('R$ 200,00 em contestação. O limite só volta se você ganhar.');
@@ -106,7 +106,7 @@ final class DisputeScreensTest extends TestCase
         $dispute = $this->dispute();
         $this->screenOfOperator()->call('open', $dispute->id)->set('note', self::NOTE)->call('accept')->assertHasNoErrors()->assertSee('Decidida a favor do cliente');
 
-        $this->screen()->assertSee('Aceita, crédito definitivo');
+        $this->screen()->assertSee('Aceita, crédito definitivo')->assertSee('Já voltou');
         $this->get(route('cards.index'))->assertSee('Contestação aceita');
     }
 

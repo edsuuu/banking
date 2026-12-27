@@ -101,6 +101,7 @@ final class Dispute extends Component
     {
         $purchase = $this->purchase();
         $dispute = $purchase->dispute;
+        $returnedCents = $purchase->returned_cents - ($dispute?->status === DisputeStatus::Open ? $dispute->amount_cents : 0);
 
         return view('livewire.cards.dispute', [
             'stepNumber' => match (true) {
@@ -115,7 +116,7 @@ final class Dispute extends Component
                 'installments' => $purchase->installments > 1 ? "em {$purchase->installments} vezes" : 'à vista',
                 'date' => ($purchase->captured_on ?? $purchase->authorized_on)->format('d/m/Y'),
                 'last4' => $purchase->card->last4,
-                'returned' => $purchase->returned_cents > 0 ? Money::label($purchase->returned_cents) : null,
+                'returned' => $returnedCents > 0 ? Money::label($returnedCents) : null,
                 'remaining' => Money::label($purchase->refundableCents()),
             ],
             'refusal' => is_null($dispute) ? $disputes->refusal($purchase) : null,
