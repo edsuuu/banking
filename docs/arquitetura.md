@@ -77,10 +77,14 @@ app/Services/          regra com banco; cada operação é uma classe ou um mét
   Pix/  Loans/  Consortium/  Debts/  Cards/
   Fraud/{FraudScreening,FraudReviewService}   triagem antes do lançamento e decisão do operador
   Pix/PixMedService                      Pix contestado por golpe
+  Cards/CardDisputeService               compra contestada, do crédito provisório à decisão
+  Wallet/Queries/RefundHistoryService    a tela Reembolsos, lida das cinco tabelas que já existem
+  Bank/HealthReport                      os números da tela Saúde
 
 app/Livewire/<Area>/   telas: Account, Statement, Transfer, Pix, Loans, Consortium, Debts, Cards, Simulator, Parameters
 app/Livewire/Concerns/MovesMoney   conta do usuário, confirmação recente e trava do simulador (seção 9)
 app/Console/Commands/  bank:audit, bank:run-day
+app/Logging/CountErrors   erros do dia por canal, para a tela Saúde
 app/Listeners/         cada fase escuta BusinessDayStarted
 routes/bank/*.php      um arquivo por fase, carregados pelo web.php
 config/{banking,pix,loans,consortium,debts,cards,fraud}.php   parâmetros com fonte
@@ -120,6 +124,8 @@ As três tabelas nascem por SQL escrito à mão, com tipos que os três bancos a
 | `consortium_fund:{group}`, `consortium_reserve:{group}` | Fundo comum e fundo de reserva | Não |
 | `consortium_receivable:{group}` | Adiantamento do banco ao grupo, pela cota contemplada que parou de pagar | Sim |
 | `card_receivable:{card}` | O que a pessoa deve no cartão. Positiva é crédito dela | Sim |
+| `disputes_provisional` | Crédito provisório das compras contestadas ainda sem decisão | Sim |
+| `dispute_losses` | O que o banco pagou por não decidir no prazo | Sim |
 
 Conta interna nasce por `firstOrCreate` no primeiro uso. As contas do cliente (`customer`, `held`, `pending`) só nascem na abertura da conta: sem elas o `LedgerService` recusa com `AccountNotOpen`, e é isso que impede mover dinheiro de quem não abriu conta, venha o pedido de onde vier. Como tudo é crédito positivo, a soma de todos os saldos é sempre zero: é a conferência mais barata do `bank:audit`.
 
@@ -175,6 +181,7 @@ Só migrations que acrescentam. Nenhuma coluna existente é alterada ou apagada 
 | Cartão (v2, fase 2) | `cards` (`last4`, `limit_cents`, `used_cents`), `card_purchases` (estado, motivo da recusa, `returned_cents`), `card_invoices` (única por cartão e número), `card_invoice_items` (uma linha por parcela, estorno, pagamento ou crédito; só acréscimo), `card_refunds` |
 | Antifraude (v2, fase 3) | `fraud_reviews` (única por conta e chave do pedido; `payload`, `score`, `hits`, estado, `wallet_hold_id`, `expires_on`, `result_transaction_id`) |
 | Pix contestado (v2, fase 3) | `pix_med_cases` (um por Pix; protocolo, situação, relato, `account_block_id`, estado, `analysis_due_on`, `refunded_cents`, `pix_refund_id`) |
+| Compra contestada (v2, fase 4) | `card_disputes` (uma por compra; protocolo, motivo, relato, `amount_cents`, estado, `due_on`, `provisional_transaction_id`, `result_transaction_id`) |
 
 Dinheiro sempre em coluna `*_cents` inteira. Taxa sempre inteira, em partes por milhão (`*_ppm`): 2,9% ao mês é 29.000; 0,0082% ao dia é 82. Potência do Price sai do `bcmath`, com arredondamento para o centavo num lugar só.
 
@@ -322,6 +329,7 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 - **Cartão.** Autorizar só reserva limite: o lançamento entra quando a loja confirma. Toda operação trava a linha do cartão antes de qualquer conta. O `WithBankInvariants` confere, para todo cartão, que o limite em uso é a soma das autorizadas menos o saldo de `card_receivable`, e que as linhas de fatura são o inverso desse saldo. Só existem os 4 dígitos finais.
 - **Antifraude.** Transferência, Pix e compra no cartão passam pela triagem depois de travar a conta e antes do lançamento. Segurar é uma retenção comum, com prazo: quem não responde devolve, nunca aprova. A pessoa lê o prazo; a regra e os pontos só aparecem para o operador, no log `fraud` e na trilha. `BANKING_FRAUD_SCREENING=false` desliga a triagem, e o que já estava em análise continua na fila.
 - **Pix contestado.** O caso separa o valor com um bloqueio de valor na conta de quem recebeu, e aceitar devolve só o que está separado, com `reverses_id` no Pix original e o mesmo `refunded_cents` da devolução comum. O `WithBankInvariants` confere que toda análise pendente tem a retenção do mesmo valor, que só a aprovada virou lançamento e que o bloqueio de cada contestação acaba junto com ela.
+- **Compra contestada.** Abrir credita `card_receivable` contra `disputes_provisional`, numa linha da fatura aberta. A decisão zera essa conta: `settlement` paga se a pessoa ganha, `dispute_losses` se o prazo venceu, e `card_receivable` devolve, com `reverses_id`, se ela perde. Contestação e estorno dividem o `returned_cents` da compra. O `WithBankInvariants` confere que `disputes_provisional` é a soma das que estão abertas.
 - **Trilha de auditoria.** Decisão do banco e mudança de segurança gravam uma linha em `audit_events` na mesma transação, cada uma com o hash da anterior. O banco de dados recusa `UPDATE` e `DELETE`, e o `bank:audit` refaz a corrente. A trava de `audit_head` é sempre a última da transação.
 - **Identificador.** Cada pedido web ganha um `request_id`, devolvido em `X-Request-Id`; cada comando, um `run_id`. Os dois entram em todo log, inclusive no dos jobs que o pedido pôs na fila.
 - Canais de log `banking`, `operator`, `audit`, `cards` e `fraud`, em JSON, um arquivo por dia, mensagem fixa com `[INFO]`, `[WARN]`, `[ERRO]`, sem senha, token ou documento inteiro.

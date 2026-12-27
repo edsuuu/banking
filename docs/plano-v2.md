@@ -600,12 +600,12 @@ Fase 3
 - [x] Prints olhados; decisões em `docs/decisoes/V3.md`
 
 Fase 4
-- [ ] Contestação de compra, com os quatro desfechos
-- [ ] Reembolsos
-- [ ] Saúde e indicadores
-- [ ] Jornada da v2 no GitHub Actions, com `bank:audit` no fim
-- [ ] README, arquitetura, decisões e validação atualizados
-- [ ] Pull request aberto como rascunho, sem juntar
+- [x] Contestação de compra, com os quatro desfechos
+- [x] Reembolsos
+- [x] Saúde e indicadores
+- [x] Jornada da v2 no GitHub Actions, com `bank:audit` no fim
+- [x] README, arquitetura, decisões e validação atualizados
+- [x] Pull request aberto, sem juntar
 
 ## 19. Para o dono decidir
 

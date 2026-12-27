@@ -27,6 +27,7 @@ Só acrescentam. Nenhuma coluna que já existia muda.
 | `2026_12_26_000004_create_cards_tables` | `cards`, `card_purchases`, `card_invoices`, `card_invoice_items`, `card_refunds`, quatro tipos de lançamento e os gatilhos que recusam `UPDATE` e `DELETE` nas linhas de fatura | Cartão de crédito simulado |
 | `2026_12_26_000005_create_fraud_reviews_table` | `fraud_reviews` | O que a triagem segurou ou recusou, com a decisão do operador |
 | `2026_12_26_000006_create_pix_med_cases_table` | `pix_med_cases` | Pix contestado por golpe, da abertura ao resultado |
+| `2026_12_26_000007_create_card_disputes_table` | `card_disputes` e três tipos de lançamento | Compra contestada, com o crédito provisório e o resultado |
 
 ## Onde o pedido do dono vence a `style-edsu`
 

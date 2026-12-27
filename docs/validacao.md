@@ -1,6 +1,6 @@
 # Teste final
 
-Os 45 critérios de `docs/objetivo.md`, um por um. As provas são da corrida [51982264971](https://github.com/edsuuu/banking/actions/runs/51982264971) do CI, em Linux, numa cópia limpa montada só com os comandos do README.
+Os 45 critérios da v1, em `docs/objetivo.md`, um por um. Os 48 da v2 estão mais abaixo. As provas da v1 são da corrida [51982264971](https://github.com/edsuuu/banking/actions/runs/51982264971) do CI, em Linux, numa cópia limpa montada só com os comandos do README.
 
 | Trabalho | O que rodou | Saída |
 |---|---|---|
@@ -14,7 +14,7 @@ Os 45 critérios de `docs/objetivo.md`, um por um. As provas são da corrida [51
 
 ## O banco usado por uma pessoa e por quem cuida dele
 
-`tests/e2e/jornada.spec.ts` faz a história inteira em 375, 768 e 1440 px. O sistema não tem painel de operador, que ficou fora da v1: o papel do banco é do simulador e da rotina do dia.
+`tests/e2e/jornada.spec.ts` faz a história inteira em 375, 768 e 1440 px. Na v1 não havia operador: o papel do banco é do simulador e da rotina do dia.
 
 | Quem | O que fez |
 |---|---|
@@ -117,6 +117,79 @@ As 39 fotos da jornada foram olhadas nesta corrida, em 375, 768 e 1440 px. Os pr
 | 43 | Nada de outro servidor; CEP em 3 segundos | Todo `.spec.ts` reprova com pedido para fora; `OpenAccountScreenTest` | Sim |
 | 44 | Dados inventados e nenhum segredo | `tools/conferir-publicacao.sh` e o teste que planta vazamentos | Sim no que o script confere |
 | 45 | Documentos, licença, CI e página com prints e vídeo | `site.spec.ts` e conferência dos arquivos | Sim no repositório. A página não foi publicada |
+
+## V2
+
+Os 48 critérios da seção 16 de `docs/plano-v2.md`. As provas são da corrida [@RUN@](https://github.com/edsuuu/banking/actions/runs/@RUN@) do CI. Os números das tabelas de cima são da v1.
+
+| Trabalho | O que rodou | Saída |
+|---|---|---|
+@JOBS@
+
+`tests/e2e/jornada-v2.spec.ts` faz o papel dos dois lados do balcão, em 375, 768 e 1440 px:
+
+| Quem | O que fez |
+|---|---|
+| Cliente | Abriu a conta, pediu o cartão, comprou, cancelou uma compra, recebeu estorno, contestou o resto, mandou um Pix por golpe e contestou |
+| Operador | Decidiu a compra (a favor em duas larguras, contra na outra), devolveu o Pix, bloqueou a conta, conferiu os livros na tela Saúde e desbloqueou |
+| Cliente | Leu o bloqueio e o desfecho em Conta, Reembolsos e fatura, sem ver o motivo escrito pelo operador |
+| Auditoria | `php artisan bank:audit` no banco que o navegador usou: livro e trilha fecham, nas três larguras |
+
+@PHOTOS@
+
+### Fase 1: auditoria e bloqueio
+
+| # | Critério | Prova | Resultado |
+|---|---|---|---|
+| 1 a 3 | Trilha acusa evento alterado ou apagado, o banco recusa `UPDATE` e `DELETE`, e 40 processos deixam uma corrente que fecha | `AuditTrailTest`, nos três bancos | Sim |
+| 4 | Sem senha, token, documento inteiro nem número de cartão na trilha e no log | `NothingSecretInTheTrailTest` | Sim |
+| 5 e 6 | `request_id` em todo log do pedido e do job, `run_id` na rotina | `RequestIdTest` | Sim |
+| 7 | Operação responde 404 a cliente, no endereço e em cada ação | `OperatorScreensTest`, `ActionMatrixTest`, `operator.spec.ts` | Sim |
+| 8 a 11 | Tabela de bloqueios, captura do que falta, rotina com gente bloqueada, regras da decisão | `BlockMatrixTest`, `AccountBlockServiceTest` | Sim |
+| 12 | A pessoa lê o bloqueio, sem a nota interna | `OperatorScreensTest`, `jornada-v2.spec.ts` | Sim |
+| 13 | `/saude` responde 200 ou 503, sem dizer o motivo | `HealthTest` | Sim |
+| 14 | Nenhuma transferência passa depois do bloqueio | `BlockRaceTest`, nos três bancos | Sim |
+| 15 | Suíte antiga sem asserção alterada | Histórico da fase 1 no pull request | Sim |
+
+### Fase 2: cartão
+
+| # | Critério | Prova | Resultado |
+|---|---|---|---|
+| 16 a 18 | Autorização, recusa com motivo, confirmação e parcelas | `CardPurchaseServiceTest` | Sim |
+| 19 a 22 | Cinco passos do exemplo, estorno parcial, limite e fatura que fecham, crédito | `CardInvoiceServiceTest`, `WithBankInvariants` | Sim |
+| 23 | Autorização some no oitavo dia; fatura vence na rotina | `CardPurchaseServiceTest`, `CardInvoiceServiceTest` | Sim |
+| 24 | Limite, confirmação com cancelamento e estornos em disputa | `CardsTest`, nos três bancos | Sim |
+| 25 e 26 | Bloqueio pelo dono, 404 no cartão de outro, só 4 dígitos | `CardServiceTest`, `CardScreensTest`, `cards.spec.ts` | Sim |
+
+### Fase 3: antifraude e Pix contestado
+
+| # | Critério | Prova | Resultado |
+|---|---|---|---|
+| 27 | Cada regra no limiar, e os exemplos do plano | `FraudAssessmentTest`, `FraudScreeningTest` | Sim |
+| 28 a 32 | Segurar, aprovar, rejeitar, vencer, reenviar e recusar | `FraudScreeningTest`, `FraudReviewServiceTest`, `FraudScreensTest` | Sim |
+| 33 | 40 envios em segundos, com a triagem ligada | `FraudTest`, nos três bancos | Sim |
+| 34 | Suíte antiga com a triagem desligada, navegador com ela ligada | Trabalho `sqlite` | Sim |
+| 35 a 39 | Desfechos, recusas, o que quem recebeu vê, prazo, desistência e destino marcado | `PixMedServiceTest`, `ContestScreensTest`, `fraud.spec.ts` | Sim |
+
+### Fase 4: compra contestada, reembolsos e saúde
+
+| # | Critério | Prova | Resultado |
+|---|---|---|---|
+| 40 | Quatro desfechos de R$ 250,00; `disputes_provisional` termina em zero | `CardDisputeServiceTest` | Sim |
+| 41 | Perdida com a fatura paga: valor na fatura aberta, com `reverses_id` | `CardDisputeServiceTest` | Sim |
+| 42 | Segunda contestação, valor acima do que resta e estorno acima do que sobrou são recusados | `CardDisputeServiceTest`, `CardsTest` nos três bancos | Sim |
+| 43 | Trinta dias sem decisão: a favor do cliente, com o custo em `dispute_losses` | `CardDisputeServiceTest` | Sim |
+| 44 | Cinco tipos com estado e prazo, nada de outra pessoa, vazio | `RefundsScreenTest` | Sim |
+| 45 | Cada indicador da Saúde igual à consulta direta; atraso em dias | `HealthScreenTest` | Sim |
+| 46 | Jornada da v2 em 375, 768 e 1440 px, com `bank:audit` no fim | `jornada-v2.spec.ts` | Sim |
+| 47 | Acessibilidade nas telas novas, sem rolar para o lado | `acessibilidade.spec.ts`, trabalho `telas` | Sim |
+| 48 | Conferência de publicação e nenhuma dependência nova | `tools/conferir-publicacao.sh`, `git diff origin/main -- composer.json package.json` | Sim |
+
+### Não testado na v2
+
+- Leitor de tela, Safari, Firefox e celular de verdade.
+- A contagem de erros com mais de um servidor.
+- A tela Saúde com um livro-caixa de milhões de lançamentos.
 
 ## O que este teste achou e corrigiu
 

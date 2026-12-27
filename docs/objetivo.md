@@ -93,7 +93,20 @@ Cada item é conferível com sim ou não. A prova de cada um vai para `docs/vali
 44. Dados de exemplo inventados (documentos válidos só no formato, e-mails `@example.com`) e nenhum segredo, `APP_KEY` preenchida, caminho da máquina ou dado do dono em arquivo, print, vídeo ou commit: `tools/conferir-publicacao.sh` passa.
 45. O repositório tem README em português e `README.en.md`, licença MIT, guia de contribuição, código de conduta, política de segurança, modelos de issue e PR, CI, `docs/primeiras-tarefas.md` e `site/` com prints e vídeo do produto rodando.
 
+## V2: cartão, reembolso, bloqueio, fraude e auditoria
+
+Pedido do dono (26/12/2026): "do banking, e se tiver o reembolso, compra cancelada no cartao, bloqueio de conta, fraude etcc, observalidade, logs, auditoria".
+
+A pessoa pede um cartão, compra, vê a fatura, cancela, recebe estorno e contesta uma compra. Contesta um Pix que mandou por golpe. Acha tudo o que voltou, ou pode voltar, na tela Reembolsos. Se o banco bloqueia a conta ou segura uma operação, ela lê por quê e até quando.
+
+Do outro lado há um operador. Ele bloqueia e libera contas, decide o que o antifraude segurou, os Pix e as compras contestadas, lê a trilha de auditoria e abre a tela Saúde para saber se o banco está inteiro.
+
+Tudo continua simulado. Os 48 critérios estão em `docs/plano-v2.md`, seção 16, e a prova de cada um em `docs/validacao.md`.
+
 ## Fora da v1
+
+O cartão, a contestação de Pix e o operador entraram na v2, em versão de estudo.
+
 
 - Ligação real: SPI, DICT, Banco Central, TED, boleto, cartão. Nunca nesta rodada.
 - Pix: QR dinâmico, agendado, automático, saque e troco, MED, portabilidade e reivindicação de chave, confirmação de posse de e-mail e celular por código.
