@@ -120,11 +120,16 @@ As 39 fotos da jornada foram olhadas nesta corrida, em 375, 768 e 1440 px. Os pr
 
 ## V2
 
-Os 48 critérios da seção 16 de `docs/plano-v2.md`. As provas são da corrida [@RUN@](https://github.com/edsuuu/banking/actions/runs/@RUN@) do CI. Os números das tabelas de cima são da v1.
+Os 48 critérios da seção 16 de `docs/plano-v2.md`. As provas são da corrida [52036565030](https://github.com/edsuuu/banking/actions/runs/52036565030) do CI. Os números das tabelas de cima são da v1.
 
 | Trabalho | O que rodou | Saída |
 |---|---|---|
-@JOBS@
+| `sqlite` | `composer check` | 1316 testes, 12855 verificações, estilo e análise sem erro |
+| `sqlite` | `composer corrida` | 102 testes passaram; 4 de ordem de trava só valem nos outros bancos |
+| `sqlite` | `npm run e2e`, no Chrome | 76 testes passaram |
+| `telas` | `prints.mjs todos` e `video.mjs jornada` | 472 prints e o vídeo |
+| `postgresql` | Corrida, funcionalidade, seed e `bank:audit`, em PostgreSQL 18 | 106 e 1077 testes; livro e trilha fecham |
+| `mysql` | Corrida, funcionalidade, seed e `bank:audit`, em MySQL 8.4 | 106 e 1077 testes; livro e trilha fecham |
 
 `tests/e2e/jornada-v2.spec.ts` faz o papel dos dois lados do balcão, em 375, 768 e 1440 px:
 
@@ -135,7 +140,7 @@ Os 48 critérios da seção 16 de `docs/plano-v2.md`. As provas são da corrida 
 | Cliente | Leu o bloqueio e o desfecho em Conta, Reembolsos e fatura, sem ver o motivo escrito pelo operador |
 | Auditoria | `php artisan bank:audit` no banco que o navegador usou: livro e trilha fecham, nas três larguras |
 
-@PHOTOS@
+Foram olhadas fotos da jornada e dos prints de contestação, reembolsos e saúde, nas três larguras. Elas mostraram três defeitos, corrigidos antes desta corrida: estado e prazo espremidos em Reembolsos no computador, a etapa "Valor e relato" quebrada em três linhas no celular, e "7 dias" quebrado na tela Saúde. A jornada achou outro: o leitor de tela ouvia um espaço sobrando no nome do link de contestar.
 
 ### Fase 1: auditoria e bloqueio
 
