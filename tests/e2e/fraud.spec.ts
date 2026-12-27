@@ -207,23 +207,24 @@ test('o operador que é parte do caso não lê a investigação', async ({ page 
     const bank = new DatabaseSync(`${process.env.BANKING_E2E}/e2e.sqlite`);
     bank.prepare("update users set role = 'operator' where email = ?").run(RENOVATION);
     bank.close();
-    const main = page.getByRole('main');
+    // Só a linha do caso dela: as outras ela lê como qualquer operador.
+    const own = page.getByRole('listitem').filter({ hasText: 'Sua conta é parte' });
 
     await enter(page, RENOVATION, '/operador/contestacoes');
     await page.getByRole('button', { name: 'Analisar contestação de Nina Couto' }).click();
     await expect(page.getByText('Você faz parte deste caso.')).toBeVisible();
-    await expect(main).not.toContainText(/Disseram que a obra|MED-|Fui obrigado|Já separado/);
+    await expect(own).not.toContainText(/Disseram que a obra|MED-|Fui obrigado|Já separado/);
     await photos(page, 'v2-11-contestacao-do-proprio-operador');
 
     await page.goto('/operador/analises');
     await page.getByRole('button', { name: 'Analisar Transferência de Íris Falcão' }).click();
     await expect(page.getByText('Você faz parte deste caso.')).toBeVisible();
-    await expect(main).not.toContainText(INSIDE);
+    await expect(own).not.toContainText(INSIDE);
     await photos(page, 'v2-12-analise-do-proprio-operador');
 
     await page.goto('/operador/auditoria');
     await page.locator('summary').filter({ hasText: 'Não mostrado' }).first().click();
-    await expect(page.getByText('a sua conta é parte deste evento')).toBeVisible();
+    await expect(page.getByText('a sua conta é parte deste evento').first()).toBeVisible();
     await photos(page, 'v2-13-auditoria-do-proprio-operador');
 
     await page.goto('/operador/contas');
@@ -231,6 +232,6 @@ test('o operador que é parte do caso não lê a investigação', async ({ page 
     await page.getByRole('link', { name: /Casa Nova Reformas/ }).click();
     await expect(page.getByText('Esta conta é sua.')).toBeVisible();
     await expect(page.getByText('Eventos não mostrados')).toBeVisible();
-    await expect(main).not.toContainText(/Nota interna|MED-|Olga/);
+    await expect(page.getByRole('main')).not.toContainText(/Nota interna|MED-|Olga/);
     await photos(page, 'v2-14-conta-do-proprio-operador');
 });
