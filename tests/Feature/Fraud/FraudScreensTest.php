@@ -134,10 +134,10 @@ final class FraudScreensTest extends FraudTestCase
     {
         $queues = fn (): array => array_map(fn (array $queue): array => [$queue['value'], $queue['detail']], Livewire::actingAs($this->operator())->test(Operator\Dashboard::class)->viewData('queues'));
         $review = $this->heldTransfer();
-        $this->assertSame([['1', 'A mais antiga, até 24/12/2026'], ['0', 'Nada esperando'], ['0', 'Operações e contestações, desde o começo']], $queues());
+        $this->assertSame([['1', 'A mais antiga, até 24/12/2026'], ['0', 'Nada esperando'], ['0', 'Nada esperando'], ['0', 'Operações e contestações, desde o começo']], $queues());
 
         app(FraudReviewService::class)->expire($review);
-        $this->assertSame([['0', 'Nada esperando'], ['0', 'Nada esperando'], ['1', 'Operações e contestações, desde o começo']], $queues());
+        $this->assertSame([['0', 'Nada esperando'], ['0', 'Nada esperando'], ['0', 'Nada esperando'], ['1', 'Operações e contestações, desde o começo']], $queues());
     }
 
     public function test_the_trail_reads_in_plain_words(): void

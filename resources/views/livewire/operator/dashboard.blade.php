@@ -2,12 +2,12 @@
     <x-bank.header title="Painel da operação">O que está esperando alguém do banco</x-bank.header>
 
     <x-bank.notice :tone="$isHealthy ? 'ok' : 'error'" class="mb-8">
-        {{ $isHealthy ? 'Livro-caixa somando zero' : 'O banco precisa de atenção: rode php artisan bank:audit' }}, {{ $routine }}, {{ $auditEvents }} {{ $auditEvents === 1 ? 'evento' : 'eventos' }} na trilha.
+        {{ $isHealthy ? 'Livro-caixa somando zero' : 'O banco precisa de atenção' }}, {{ $routine }}, {{ $auditEvents }} {{ $auditEvents === 1 ? 'evento' : 'eventos' }} na trilha. <a wire:navigate href="{{ route('operator.health') }}" class="font-bold underline underline-offset-3">Ver a saúde</a>
     </x-bank.notice>
 
     <section aria-labelledby="queues-title">
         <h2 id="queues-title" class="mb-3 text-lg font-bold">Esperando decisão</h2>
-        <ul class="grid gap-4 md:grid-cols-3">
+        <ul class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             @foreach($queues as $queue)
                 <li class="sheet flex flex-col gap-1 px-4 py-4">
                     <p class="text-sm font-semibold text-ink-soft">{{ $queue['label'] }}</p>

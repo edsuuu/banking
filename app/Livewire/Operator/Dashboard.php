@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Livewire\Operator;
 
 use App\Domain\Blocks\BlockStatus;
+use App\Domain\Cards\DisputeStatus;
 use App\Domain\Fraud\ReviewStatus;
 use App\Domain\Money;
 use App\Domain\Pix\MedStatus;
 use App\Livewire\Concerns\ActsAsOperator;
 use App\Models\AccountBlock;
 use App\Models\AuditEvent;
+use App\Models\CardDispute;
 use App\Models\FraudReview;
 use App\Models\PixMedCase;
 use App\Services\Bank\BusinessDate;
@@ -56,7 +58,10 @@ final class Dashboard extends Component
     {
         $reviews = FraudReview::query()->where('status', ReviewStatus::Pending);
         $contests = PixMedCase::query()->where('status', MedStatus::Analysing);
-        $expired = FraudReview::query()->where('status', ReviewStatus::Expired)->count() + PixMedCase::query()->where('status', MedStatus::Expired)->count();
+        $disputes = CardDispute::query()->where('status', DisputeStatus::Open);
+        $expired = FraudReview::query()->where('status', ReviewStatus::Expired)->count()
+            + PixMedCase::query()->where('status', MedStatus::Expired)->count()
+            + CardDispute::query()->where('status', DisputeStatus::WonByTimeout)->count();
 
         return [
             [
@@ -70,6 +75,12 @@ final class Dashboard extends Component
                 'value' => (string) (clone $contests)->count(),
                 'detail' => $this->nextDeadline($contests->oldest('analysis_due_on')->first()?->analysis_due_on),
                 'url' => route('operator.contestations.index'),
+            ],
+            [
+                'label' => 'Compras contestadas',
+                'value' => (string) (clone $disputes)->count(),
+                'detail' => $this->nextDeadline($disputes->oldest('due_on')->first()?->due_on),
+                'url' => route('operator.contestations.cards'),
             ],
             ['label' => 'Venceram sem resposta do banco', 'value' => (string) $expired, 'detail' => 'Operações e contestações, desde o começo', 'url' => null],
         ];
