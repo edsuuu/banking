@@ -69,7 +69,7 @@ test('para o cliente, a operação responde 404 e não está no menu', async ({ 
     await enter(page, 'ana@example.com');
     await expect(page.getByRole('link', { name: 'Auditoria' })).toHaveCount(0);
 
-    for (const address of ['/operador', '/operador/contas', '/operador/contas/1', '/operador/auditoria', '/operador/analises', '/operador/contestacoes']) {
+    for (const address of ['/operador', '/operador/contas', '/operador/contas/1', '/operador/auditoria', '/operador/analises', '/operador/contestacoes', '/operador/contestacoes/cartao', '/operador/saude']) {
         expect((await page.goto(address))?.status(), address).toBe(404);
     }
 
@@ -89,7 +89,7 @@ test('as telas da operação e os avisos cabem em 375, 768 e 1440 px, com contra
     await enter(page, OPERATOR, '**/operador');
     await check();
 
-    for (const address of ['/operador/contas', '/operador/auditoria']) {
+    for (const address of ['/operador/contas', '/operador/auditoria', '/operador/saude']) {
         await page.goto(address);
         await check();
     }

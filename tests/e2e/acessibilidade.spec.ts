@@ -146,6 +146,31 @@ test('cartão e fatura: sem cartão, em uso, vencida e com crédito', async ({ p
     }
 });
 
+test('compra contestada, em análise e passo a passo, e reembolsos com e sem linhas', async ({ page }) => {
+    await enter(page, 'vazia@example.com');
+    await visit(page, '/reembolsos');
+
+    await enter(page, 'reembolsos@example.com');
+    await visit(page, '/reembolsos');
+    await page.goto('/cartao');
+    await page.getByRole('link', { name: 'Ver a contestação, compra em Móveis do Bairro' }).click();
+    await expect(page.getByRole('heading', { name: 'Em análise' })).toBeVisible();
+    await visit(page, new URL(page.url()).pathname);
+
+    await page.goto('/cartao');
+    await page.getByRole('link', { name: 'Contestar, compra em Livraria Aurora' }).click();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByText('Escolha o motivo.')).toBeVisible();
+    await audit(page, 'motivo da contestação de compra, com erro');
+    await page.getByLabel('Fui cobrado em dobro').check();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByRole('heading', { name: 'Quanto, e o que houve' })).toBeFocused();
+    await audit(page, 'valor e relato da contestação de compra');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByRole('heading', { name: 'Confira antes de contestar' })).toBeFocused();
+    await audit(page, 'conferência da contestação de compra');
+});
+
 test('consórcio: grupos, cota e ata da assembleia', async ({ page }) => {
     await enter(page, 'consorcio@example.com');
     await visit(page, '/consorcio');
@@ -163,7 +188,7 @@ test('operação: painel, contas, conta, filas e auditoria, e o aviso para quem 
     await Navegador.login(page, 'operadora@example.com');
     await page.waitForURL('**/operador');
 
-    for (const path of ['/operador', '/operador/contas', '/operador/auditoria']) {
+    for (const path of ['/operador', '/operador/contas', '/operador/auditoria', '/operador/saude']) {
         await visit(page, path);
     }
 
@@ -173,7 +198,7 @@ test('operação: painel, contas, conta, filas e auditoria, e o aviso para quem 
     await Navegador.confirmIdentity(page);
     await page.waitForURL('**/operador');
 
-    for (const path of ['/operador/analises', '/operador/contestacoes']) {
+    for (const path of ['/operador/analises', '/operador/contestacoes', '/operador/contestacoes/cartao']) {
         await visit(page, path);
         await page.getByRole('button', { name: /^Analisar/ }).first().click();
         await expect(page.getByLabel('Motivo da decisão')).toBeVisible();
