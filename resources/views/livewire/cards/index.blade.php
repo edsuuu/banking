@@ -71,7 +71,8 @@
             </section>
 
             <section aria-labelledby="purchases-title">
-                <h2 id="purchases-title" class="mb-3 text-lg font-bold">Compras</h2>
+                <h2 id="purchases-title" class="text-lg font-bold">Compras</h2>
+                <p class="mb-3 text-sm text-ink-soft">Dá para cancelar até a loja confirmar. Depois, o caminho é contestar.</p>
                 <div class="sheet overflow-hidden">
                     @if($purchases === [])
                         <x-bank.empty title="Nenhuma compra ainda">Quando uma loja passar o cartão, a compra aparece aqui, mesmo a recusada.</x-bank.empty>
@@ -97,7 +98,9 @@
                                                 @if($purchase['refunded'])<span>estornado <span class="figure whitespace-nowrap">{{ $purchase['refunded'] }}</span></span>@endif
                                                 @if($purchase['disputed'])<span>contestado <span class="figure whitespace-nowrap">{{ $purchase['disputed'] }}</span></span>@endif
                                                 @if($purchase['disputeLabel'])<a wire:navigate href="{{ route('cards.dispute', $purchase['id']) }}" class="inline-flex min-h-11 items-center font-semibold text-action underline underline-offset-4" aria-label="{{ $purchase['disputeLabel'] }}, compra em {{ $purchase['merchant'] }}">{{ $purchase['disputeLabel'] }}</a>@endif
+                                                @if($purchase['isCancellable'])<x-bank.button wire:click="cancelPurchase({{ $purchase['id'] }})" wire:confirm="Cancelar a compra de R$ {{ $purchase['amount'] }} em {{ $purchase['merchant'] }}? O limite volta inteiro e a loja não consegue mais confirmar." variant="danger" target="cancelPurchase({{ $purchase['id'] }})" loading="Cancelando..." aria-label="Cancelar compra, {{ $purchase['merchant'] }}">Cancelar compra</x-bank.button>@endif
                                             </span>
+                                            @error("cancellation.{$purchase['id']}") <x-bank.notice tone="error" class="mt-2">{{ $message }}</x-bank.notice> @enderror
                                         </td>
                                         <td role="cell" class="ledger-money font-semibold">{{ $purchase['amount'] }}</td>
                                     </tr>

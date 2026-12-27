@@ -9,10 +9,14 @@ use App\Domain\Cards\CardStatus;
 use App\Domain\Cards\PurchaseStatus;
 use App\Livewire\Cards\Index;
 use App\Livewire\Cards\Invoice;
+use App\Models\AuditEvent;
 use App\Models\Card;
 use App\Models\CardPurchase;
 use App\Models\User;
+use App\Services\Audit\AuditEventPresenter;
 use App\Services\Cards\CardInvoiceService;
+use App\Services\Cards\CardPurchaseService;
+use App\Services\Cards\CardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -75,6 +79,85 @@ final class CardScreensTest extends TestCase
         $screen->call('cancel', CardPurchase::query()->sole()->id)->assertHasNoErrors()->assertSee('Compra cancelada');
 
         $this->assertSame([0, PurchaseStatus::Cancelled], [$this->used($card), CardPurchase::query()->sole()->status]);
+        $this->assertSame(['Sistema', 'Loja'], $this->whoCancelled());
+    }
+
+    /**
+     * Cancelar só devolve limite: nenhum bloqueio impede, e o simulador não faz parte.
+     */
+    #[DataProvider('blocks')]
+    public function test_the_client_cancels_what_the_store_has_not_captured_and_twice_counts_once(string $block): void
+    {
+        config(['banking.simulator' => false]);
+        $card = $this->cardOf($this->marina);
+        $purchase = $this->authorizePurchase($card, 30000, 3);
+        $this->authorizePurchase($card, 1000);
+
+        match ($block) {
+            'nenhum' => null,
+            'cartão' => app(CardService::class)->block($card, $this->marina),
+            default => $this->block($this->marina, BlockType::from($block)),
+        };
+
+        $this->screen()->assertSeeHtml("cancelPurchase({$purchase->id})")
+            ->call('cancelPurchase', $purchase->id)->assertHasNoErrors()->assertSee('Compra em Mercado da Vila cancelada')->assertSee('R$ 300,00')
+            ->assertDontSeeHtml("cancelPurchase({$purchase->id})")
+            ->call('cancelPurchase', $purchase->id)->assertHasNoErrors();
+
+        $this->assertSame([1000, PurchaseStatus::Cancelled], [$this->used($card), $purchase->refresh()->status]);
+        $this->assertSame(['Marina Costa', 'Cliente'], $this->whoCancelled());
+        $this->assertBankInvariants();
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function blocks(): array
+    {
+        return ['sem bloqueio' => ['nenhum'], 'cartão bloqueado' => ['cartão'], 'conta sem saída' => [BlockType::Outbound->value], 'conta parada' => [BlockType::Total->value]];
+    }
+
+    public function test_the_client_who_arrives_after_the_store_reads_why_and_can_contest(): void
+    {
+        $card = $this->cardOf($this->marina);
+        $purchase = $this->authorizePurchase($card, 30000);
+        $screen = $this->screen();
+        app(CardPurchaseService::class)->capture($purchase);
+
+        $screen->call('cancelPurchase', $purchase->id)->assertHasErrors("cancellation.{$purchase->id}")
+            ->assertSee('já foi confirmada pela loja')->assertDontSeeHtml("cancelPurchase({$purchase->id})")->assertSee(route('cards.dispute', $purchase->id));
+        $this->assertSame([30000, 0], [$this->used($card), AuditEvent::query()->where('event', 'card.purchase_cancelled')->count()]);
+    }
+
+    public function test_the_store_that_arrives_after_the_client_reads_why(): void
+    {
+        $card = $this->cardOf($this->marina);
+        $purchase = $this->authorizePurchase($card, 30000);
+        $screen = $this->screen();
+        app(CardPurchaseService::class)->cancel($purchase, $this->marina);
+
+        $screen->call('capture', $purchase->id)->assertHasErrors('store')->assertSee('Esta compra já foi cancelada.');
+        $this->assertSame(0, $this->used($card));
+    }
+
+    public function test_an_expired_purchase_is_not_cancelled(): void
+    {
+        $purchase = $this->authorizePurchase($this->cardOf($this->marina), 30000);
+        $screen = $this->screen();
+        $this->advance(8);
+
+        $screen->call('cancelPurchase', $purchase->id)->assertSee('O prazo da loja para confirmar esta compra venceu.');
+        $this->assertSame(PurchaseStatus::Expired, $purchase->refresh()->status);
+    }
+
+    public function test_the_purchase_of_someone_else_is_not_found(): void
+    {
+        $this->cardOf($this->marina);
+        $bruno = $this->holderWithAccount('Bruno Dias', 0);
+        $purchase = $this->authorizePurchase($this->cardOf($bruno), 30000);
+
+        $this->screen()->call('cancelPurchase', $purchase->id)->assertNotFound();
+        $this->assertSame(PurchaseStatus::Authorized, $purchase->refresh()->status);
     }
 
     public function test_invoices_come_in_the_order_people_expect_without_the_empty_future_ones(): void
@@ -222,6 +305,17 @@ final class CardScreensTest extends TestCase
         $this->cardOf($this->marina);
 
         $this->purchase('10,00', '1', '<script>alert(1)</script>')->assertDontSeeHtml('<script>alert(1)</script>')->assertSee('<script>alert(1)</script>');
+    }
+
+    /**
+     * @return array{string, string} quem agiu e em nome de quem, como a tela Auditoria mostra
+     */
+    private function whoCancelled(): array
+    {
+        [$row] = app(AuditEventPresenter::class)->rows(AuditEvent::query()->where('event', 'card.purchase_cancelled')->get());
+        $this->assertSame('R$ 300,00', str_replace("\u{a0}", ' ', $row['after']['Valor']));
+
+        return [$row['who'], $row['after']['Quem cancelou']];
     }
 
     private function screen(): Testable

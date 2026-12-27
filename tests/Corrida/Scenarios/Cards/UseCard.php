@@ -57,10 +57,11 @@ final readonly class UseCard implements Scenario
             'comprar' => $this->buy($targetId, $cents, $key),
             'confirmar' => ['outcome' => 'confirmar', 'id' => $this->purchases->capture(CardPurchase::query()->findOrFail($targetId))->id],
             'cancelar' => ['outcome' => 'cancelar', 'id' => $this->purchases->cancel(CardPurchase::query()->findOrFail($targetId))->id],
+            'cliente cancela' => ['outcome' => 'cliente cancela', 'id' => $this->purchases->cancel(CardPurchase::query()->findOrFail($targetId), $this->holder())->id],
             'estornar' => ['outcome' => 'estornar', 'id' => $this->refunds->refund(CardPurchase::query()->findOrFail($targetId), $cents, $key)->id],
             'pagar' => ['outcome' => 'pagar', 'id' => $this->invoices->pay(CardInvoice::query()->findOrFail($targetId), $this->confirmation())->id],
             'receber' => ['outcome' => 'receber', 'id' => $this->invoices->receiveCredit(Card::query()->findOrFail($targetId), $key)->id],
-            'contestar' => ['outcome' => 'contestar', 'id' => $this->disputes->open(CardPurchase::query()->findOrFail($targetId), DisputeReason::NotReceived, $cents, '', User::query()->oldest('id')->firstOrFail())->id],
+            'contestar' => ['outcome' => 'contestar', 'id' => $this->disputes->open(CardPurchase::query()->findOrFail($targetId), DisputeReason::NotReceived, $cents, '', $this->holder())->id],
             'a favor', 'contra', 'vencer' => $this->decide($operation, CardDispute::query()->findOrFail($targetId)),
             default => throw new RuntimeException("Operação desconhecida: {$operation}."),
         };
@@ -80,6 +81,11 @@ final readonly class UseCard implements Scenario
         };
 
         return ['outcome' => $operation];
+    }
+
+    private function holder(): User
+    {
+        return User::query()->oldest('id')->firstOrFail();
     }
 
     private function confirmation(): RecentConfirmation

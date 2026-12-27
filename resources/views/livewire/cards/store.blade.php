@@ -2,7 +2,8 @@
     <h2 id="store-title" class="text-lg font-bold">Simulador</h2>
     <p class="text-sm">Faz o papel da loja: passa o cartão, confirma, cancela e estorna.</p>
 
-    @if($storeMessage)
+    @error('store') <x-bank.notice tone="error" class="mt-5">{{ $message }}</x-bank.notice> @enderror
+    @if($storeMessage && ! $errors->has('store'))
         <x-bank.notice wire:key="store-{{ $storeMessage }}" :tone="$wasDeclined ? 'error' : 'ok'" class="mt-5">{{ $storeMessage }}</x-bank.notice>
     @endif
 
@@ -32,7 +33,6 @@
                         @foreach($store['waiting'] as $purchase)
                             <li wire:key="waiting-{{ $purchase['id'] }}" class="py-3">
                                 <p class="flex items-baseline justify-between gap-4 text-sm"><span class="min-w-0 [overflow-wrap:anywhere]">{{ $purchase['merchant'] }}, {{ $purchase['installments'] }}</span><b class="figure whitespace-nowrap">R$ {{ $purchase['amount'] }}</b></p>
-                                @error("purchase.{$purchase['id']}") <x-bank.notice tone="error" class="mt-2">{{ $message }}</x-bank.notice> @enderror
                                 <div class="mt-2 grid grid-cols-2 gap-2">
                                     <x-bank.button wire:click="capture({{ $purchase['id'] }})" variant="sim" class="border-ink" target="capture({{ $purchase['id'] }})" loading="Confirmando..." aria-label="Confirmar compra em {{ $purchase['merchant'] }}">Confirmar</x-bank.button>
                                     <x-bank.button wire:click="cancel({{ $purchase['id'] }})" variant="secondary" target="cancel({{ $purchase['id'] }})" loading="Cancelando..." aria-label="Cancelar compra em {{ $purchase['merchant'] }}">Cancelar</x-bank.button>

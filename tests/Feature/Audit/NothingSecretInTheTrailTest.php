@@ -19,6 +19,7 @@ use App\Livewire\Settings\Security\Password;
 use App\Livewire\Settings\Security\TwoFactor;
 use App\Models\AccountBlock;
 use App\Models\AuditEvent;
+use App\Models\Card;
 use App\Models\CardPurchase;
 use App\Models\FraudReview;
 use App\Models\PixPayment;
@@ -93,6 +94,7 @@ final class NothingSecretInTheTrailTest extends TestCase
             ->set('merchant', 'Mercado')->call('authorizePurchase')->assertHasNoErrors()
             ->call('block')->call('unblock')->assertHasNoErrors();
         $this->disputedPurchase($marina);
+        app(CardPurchaseService::class)->cancel(app(CardPurchaseService::class)->authorize(Card::query()->sole(), 'Mercado', 1000, 1, 'cancelada'), $marina);
 
         $secrets = [...$secrets, '529.982.247-25', $this->riskAndContestation($marina)];
 

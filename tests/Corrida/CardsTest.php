@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Corrida;
 
+use App\Domain\Audit\AuditAction;
 use App\Domain\Cards\DisputeReason;
 use App\Domain\Cards\DisputeStatus;
 use App\Domain\Cards\PurchaseStatus;
+use App\Models\AuditEvent;
 use App\Models\Card;
 use App\Models\CardPurchase;
 use App\Models\User;
@@ -73,6 +75,29 @@ final class CardsTest extends RaceTestCase
         $this->assertSame($purchase->status === PurchaseStatus::Captured ? 30000 : 0, $this->used($this->card));
     }
 
+    public function test_the_store_capturing_while_the_client_cancels_leaves_one_state(): void
+    {
+        $this->authorizePurchase($this->card, 1000);
+        $purchase = $this->authorizePurchase($this->card, 30000, 3);
+
+        $outcomes = $this->outcomes($this->use(['confirmar', 'cliente cancela'], $purchase->id));
+        $wasCaptured = $purchase->refresh()->status === PurchaseStatus::Captured;
+
+        $this->assertEquals($wasCaptured
+            ? ['confirmar' => 20, 'cliente cancela recusado' => 20]
+            : ['cliente cancela' => 20, 'confirmar recusado' => 20], $outcomes);
+        $this->assertSame($wasCaptured ? [31000, 0] : [1000, 1], [$this->used($this->card), $this->cancellations()]);
+    }
+
+    public function test_the_store_and_the_client_cancelling_together_give_the_limit_back_once(): void
+    {
+        $this->authorizePurchase($this->card, 1000);
+        $purchase = $this->authorizePurchase($this->card, 30000, 3);
+
+        $this->assertEquals(['cancelar' => 20, 'cliente cancela' => 20], $this->outcomes($this->use(['cancelar', 'cliente cancela'], $purchase->id)));
+        $this->assertSame([1000, 1], [$this->used($this->card), $this->cancellations()]);
+    }
+
     public function test_forty_partial_refunds_never_pass_the_amount_of_the_purchase(): void
     {
         $purchase = $this->buy($this->card, 10000, 3);
@@ -134,6 +159,11 @@ final class CardsTest extends RaceTestCase
 
         $this->assertSame(1, ($outcomes['a favor'] ?? 0) + ($outcomes['contra'] ?? 0) + ($outcomes['vencer'] ?? 0));
         $this->assertSame($dispute->refresh()->status === DisputeStatus::Lost ? 25000 : 0, $this->used($this->card));
+    }
+
+    private function cancellations(): int
+    {
+        return AuditEvent::query()->where('event', AuditAction::PurchaseCancelled)->count();
     }
 
     /**

@@ -38,6 +38,7 @@ final class AuditEventPresenter
         'rules' => 'Regras',
         'pix_payment_id' => 'Pix',
         'card_purchase_id' => 'Compra',
+        'cancelled_by' => 'Quem cancelou',
         'requested_cents' => 'Valor contestado',
         'refunded_cents' => 'Devolvido',
     ];
@@ -89,6 +90,7 @@ final class AuditEventPresenter
                 $field === 'status' => $this->status((string) $value),
                 $field === 'reason_code' => (string) config("blocks.reasons.{$value}", $value),
                 $field === 'operation' => FraudOperation::tryFrom((string) $value)?->label() ?? (string) $value,
+                $field === 'cancelled_by' => $value === 'store' ? 'Loja' : 'Cliente',
                 $field === 'rules' => implode(', ', array_map(fn (string $rule): string => FraudRule::tryFrom($rule)?->label() ?? $rule, explode(', ', (string) $value))),
                 default => (string) $value,
             };

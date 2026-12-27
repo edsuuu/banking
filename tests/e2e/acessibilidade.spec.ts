@@ -144,6 +144,24 @@ test('cartão e fatura: sem cartão, em uso, vencida e com crédito', async ({ p
         await visit(page, '/cartao');
         await follow(page, '/cartao', 'a[href*="/cartao/faturas/"]');
     }
+
+    await enter(page, 'cartao@example.com');
+    await page.goto('/cartao');
+    page.on('dialog', (dialog) => dialog.accept());
+    // A loja confirma em outra aba: quem cancela depois lê por quê.
+    const store = await page.context().newPage();
+    await store.goto('/cartao');
+    await store.getByRole('button', { name: 'Confirmar compra em Hotel Beira-Mar' }).click();
+    await expect(store.getByText('Hotel Beira-Mar já está na fatura')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancelar compra, Hotel Beira-Mar' }).click();
+    await expect(page.getByRole('alert')).toContainText('já foi confirmada pela loja');
+    await audit(page, 'cancelar compra que a loja já confirmou');
+
+    await enter(page, 'faturavencida@example.com');
+    await page.goto('/cartao');
+    await page.getByRole('button', { name: 'Cancelar compra, Farmácia Central' }).click();
+    await expect(page.getByText('Compra em Farmácia Central cancelada')).toBeVisible();
+    await audit(page, 'compra cancelada pelo cliente');
 });
 
 test('compra contestada, em análise e passo a passo, e reembolsos com e sem linhas', async ({ page }) => {

@@ -19,6 +19,7 @@ enum AuditAction: string
     case CardCreated = 'card.created';
     case CardBlocked = 'card.blocked';
     case CardUnblocked = 'card.unblocked';
+    case PurchaseCancelled = 'card.purchase_cancelled';
     case DisputeOpened = 'card.dispute_opened';
     case DisputeDecided = 'card.dispute_decided';
     case FraudHeld = 'fraud.held';
@@ -46,6 +47,7 @@ enum AuditAction: string
             self::CardCreated => 'Cartão pedido',
             self::CardBlocked => 'Cartão bloqueado',
             self::CardUnblocked => 'Cartão desbloqueado',
+            self::PurchaseCancelled => 'Compra no cartão cancelada',
             self::DisputeOpened => 'Compra no cartão contestada',
             self::DisputeDecided => 'Contestação de compra decidida',
             self::FraudHeld => 'Operação segurada para conferência',

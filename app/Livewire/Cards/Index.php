@@ -100,6 +100,15 @@ final class Index extends Component
         $this->announce(Money::label((int) $transaction->entries()->max('amount_cents')).' na sua conta.', $transaction->id);
     }
 
+    public function cancelPurchase(int $purchaseId, CardPurchaseService $purchases): void
+    {
+        $purchase = $this->purchase($purchaseId);
+        $this->limitActions("cancellation.{$purchaseId}");
+        $this->moveMoney("cancellation.{$purchaseId}", fn (): CardPurchase => $purchases->cancel($purchase, $this->holder()));
+
+        $this->announce("Compra em {$purchase->merchant_name} cancelada. Voltou para o limite: ".Money::label($purchase->amount_cents).'.');
+    }
+
     public function authorizePurchase(CardPurchaseService $purchases): void
     {
         $this->simulator();
@@ -124,7 +133,7 @@ final class Index extends Component
     {
         $this->simulator();
         $purchase = $this->purchase($purchaseId);
-        $this->moveMoney("purchase.{$purchaseId}", fn () => $purchases->capture($purchase));
+        $this->moveMoney('store', fn () => $purchases->capture($purchase));
 
         $this->tellStore("Compra confirmada. {$purchase->merchant_name} já está na fatura.");
     }
@@ -133,7 +142,7 @@ final class Index extends Component
     {
         $this->simulator();
         $purchase = $this->purchase($purchaseId);
-        $this->moveMoney("purchase.{$purchaseId}", fn () => $purchases->cancel($purchase));
+        $this->moveMoney('store', fn () => $purchases->cancel($purchase));
 
         $this->tellStore('Compra cancelada. O limite voltou e a fatura não muda.');
     }
@@ -204,6 +213,7 @@ final class Index extends Component
                 PurchaseStatus::Declined => 'error',
                 PurchaseStatus::Cancelled, PurchaseStatus::Expired => 'info',
             },
+            'isCancellable' => $purchase->status === PurchaseStatus::Authorized,
             'refunded' => $refundedCents > 0 ? Money::label($refundedCents) : null,
             'disputed' => $isDisputed ? Money::label($dispute->amount_cents) : null,
             'disputeLabel' => match (true) {
@@ -223,6 +233,7 @@ final class Index extends Component
     private function invoiceRows(Card $card): array
     {
         return array_values($card->invoices()->withSum(['items as billed_cents' => fn (Builder $items) => $items->where('kind', '!=', InvoiceItemKind::Payment)], 'amount_cents')->get()
+            ->reject(fn (CardInvoice $invoice): bool => $invoice->status === InvoiceStatus::Scheduled && (int) $invoice->getAttribute('billed_cents') === 0)
             ->sortBy(fn (CardInvoice $invoice): int => $invoice->status === InvoiceStatus::Paid ? 1_000_000 - $invoice->number : $invoice->number)
             ->map(fn (CardInvoice $invoice): array => $this->invoiceRow($invoice, (int) $invoice->getAttribute('billed_cents')))
             ->all());
@@ -233,7 +244,6 @@ final class Index extends Component
      * @return array<string, mixed>
      */
     private function store(Card $card, Collection $purchases): array
-            ->reject(fn (CardInvoice $invoice): bool => $invoice->status === InvoiceStatus::Scheduled && (int) $invoice->getAttribute('billed_cents') === 0)
     {
         return [
             'waiting' => $purchases->where('status', PurchaseStatus::Authorized)->map($this->purchaseRow(...))->values()->all(),

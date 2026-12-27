@@ -295,6 +295,7 @@ final class ActionMatrixTest extends TestCase
             'cartão: loja confirma' => [Cards\Index::class, 'capture', self::SIMULATOR],
             'cartão: loja cancela' => [Cards\Index::class, 'cancel', self::SIMULATOR],
             'cartão: loja estorna' => [Cards\Index::class, 'refund', self::SIMULATOR],
+            'cartão: cliente cancela' => [Cards\Index::class, 'cancelPurchase', self::CHANGE],
             'fatura: pagar' => [Cards\Invoice::class, 'pay', self::CONFIRMED],
             'compra contestada: motivo' => [Cards\Dispute::class, 'choose', self::READ],
             'compra contestada: relato' => [Cards\Dispute::class, 'review', self::READ],
@@ -402,7 +403,7 @@ final class ActionMatrixTest extends TestCase
             'consórcio: cancelar lance' => [$this->screen(Consortium\QuotaShow::class, ['quota' => $this->quota()])->set('installments', '1')->call('bid'), []],
             'consórcio: assembleia' => $this->assemblyButton(),
             'cartão: pedir' => [$this->screen(Cards\Index::class), []],
-            'cartão: bloquear', 'cartão: desbloquear', 'cartão: receber crédito', 'cartão: comprar', 'cartão: loja confirma', 'cartão: loja cancela', 'cartão: loja estorna', 'fatura: pagar' => $this->cardScreen($name),
+            'cartão: bloquear', 'cartão: desbloquear', 'cartão: receber crédito', 'cartão: comprar', 'cartão: loja confirma', 'cartão: loja cancela', 'cartão: loja estorna', 'cartão: cliente cancela', 'fatura: pagar' => $this->cardScreen($name),
             'operador: bloquear' => [$this->operatorScreen()->set('note', self::NOTE), []],
             'operador: desbloquear' => $this->blockedAccount(),
             'contestação: situação', 'contestação: relato', 'contestação: voltar', 'contestação: abrir', 'contestação: desistir' => $this->contestScreen($name),
@@ -431,7 +432,7 @@ final class ActionMatrixTest extends TestCase
     {
         $card = $this->cardOf($this->marina);
 
-        if (in_array($name, ['cartão: loja confirma', 'cartão: loja cancela'], true)) {
+        if (in_array($name, ['cartão: loja confirma', 'cartão: loja cancela', 'cartão: cliente cancela'], true)) {
             return [$this->screen(Cards\Index::class), [$this->authorizePurchase($card, 1000)->id]];
         }
 

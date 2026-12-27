@@ -42,7 +42,7 @@ Código porco que a v2 encosta e conserta de passagem, só onde mexe:
 | V7 | A loja de fora é a conta `settlement`, que já é "o mundo de fora" | Conta de lojistas a pagar: não há lojista no sistema |
 | V8 | Estorno sempre vira crédito na fatura aberta. Parcela que ainda não fechou é anulada na própria fatura dela | Reabrir fatura fechada ou paga: fatura fechada não muda, como o livro-caixa |
 | V9 | O cartão simulado não tem número completo nem CVV. Só os 4 dígitos finais, sorteados, e a bandeira "Simulada" | Gerar número com dígito verificador: é guardar dado que parece de cartão sem nenhum uso. Compra nasce no simulador, não de número digitado |
-| V10 | Cancelamento e estorno são atos da loja (simulador). O caminho do cliente é a contestação | Botão "cancelar compra" para o cliente: portador não cancela autorização nem estorna; ele contesta. É assim no cartão de verdade |
+| V10 | Cancelamento e estorno são atos da loja (simulador). O caminho do cliente é a contestação. **Mudou em 26/12/2026, a pedido do dono:** o cliente também cancela, até a loja confirmar (V2.18 em `docs/decisoes/V2.md`) | Botão "cancelar compra" para o cliente: portador não cancela autorização nem estorna; ele contesta. É assim no cartão de verdade |
 | V11 | Papel é uma coluna `users.role`. Operador nasce por comando, não por tela | Tabela de papéis e permissões: são dois papéis. Tela de promover operador é a mais perigosa do sistema e ninguém pediu |
 | V12 | Trilha de auditoria em tabela própria, encadeada por hash, com uma linha de cabeça travada a cada acréscimo | Pacote de auditoria: dependência nova, e nenhum encadeia. Ler a última linha sem trava: dois acréscimos juntos bifurcam a corrente |
 | V13 | Antes e depois são gravados como texto JSON canônico (chaves em ordem), não em coluna JSON | O PostgreSQL reordena as chaves do JSONB, e o hash recalculado não bateria |
@@ -120,7 +120,7 @@ Pedir cartão: conta aberta, um cartão por conta → nasce `active`, com limite
 
 Compra (simulador, papel da loja): loja, valor e parcelas de 1 a 12 → confere bloqueio da conta, cartão `active`, nenhuma fatura `overdue` → `UPDATE cards SET used_cents = used_cents + ? WHERE id = ? AND status = 'active' AND used_cents + ? <= limit_cents` → grava a compra `authorized`. Zero linhas: grava a compra `declined` com o motivo ("limite insuficiente", "cartão bloqueado"). Nenhum lançamento.
 
-Cancelamento antes da confirmação (simulador): `UPDATE card_purchases SET status = 'cancelled' WHERE id = ? AND status = 'authorized'` → devolve o limite. Nenhum lançamento, nada na fatura.
+Cancelamento antes da confirmação (cliente ou simulador): `UPDATE card_purchases SET status = 'cancelled' WHERE id = ? AND status = 'authorized'` → devolve o limite. Nenhum lançamento, nada na fatura.
 
 Autorização que ninguém confirma: a rotina do dia a expira depois de 7 dias e devolve o limite.
 
@@ -293,8 +293,9 @@ Toda troca é `UPDATE ... WHERE status = <anterior>`. Estado final não muda.
 | Mover o próprio dinheiro, pedir cartão, pagar fatura | Sim | Só na própria conta, como cliente | | |
 | Bloquear e desbloquear o próprio cartão | Sim | | | |
 | Contestar compra; contestar Pix por golpe; desistir do caso | Sim, das próprias | | | |
+| Cancelar compra que a loja não confirmou | Sim, das próprias | | Sim | |
 | Ver Reembolsos | Só os próprios | | | |
-| Comprar, cancelar, confirmar e estornar no cartão | | | Sim | Expira autorização |
+| Comprar, confirmar e estornar no cartão | | | Sim | Expira autorização |
 | Buscar e abrir conta de cliente | | Sim; cada abertura vai para a trilha | | |
 | Bloquear e desbloquear conta | | Sim, menos a própria | | Captura o que falta |
 | Decidir operação segurada, contestação e Pix contestado | | Sim, menos quando a própria conta é parte | | Só o que vence |
@@ -363,6 +364,7 @@ Antes e depois são montados campo a campo por quem grava, nunca com `toArray()`
 | `operator.account_viewed` | Operador | |
 | `account.block_created`, `account.block_released` | Operador ou sistema | Tipo, motivo público, valor, quanto foi retido |
 | `card.created`, `card.blocked`, `card.unblocked` | Cliente | Estado e final do cartão |
+| `card.purchase_cancelled` | Cliente, ou sistema quando foi a loja | Compra, valor, quem cancelou |
 | `card.dispute_opened` | Cliente | Compra, valor, motivo |
 | `card.dispute_decided` | Operador ou sistema | Estado |
 | `pix.med_opened`, `pix.med_cancelled` | Cliente | Pix, valor pedido, quanto foi retido |

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Cards;
 
+use App\Domain\Audit\AuditAction;
 use App\Domain\Cards\CardStatus;
 use App\Domain\Cards\DeclineReason;
 use App\Domain\Cards\InstallmentPlan;
@@ -19,6 +20,8 @@ use App\Exceptions\Wallet\WalletException;
 use App\Models\Card;
 use App\Models\CardPurchase;
 use App\Models\LedgerAccount;
+use App\Models\User;
+use App\Services\Audit\AuditTrail;
 use App\Services\Bank\BusinessDate;
 use App\Services\Blocks\BlockGuard;
 use App\Services\Fraud\FraudScreening;
@@ -36,6 +39,7 @@ final readonly class CardPurchaseService
         private BusinessDate $businessDate,
         private BlockGuard $blockGuard,
         private FraudScreening $screening,
+        private AuditTrail $trail,
     ) {}
 
     /**
@@ -89,14 +93,20 @@ final readonly class CardPurchaseService
     }
 
     /**
+     * Só devolve limite: vale com o cartão ou a conta bloqueados.
+     *
+     * @param  User|null  $holder  nulo quando foi a loja
+     *
+     * @throws JsonException
      * @throws WalletException
      */
-    public function cancel(CardPurchase $purchase): CardPurchase
+    public function cancel(CardPurchase $purchase, ?User $holder = null): CardPurchase
     {
-        return $this->giveUp($purchase, PurchaseStatus::Cancelled);
+        return $this->giveUp($purchase, PurchaseStatus::Cancelled, $holder);
     }
 
     /**
+     * @throws JsonException
      * @throws WalletException
      */
     public function expire(CardPurchase $purchase): CardPurchase
@@ -145,11 +155,12 @@ final readonly class CardPurchaseService
     }
 
     /**
+     * @throws JsonException
      * @throws WalletException
      */
-    private function giveUp(CardPurchase $purchase, PurchaseStatus $status): CardPurchase
+    private function giveUp(CardPurchase $purchase, PurchaseStatus $status, ?User $holder = null): CardPurchase
     {
-        return DB::transaction(function () use ($purchase, $status): CardPurchase {
+        return DB::transaction(function () use ($purchase, $status, $holder): CardPurchase {
             $card = Card::lock($purchase->card_id);
             $purchase = $purchase->refresh();
 
@@ -159,6 +170,14 @@ final readonly class CardPurchaseService
 
             $this->leaveAuthorized($purchase, $status);
             Card::query()->whereKey($card->id)->decrement('used_cents', $purchase->amount_cents);
+
+            if ($status === PurchaseStatus::Cancelled) {
+                $this->trail->record(AuditAction::PurchaseCancelled, $holder, $purchase, $card->wallet_id, after: [
+                    'card_purchase_id' => $purchase->id,
+                    'moved_cents' => $purchase->amount_cents,
+                    'cancelled_by' => is_null($holder) ? 'store' : 'customer',
+                ]);
+            }
 
             return $purchase;
         }, LedgerService::DEADLOCK_ATTEMPTS);

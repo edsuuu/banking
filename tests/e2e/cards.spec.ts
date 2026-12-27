@@ -74,6 +74,28 @@ test('cancela antes de confirmar, bloqueia o cartão, a compra é recusada, e de
     await expect(page.getByRole('button', { name: 'Bloquear cartão' })).toBeVisible();
 });
 
+test('a pessoa cancela a compra que a loja ainda não confirmou, depois de confirmar que quer', async ({ page }) => {
+    await openCard(page, 'cartao@example.com');
+    const cancel = page.getByRole('button', { name: 'Cancelar compra, Hotel Beira-Mar' });
+    const used = await page.getByTestId('card-used').innerText();
+
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await cancel.click();
+    await expect(cancel).toBeEnabled();
+    await expect(page.getByTestId('card-used')).toHaveText(used);
+
+    page.once('dialog', (dialog) => {
+        expect(dialog.message()).toContain('Cancelar a compra de R$ 820,00 em Hotel Beira-Mar?');
+
+        return dialog.accept();
+    });
+    await cancel.click();
+    await expect(page.locator('[data-step-title]')).toBeFocused();
+    await expect(page.locator('[data-step-title]')).toContainText('Compra em Hotel Beira-Mar cancelada');
+    await expect(cancel).toHaveCount(0);
+    await expect(page.getByTestId('card-used')).not.toHaveText(used);
+});
+
 test('paga a fatura fechada, e o pagamento sai no comprovante e no extrato', async ({ page }) => {
     await openCard(page, 'cartao@example.com');
     await page.getByRole('link', { name: 'Ver e pagar' }).click();
