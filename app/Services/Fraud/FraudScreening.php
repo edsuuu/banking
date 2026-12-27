@@ -43,7 +43,7 @@ final readonly class FraudScreening
 {
     private const array OUTFLOW_KINDS = [FraudOperation::Transfer->value, FraudOperation::Pix->value];
 
-    private const array CREDENTIAL_CHANGES = [AuditAction::PasswordChanged, AuditAction::PasswordReset, AuditAction::TwoFactorEnabled, AuditAction::TwoFactorDisabled];
+    private const array CREDENTIAL_CHANGES = [AuditAction::PasswordChanged, AuditAction::PasswordReset, AuditAction::TwoFactorEnabled, AuditAction::TwoFactorDisabled, AuditAction::TwoFactorReplaced, AuditAction::RecoveryCodesReplaced];
 
     public function __construct(
         private LedgerService $ledger,
@@ -125,12 +125,14 @@ final readonly class FraudScreening
 
     /**
      * Para o pedido que nem chega à triagem na segunda vez, como o Pix cuja chave mudou de dono enquanto ele esperava.
+     * O aprovado já saiu: quem responde é o lançamento dele.
      *
      * @throws WalletException
      */
     public function assertNotReviewed(Wallet $wallet, string $requestKey): void
     {
-        $review = FraudReview::query()->where('wallet_id', $wallet->id)->where('request_key', mb_trim($requestKey))->first();
+        $review = FraudReview::query()->where('wallet_id', $wallet->id)->where('request_key', mb_trim($requestKey))
+            ->where('status', '!=', ReviewStatus::Approved)->first();
 
         if (! is_null($review)) {
             throw $this->answer($review);

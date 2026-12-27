@@ -67,7 +67,7 @@ final class Index extends Component
 
         return AuditEvent::query()
             ->when($this->event !== '', fn (Builder $query): Builder => $query->where('event', $this->event))
-            ->when($account !== '', fn (Builder $query): Builder => $query->where('wallet_id', Wallet::query()->where('number', $account)->value('id') ?? 0))
+            ->when($account !== '', fn (Builder $query): Builder => $query->ofAccount((int) Wallet::query()->where('number', $account)->value('id')))
             ->when($from, fn (Builder $query, CarbonImmutable $day): Builder => $query->where('occurred_at', '>=', $this->instant($day)))
             ->when($to, fn (Builder $query, CarbonImmutable $day): Builder => $query->where('occurred_at', '<', $this->instant($day->addDay())))
             ->latest('id')
@@ -94,7 +94,7 @@ final class Index extends Component
 
         return view('livewire.operator.audit.index', [
             'events' => $events,
-            'rows' => $presenter->rows($events->getCollection()),
+            'rows' => $presenter->rows($events->getCollection(), $this->operator()),
             'isFiltering' => $this->event.$this->account.$this->from.$this->to !== '',
             'actions' => AuditAction::cases(),
         ]);

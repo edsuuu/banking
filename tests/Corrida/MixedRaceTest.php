@@ -48,6 +48,10 @@ final class MixedRaceTest extends RaceTestCase
         ];
 
         $this->assertSame([], array_values(array_diff($expected, $kinds)), 'faltou acontecer: '.json_encode(array_column($results, 'done')));
+        $this->assertGreaterThan(0, DB::table('account_blocks')->whereNull('origin_type')->where('status', 'released')->count());
+        $this->assertGreaterThan(0, DB::table('pix_med_cases')->where('refunded_cents', '>', 0)->count());
+        $this->assertGreaterThan(0, DB::table('fraud_reviews')->where('status', 'approved')->count());
+        $this->assertGreaterThan(0, DB::table('fraud_reviews')->where('status', 'rejected')->count());
         $this->assertGreaterThan(0, DB::table('consortium_assemblies')->count());
         $this->assertGreaterThan(45 + 30, (int) DB::table('bank_settings')->value('day_offset'));
     }

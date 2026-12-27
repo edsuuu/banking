@@ -17,15 +17,24 @@ trait ReadsLogs
     {
         $this->logFolder = sys_get_temp_dir().'/banking-log-'.bin2hex(random_bytes(6));
 
-        foreach (['banking', 'cards', 'fraud', 'operator', 'audit'] as $channel) {
+        foreach (['banking', 'cards', 'fraud', 'operator', 'audit', 'auth', 'single'] as $channel) {
             config(["logging.channels.{$channel}.driver" => 'single', "logging.channels.{$channel}.level" => 'debug', "logging.channels.{$channel}.path" => "{$this->logFolder}/{$channel}.log"]);
             Log::forgetChannel($channel);
         }
+
+        Log::forgetChannel('stack');
 
         $this->beforeApplicationDestroyed(function (): void {
             array_map(unlink(...), glob("{$this->logFolder}/*.log") ?: []);
             is_dir($this->logFolder) && rmdir($this->logFolder);
         });
+    }
+
+    protected function logText(string $channel): string
+    {
+        $file = "{$this->logFolder}/{$channel}.log";
+
+        return is_file($file) ? (string) file_get_contents($file) : '';
     }
 
     /**

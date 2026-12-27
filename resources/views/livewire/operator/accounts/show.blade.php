@@ -24,7 +24,7 @@
             <h2 id="blocks-title" class="mb-3 text-lg font-bold">Bloqueios</h2>
 
             @if($isOwn)
-                <x-bank.notice tone="warn" class="mb-4">Esta conta é sua. Quem bloqueia ou desbloqueia é outro operador.</x-bank.notice>
+                <x-bank.notice tone="warn" class="mb-4">Esta conta é sua. Quem bloqueia ou desbloqueia é outro operador, e só ele vê as notas e os eventos.</x-bank.notice>
             @endif
 
             <div class="sheet overflow-hidden">
@@ -38,9 +38,11 @@
                         @if($block['amount'])
                             <p class="mt-1 text-sm">Valor: <b class="figure whitespace-nowrap">{{ $block['amount'] }}</b>@if($block['isActive'] && $block['pending']). Falta separar <b class="figure whitespace-nowrap">{{ $block['pending'] }}</b>@endif</p>
                         @endif
-                        <p class="mt-1 text-sm [overflow-wrap:anywhere]">Nota interna: {{ $block['note'] }}</p>
+                        @unless($isOwn)
+                            <p class="mt-1 text-sm [overflow-wrap:anywhere]">Nota interna: {{ $block['note'] }}</p>
+                        @endunless
                         @if($block['releasedAt'])
-                            <p class="mt-1 text-sm [overflow-wrap:anywhere]">Encerrado em <span class="figure">{{ $block['releasedAt'] }}</span>: {{ $block['releaseNote'] }}</p>
+                            <p class="mt-1 text-sm [overflow-wrap:anywhere]">Encerrado em <span class="figure">{{ $block['releasedAt'] }}</span>@unless($isOwn): {{ $block['releaseNote'] }}@endunless</p>
                         @elseif($block['hasOrigin'])
                             <p class="mt-2 text-sm font-semibold">Este bloqueio nasceu de um caso e sai pelo resultado dele.</p>
                         @elseif(! $isOwn)
@@ -91,9 +93,11 @@
         <section aria-labelledby="events-title" class="min-w-0">
             <h2 id="events-title" class="mb-3 text-lg font-bold">Eventos da conta</h2>
             <div class="sheet divide-y divide-rule overflow-hidden">
-                @foreach($events as $event)
+                @forelse($events as $event)
                     @include('livewire.operator.audit-event', ['isWide' => false])
-                @endforeach
+                @empty
+                    <x-bank.empty title="Eventos não mostrados">Os eventos da sua própria conta só aparecem para outro operador.</x-bank.empty>
+                @endforelse
             </div>
         </section>
     </div>

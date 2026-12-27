@@ -12,6 +12,7 @@ use App\Models\PixMedCase;
 use App\Services\Bank\RecentConfirmation;
 use App\Services\Blocks\AccountBlockService;
 use App\Services\Pix\PixMedService;
+use App\Services\Wallet\WalletService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Component;
@@ -49,8 +50,11 @@ final class Index extends Component
     /**
      * @return array<string, mixed>
      */
-    private function row(PixMedCase $case): array
+    private function row(PixMedCase $case, PixMedService $contests, WalletService $wallets): array
     {
+        $isDeciding = $case->id === $this->openId && $case->status === MedStatus::Analysing;
+        $heldElsewhereCents = $isDeciding ? $wallets->getHeldBalance($case->receiver) - (int) $case->block?->heldCents() : 0;
+
         return [
             'id' => $case->id,
             'protocol' => $case->protocol,
@@ -62,6 +66,8 @@ final class Index extends Component
             'paidAt' => $case->payment->created_at->format('d/m/Y H:i'),
             'requested' => Money::label($case->requested_cents),
             'held' => Money::label((int) $case->block?->heldCents()),
+            'heldElsewhere' => $heldElsewhereCents > 0 ? Money::label($heldElsewhereCents) : null,
+            'isWaitingForReview' => $isDeciding && $contests->isWaitingForReview($case),
             'situation' => $case->situation->label(),
             'description' => $case->description,
             'openedAt' => $case->created_at->format('d/m/Y H:i'),
@@ -71,7 +77,7 @@ final class Index extends Component
         ];
     }
 
-    public function render(): View
+    public function render(PixMedService $contests, WalletService $wallets): View
     {
         // O caso aberto continua na lista quando outro operador decide antes: é nele que a recusa aparece.
         $cases = PixMedCase::query()->with(['payment', 'payer', 'receiver', 'block'])
@@ -81,6 +87,9 @@ final class Index extends Component
             ->oldest('id')
             ->paginate(self::PER_PAGE);
 
-        return view('livewire.operator.contestations.index', ['cases' => $cases, 'rows' => array_map($this->row(...), $cases->items())]);
+        return view('livewire.operator.contestations.index', [
+            'cases' => $cases,
+            'rows' => array_map(fn (PixMedCase $case): array => $this->row($case, $contests, $wallets), $cases->items()),
+        ]);
     }
 }

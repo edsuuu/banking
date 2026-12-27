@@ -1,6 +1,7 @@
 <?php
 
 use App\Logging\CountErrors;
+use App\Logging\HideDatabaseValues;
 use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
@@ -52,7 +53,8 @@ return [
     |
     */
 
-    'channels' => [
+    // Todo canal passa por HideDatabaseValues, inclusive um que venha a ser criado.
+    'channels' => array_map(fn (array $channel): array => [...$channel, 'tap' => [...$channel['tap'] ?? [], HideDatabaseValues::class]], [
 
         'stack' => [
             'driver' => 'stack',
@@ -150,6 +152,6 @@ return [
             'formatter_with' => ['includeStacktraces' => true],
         ], array_combine($channels = ['banking', 'cards', 'fraud', 'operator', 'audit'], $channels)),
 
-    ],
+    ]),
 
 ];

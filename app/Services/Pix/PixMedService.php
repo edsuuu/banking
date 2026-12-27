@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Pix;
 
 use App\Domain\Audit\AuditAction;
+use App\Domain\Fraud\ReviewStatus;
 use App\Domain\Pix\MedSituation;
 use App\Domain\Pix\MedStatus;
 use App\Exceptions\Wallet\WalletException;
+use App\Models\FraudReview;
 use App\Models\LedgerAccount;
 use App\Models\PixMedCase;
 use App\Models\PixPayment;
@@ -102,6 +104,16 @@ final readonly class PixMedService
     }
 
     /**
+     * Rejeitada ou vencida, a operação em conferência de quem recebeu devolve o valor para o caso. Encerrar antes disso
+     * deixaria o dinheiro do golpe livre depois.
+     */
+    public function isWaitingForReview(PixMedCase $case): bool
+    {
+        return (int) $case->block?->pending_cents > 0
+            && FraudReview::query()->where('wallet_id', $case->receiver_wallet_id)->where('status', ReviewStatus::Pending)->exists();
+    }
+
+    /**
      * Devolve o que estiver separado, contando o que entrou até agora.
      *
      * @throws JsonException
@@ -116,6 +128,10 @@ final readonly class PixMedService
             $this->lockCase($case);
             $this->blocks->captureMissing($case->receiver);
             $heldCents = (int) $case->block?->refresh()->heldCents();
+
+            if ($this->isWaitingForReview($case)) {
+                throw new WalletException('Quem recebeu tem uma operação em conferência. Decida essa operação antes de aceitar.');
+            }
 
             $this->finish($case, match (true) {
                 $heldCents >= $case->requested_cents => MedStatus::Refunded,

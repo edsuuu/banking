@@ -7,6 +7,7 @@ namespace Tests\Feature\Pix;
 use App\Domain\Audit\AuditAction;
 use App\Domain\Blocks\BlockStatus;
 use App\Domain\Blocks\BlockType;
+use App\Domain\Fraud\ReviewStatus;
 use App\Domain\Pix\MedSituation;
 use App\Domain\Pix\MedStatus;
 use App\Domain\Pix\PixKey;
@@ -19,6 +20,7 @@ use App\Models\LedgerTransaction;
 use App\Models\PixMedCase;
 use App\Models\PixPayment;
 use App\Models\User;
+use App\Services\Fraud\FraudReviewService;
 use App\Services\Pix\PixDirectoryService;
 use App\Services\Pix\PixMedService;
 use App\Services\Pix\PixPaymentService;
@@ -274,7 +276,41 @@ final class PixMedServiceTest extends PixTestCase
         }
     }
 
-    public function test_the_money_set_aside_for_another_operation_is_not_taken_by_the_case(): void
+    /**
+     * O que está retido segue o destino dele. Enquanto esse destino não existe, aceitar encerraria o caso com o dinheiro
+     * do golpe ainda dentro do banco.
+     */
+    public function test_a_case_waits_for_the_operation_in_review_of_who_received(): void
+    {
+        [$case, $review] = $this->contestWithAnOperationInReview();
+        $operator = $this->operator();
+        $this->assertSame([0, 20000, 45000], [$this->cents($this->bruno), $this->cents($this->bruno, 'held'), $case->block?->pending_cents]);
+        $everything = $this->snapshot();
+
+        $this->assertRefused('operação em conferência', fn () => $this->accept($case, $operator));
+        $this->assertRefused('só pode ser rejeitada', fn () => app(FraudReviewService::class)->approve($review, self::NOTE, $operator, $this->justConfirmed()));
+        $this->assertSame($everything, $this->snapshot());
+
+        app(FraudReviewService::class)->reject($review->refresh(), self::NOTE, $operator, $this->justConfirmed());
+        $this->accept($case, $operator);
+
+        $this->assertSame([MedStatus::PartiallyRefunded, 20000, 0, 0], [$case->status, $case->refunded_cents, $this->cents($this->bruno), $this->cents($this->bruno, 'held')]);
+    }
+
+    public function test_a_case_already_complete_does_not_wait_for_the_operation_in_review(): void
+    {
+        $this->deposit(60000);
+        [$case, $review] = $this->contestWithAnOperationInReview();
+        $this->accept($case);
+
+        $this->assertSame([MedStatus::Refunded, 50000, ReviewStatus::Pending], [$case->status, $case->refunded_cents, $review->refresh()->status]);
+        $this->assertSame([15000, 15000], [$this->cents($this->bruno), $this->cents($this->bruno, 'held')]);
+    }
+
+    /**
+     * @return array{PixMedCase, FraudReview}
+     */
+    private function contestWithAnOperationInReview(): array
     {
         config(['fraud.screening' => true, 'fraud.points.new_destination' => 60]);
 
@@ -282,12 +318,8 @@ final class PixMedServiceTest extends PixTestCase
             app(WalletService::class)->transfer($this->walletOf($this->bruno), $this->walletOf($this->holderWithAccount('Carla Nunes')), 15000, 'segurada', $this->justConfirmed());
             $this->fail('A transferência deveria ficar em conferência.');
         } catch (OperationHeldException) {
-            $case = $this->contest();
+            return [$this->contest(), FraudReview::query()->sole()];
         }
-
-        $this->assertSame([0, 20000, 45000], [$this->cents($this->bruno), $this->cents($this->bruno, 'held'), $case->block?->pending_cents]);
-        $this->accept($case);
-        $this->assertSame([5000, 15000], [$case->refunded_cents, $this->cents($this->bruno, 'held')]);
     }
 
     private function contest(string $description = ''): PixMedCase

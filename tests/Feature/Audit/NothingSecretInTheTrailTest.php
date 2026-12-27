@@ -6,6 +6,7 @@ namespace Tests\Feature\Audit;
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Audit\AuditAction;
+use App\Domain\Blocks\BlockType;
 use App\Domain\Cards\DisputeReason;
 use App\Domain\Pix\MedSituation;
 use App\Domain\Pix\PixKey;
@@ -15,6 +16,7 @@ use App\Exceptions\Fraud\OperationDeniedException;
 use App\Exceptions\Fraud\OperationHeldException;
 use App\Livewire\Cards\Index;
 use App\Livewire\Operator\Accounts\Show;
+use App\Livewire\Pix\Contest;
 use App\Livewire\Settings\Security\Password;
 use App\Livewire\Settings\Security\TwoFactor;
 use App\Models\AccountBlock;
@@ -22,8 +24,11 @@ use App\Models\AuditEvent;
 use App\Models\Card;
 use App\Models\CardPurchase;
 use App\Models\FraudReview;
+use App\Models\PixMedCase;
 use App\Models\PixPayment;
 use App\Models\User;
+use App\Services\Bank\OperatorDecision;
+use App\Services\Blocks\AccountBlockService;
 use App\Services\Cards\CardDisputeService;
 use App\Services\Cards\CardPurchaseService;
 use App\Services\Fraud\FraudReviewService;
@@ -32,6 +37,7 @@ use App\Services\Pix\PixKeyService;
 use App\Services\Pix\PixMedService;
 use App\Services\Pix\PixPaymentService;
 use App\Services\Wallet\WalletService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -72,6 +78,11 @@ final class NothingSecretInTheTrailTest extends TestCase
         $olga->refresh();
         $secrets = [...$secrets, $twoFactor, $olga->two_factor_secret, ...$olga->recoveryCodes(), $olga->password];
         $this->confirmed($olga);
+        Livewire::test(TwoFactor::class)->call('regenerateRecoveryCodes');
+        $this->post(route('two-factor.enable'), ['force' => 1])->assertRedirect();
+        $olga->refresh();
+        $secrets = [...$secrets, decrypt((string) $olga->two_factor_secret), $olga->two_factor_secret, ...$olga->recoveryCodes()];
+        $this->confirmed($olga);
         Livewire::test(TwoFactor::class)->call('disable');
 
         $this->artisan('bank:operator', ['email' => $olga->email])->assertSuccessful();
@@ -102,12 +113,64 @@ final class NothingSecretInTheTrailTest extends TestCase
         $this->assertEqualsCanonicalizing(array_column(AuditAction::cases(), 'value'), $events->pluck('event')->unique()->values()->all(), 'Ação nova na trilha entra nesta jornada.');
 
         $trail = json_encode($events->map(fn (AuditEvent $event): array => $event->getAttributes())->all(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $this->assertStringContainsString('[número removido]', $trail);
+        $this->assertStringContainsString('[removido]', $trail);
         $this->assertHasNoSecret($trail, array_filter($secrets));
 
         foreach (['audit', 'operator', 'banking', 'cards', 'fraud'] as $channel) {
             $this->assertHasNoSecret(json_encode($this->logged($channel), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), array_filter($secrets));
         }
+    }
+
+    /**
+     * A mensagem do banco de dados traz os valores que ele recusou. O gancho estraga uma coluna, e a recusa é de verdade.
+     */
+    public function test_a_statement_that_fails_leaves_no_value_in_any_log(): void
+    {
+        $this->captureLogs();
+        config(['logging.default' => 'stack']);
+        $marina = $this->holderWithAccount('Marina Costa', 50000);
+        $email = $marina->email;
+        $bruno = $this->holderWithAccount('Bruno Dias');
+        $key = PixKey::fromStored(app(PixKeyService::class)->register($this->walletOf($bruno), PixKeyType::Email)->key);
+        $payment = app(PixPaymentService::class)->send($this->walletOf($marina), $key, app(PixDirectoryService::class)->find($key)?->registrationId, 1000, PixOrigin::Key, 'golpe', $this->justConfirmed());
+        $this->confirmed($marina);
+
+        PixMedCase::creating(fn (PixMedCase $case) => $case->setRawAttributes(['protocol' => null] + $case->getAttributes()));
+        Livewire::test(Contest::class, ['payment' => $payment->id])->set('situation', MedSituation::Scam->value)->call('choose')
+            ->set('description', 'Pediram o CPF 529.982.247-25 e o cartão 4111 1111 1111 1111')->call('review')->call('open')
+            ->assertHasErrors()->assertSee('Não deu para concluir agora');
+
+        User::updating(fn (User $user) => $user->setRawAttributes(['email' => null] + $user->getAttributes()));
+        Livewire::test(Password::class)->set('password', 'segredo-novo-1')->set('password_confirmation', 'segredo-novo-1')->call('updatePassword')->assertHasErrors('password');
+
+        try {
+            $marina->update(['document' => '529.982.247-25']);
+            $this->fail('O banco de dados deveria recusar.');
+        } catch (QueryException $exception) {
+            report($exception);
+        }
+
+        foreach (['banking' => 'insert into', 'auth' => 'update', 'single' => 'update'] as $channel => $statement) {
+            $text = $this->logText($channel);
+            $this->assertStringContainsString('QueryException', $text);
+            $this->assertMatchesRegularExpression("/SQLSTATE\\[\\w+\\].*{$statement} [^\\n]*\\?/s", $text, 'a falha precisa continuar diagnosticável');
+            $this->assertHasNoSecret($text, ['529.982.247-25', '4111 1111 1111 1111', 'Pediram', '$2y$', $email]);
+        }
+    }
+
+    /**
+     * A coluna aceita 500 caracteres, e a nota também: encobrir não pode fazer o motivo crescer.
+     */
+    public function test_a_note_of_the_maximum_size_still_fits_without_the_documents(): void
+    {
+        $marina = $this->holderWithAccount('Marina Costa', 50000);
+        $note = mb_str_pad(str_repeat('52998224725, 529.982.247-25. ', 12), OperatorDecision::NOTE_MAX, 'á');
+
+        app(AccountBlockService::class)->block($this->walletOf($marina), BlockType::Outbound, 'security_check', $note, null, $this->operator(), $this->justConfirmed());
+
+        $reason = (string) AuditEvent::query()->sole()->reason;
+        $this->assertSame(24, mb_substr_count($reason, '[removido]'));
+        $this->assertLessThanOrEqual(OperatorDecision::NOTE_MAX, mb_strlen($reason));
     }
 
     private function disputedPurchase(User $marina): void

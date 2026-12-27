@@ -1,5 +1,7 @@
+import { DatabaseSync } from 'node:sqlite';
 import type { Page } from '@playwright/test';
 import { Contraste } from './apoio/contraste';
+import { Jornada } from './apoio/jornada';
 import { expect, Navegador, test } from './apoio/navegador';
 
 const OPERATOR = 'operadora@example.com';
@@ -9,6 +11,7 @@ const NINA = 'contestou@example.com';
 const RENOVATION = 'contestada@example.com';
 const RENOVATION_NUMBER = '000101-5';
 const PRIZES_NUMBER = '000102-3';
+const JOEL_NUMBER = '000098-1';
 const NOTE = 'Titular atendeu a ligação e confirmou o pedido.';
 const INSIDE = /pontos|fora do hábito|Primeiro envio|triagem/i;
 
@@ -36,6 +39,15 @@ async function check(page: Page, name: string): Promise<void> {
         await page.waitForLoadState('networkidle');
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${name} em ${width} px`).toBe(0);
         expect(await Contraste.failures(page), `${name} em ${width} px`).toEqual([]);
+    }
+}
+
+async function photos(page: Page, name: string): Promise<void> {
+    await check(page, name);
+
+    for (const width of [375, 1440]) {
+        await page.setViewportSize({ width, height: 812 });
+        await Jornada.photo(page, name);
     }
 }
 
@@ -157,4 +169,68 @@ test('quem contestou desiste, e a conta de quem recebeu é liberada', async ({ p
 
     await enter(page, RENOVATION, '/conta');
     await expect(page.getByText('contestação de um Pix que você recebeu')).toHaveCount(0);
+});
+
+test('quem recebeu o golpe tentou mandar tudo embora: aceitar espera a análise, e o valor volta para quem pagou', async ({ page }) => {
+    await enter(page, RENOVATION, '/conta');
+    await Jornada.deposit(page, '1.000,00');
+    await transfer(page, JOEL_NUMBER, '2.400,00');
+    await expect(page.getByRole('heading', { name: 'Em conferência' })).toBeFocused();
+
+    await enter(page, NINA, '/conta');
+    await openReceipt(page, '300,00');
+    await Jornada.run(page, ['link', 'Contestar por golpe'], ['escolher', 'Golpe'], ['clicar', 'Continuar'], ['esperar', 'Conte como foi'], ['clicar', 'Continuar'], ['esperar', 'Confira antes de contestar'], ['clicar', 'Contestar este Pix'], ['esperar', 'Em análise']);
+
+    await enter(page, OPERATOR, '/operador/contestacoes');
+    await page.getByRole('listitem').filter({ hasText: 'R$ 300,00' }).getByRole('button', { name: /^Analisar/ }).click();
+    await expect(page.getByText('Quem recebeu tem uma operação em conferência.')).toBeVisible();
+    await expect(page.getByText('Retido fora deste caso')).toBeVisible();
+    await photos(page, 'v2-10-contestacao-espera-analise');
+    await page.getByLabel('Motivo da decisão').fill(NOTE);
+    await page.getByRole('button', { name: 'Aceitar e devolver R$ 0,00' }).click();
+    await expect(page.getByText('Decida essa operação antes de aceitar.')).toBeVisible();
+
+    await page.getByRole('main').getByRole('link', { name: 'Análises' }).click();
+    await page.getByRole('button', { name: 'Analisar Transferência de Casa Nova Reformas Ltda' }).click();
+    await page.getByLabel('Motivo da decisão').fill(NOTE);
+    await page.getByRole('button', { name: 'Rejeitar e devolver' }).click();
+    await expect(page.getByText('Operação rejeitada')).toBeVisible();
+
+    await page.goto('/operador/contestacoes');
+    await page.getByRole('listitem').filter({ hasText: 'R$ 300,00' }).getByRole('button', { name: /^Analisar/ }).click();
+    await page.getByLabel('Motivo da decisão').fill(NOTE);
+    await page.getByRole('button', { name: 'Aceitar e devolver R$ 300,00' }).click();
+    await expect(page.getByText('Contestação aceita')).toBeVisible();
+});
+
+test('o operador que é parte do caso não lê a investigação', async ({ page }) => {
+    const bank = new DatabaseSync(`${process.env.BANKING_E2E}/e2e.sqlite`);
+    bank.prepare("update users set role = 'operator' where email = ?").run(RENOVATION);
+    bank.close();
+    const main = page.getByRole('main');
+
+    await enter(page, RENOVATION, '/operador/contestacoes');
+    await page.getByRole('button', { name: 'Analisar contestação de Nina Couto' }).click();
+    await expect(page.getByText('Você faz parte deste caso.')).toBeVisible();
+    await expect(main).not.toContainText(/Disseram que a obra|MED-|Fui obrigado|Já separado/);
+    await photos(page, 'v2-11-contestacao-do-proprio-operador');
+
+    await page.goto('/operador/analises');
+    await page.getByRole('button', { name: 'Analisar Transferência de Íris Falcão' }).click();
+    await expect(page.getByText('Você faz parte deste caso.')).toBeVisible();
+    await expect(main).not.toContainText(INSIDE);
+    await photos(page, 'v2-12-analise-do-proprio-operador');
+
+    await page.goto('/operador/auditoria');
+    await page.locator('summary').filter({ hasText: 'Não mostrado' }).first().click();
+    await expect(page.getByText('a sua conta é parte deste evento')).toBeVisible();
+    await photos(page, 'v2-13-auditoria-do-proprio-operador');
+
+    await page.goto('/operador/contas');
+    await page.getByLabel('Nome, e-mail, documento ou número da conta').fill(RENOVATION);
+    await page.getByRole('link', { name: /Casa Nova Reformas/ }).click();
+    await expect(page.getByText('Esta conta é sua.')).toBeVisible();
+    await expect(page.getByText('Eventos não mostrados')).toBeVisible();
+    await expect(main).not.toContainText(/Nota interna|MED-|Olga/);
+    await photos(page, 'v2-14-conta-do-proprio-operador');
 });

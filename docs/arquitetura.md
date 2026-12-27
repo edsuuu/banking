@@ -85,6 +85,7 @@ app/Livewire/<Area>/   telas: Account, Statement, Transfer, Pix, Loans, Consorti
 app/Livewire/Concerns/MovesMoney   conta do usuário, confirmação recente e trava do simulador (seção 9)
 app/Console/Commands/  bank:audit, bank:run-day
 app/Logging/CountErrors   erros do dia por canal, para a tela Saúde
+app/Logging/HideDatabaseValues   tira do log os valores do comando que falhou
 app/Listeners/         cada fase escuta BusinessDayStarted
 routes/bank/*.php      um arquivo por fase, carregados pelo web.php
 config/{banking,pix,loans,consortium,debts,cards,fraud}.php   parâmetros com fonte
@@ -332,7 +333,7 @@ Cada parâmetro fica em `config/` como valor, fonte e data da conferência. Quem
 - **Compra contestada.** Abrir credita `card_receivable` contra `disputes_provisional`, numa linha da fatura aberta. A decisão zera essa conta: `settlement` paga se a pessoa ganha, `dispute_losses` se o prazo venceu, e `card_receivable` devolve, com `reverses_id`, se ela perde. Contestação e estorno dividem o `returned_cents` da compra. O `WithBankInvariants` confere que `disputes_provisional` é a soma das que estão abertas.
 - **Trilha de auditoria.** Decisão do banco e mudança de segurança gravam uma linha em `audit_events` na mesma transação, cada uma com o hash da anterior. O banco de dados recusa `UPDATE` e `DELETE`, e o `bank:audit` refaz a corrente. A trava de `audit_head` é sempre a última da transação.
 - **Identificador.** Cada pedido web ganha um `request_id`, devolvido em `X-Request-Id`; cada comando, um `run_id`. Os dois entram em todo log, inclusive no dos jobs que o pedido pôs na fila.
-- Canais de log `banking`, `operator`, `audit`, `cards` e `fraud`, em JSON, um arquivo por dia, mensagem fixa com `[INFO]`, `[WARN]`, `[ERRO]`, sem senha, token ou documento inteiro.
+- Canais de log `banking`, `operator`, `audit`, `cards` e `fraud`, em JSON, um arquivo por dia, mensagem fixa com `[INFO]`, `[WARN]`, `[ERRO]`, sem senha, token ou documento inteiro. Erro de banco de dados perde os valores do comando antes de ser gravado, em qualquer canal (`HideDatabaseValues`).
 - Nenhum segredo no repositório: `APP_KEY` vazia no `.env.example`; os testes geram a chave na hora e não existe `.env.testing` (D23); `tools/conferir-publicacao.sh` reprova qualquer `APP_KEY` preenchida em arquivo versionado, além de caminho da máquina, e-mail e nome do dono.
 - Pedidos a terceiros. As telas do banco não carregam nada de outro servidor (critério 43). Pelo servidor, a única chamada para fora no banco é a busca de CEP, opcional e com tempo limite; a lista de bancos do saque, que também vinha da BrasilAPI, passa a ser local (D26). O que já existia e só funciona com credenciais do dono fica como está: login pelo Google e arquivos da loja no S3. Todo teste roda com `Http::preventStrayRequests()`.
 - Limite conhecido: sem CSP estrita (D14).

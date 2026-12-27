@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Domain\Audit\AuditAction;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -57,6 +58,21 @@ final class AuditEvent extends Model
             'subject_id' => 'integer',
             'wallet_id' => 'integer',
         ];
+    }
+
+    /**
+     * A contestação de um Pix é gravada na conta de quem pagou, mas a que ela bloqueia é a de quem recebeu.
+     *
+     * @param  Builder<$this>  $query
+     * @return Builder<$this>
+     */
+    public function scopeOfAccount(Builder $query, int $walletId): Builder
+    {
+        return $query->where(fn (Builder $event): Builder => $event
+            ->where('wallet_id', $walletId)
+            ->orWhere(fn (Builder $case): Builder => $case
+                ->where('subject_type', 'pix_med_case')
+                ->whereIn('subject_id', PixMedCase::query()->select('id')->where('receiver_wallet_id', $walletId))));
     }
 
     public function label(): string
