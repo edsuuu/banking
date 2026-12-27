@@ -47,7 +47,7 @@ final readonly class FraudAssessment
     private static function unusualAmount(FraudSignals $signals, array $config): ?string
     {
         if ($signals->habitCount === 0) {
-            return $signals->amountCents > $config['without_history_cents'] ? "valor sem nenhuma saída em {$config['days']} dias para comparar" : null;
+            return $signals->amountCents > $config['without_history_cents'] ? "sem envios nos últimos {$config['days']} dias para comparar" : null;
         }
 
         $ceiling = intdiv($config['times'] * $signals->habitCents, $signals->habitCount);

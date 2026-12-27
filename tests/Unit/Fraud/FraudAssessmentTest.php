@@ -79,7 +79,9 @@ final class FraudAssessmentTest extends TestCase
 
         $this->assertStringStartsWith('valor 4,2 vezes a média de R$', $hits['unusual_amount']);
         $this->assertStringContainsString('600,00', $hits['unusual_amount']);
+        $this->assertStringEndsWith(' em 30 dias', $hits['unusual_amount']);
         $this->assertSame('6 saídas em 10 minutos', $hits['velocity']);
+        $this->assertSame('sem envios nos últimos 30 dias para comparar', $this->assess(new FraudSignals(252000))->hits['unusual_amount']);
     }
 
     private function assess(FraudSignals $signals): FraudAssessment

@@ -79,7 +79,7 @@ final class FraudScreensTest extends FraudTestCase
         $review = $this->heldTransfer();
         $screen = $this->queueOf($this->operator())
             ->assertSee('Marina Costa')->assertSee('Bruno Dias')->assertSee('60 pontos')->assertSee('24/12/2026')
-            ->call('open', $review->id)->assertSee('primeiro envio para este destino')->assertSee('valor sem nenhuma saída em 30 dias')
+            ->call('open', $review->id)->assertSee('primeiro envio para este destino')->assertSee('sem envios nos últimos 30 dias para comparar')
             ->call('approve')->assertHasErrors('note');
 
         $screen->set('note', self::NOTE)->call('approve')->assertHasNoErrors()->assertSee('Operação aprovada')->assertSee('Nenhuma operação em conferência');
