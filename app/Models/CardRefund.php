@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $card_purchase_id
  * @property int $amount_cents
  * @property int $ledger_transaction_id
+ * @property CardPurchase $purchase
  * @property LedgerTransaction $transaction
  */
 final class CardRefund extends Model
@@ -21,6 +22,14 @@ final class CardRefund extends Model
         'amount_cents',
         'ledger_transaction_id',
     ];
+
+    /**
+     * @return BelongsTo<CardPurchase, $this>
+     */
+    public function purchase(): BelongsTo
+    {
+        return $this->belongsTo(CardPurchase::class, 'card_purchase_id');
+    }
 
     /**
      * @return BelongsTo<LedgerTransaction, $this>

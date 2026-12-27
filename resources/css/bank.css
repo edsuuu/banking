@@ -426,6 +426,15 @@
             flex: 1 1 0;
             min-width: 0;
         }
+
+        /* Reembolsos: o quê e valor na primeira linha, estado e prazo na segunda. */
+        .refunds .ledger-memo {
+            flex-basis: calc(100% - 9rem);
+        }
+
+        .refunds .refund-status {
+            margin-right: auto;
+        }
     }
 
     /* Cartão desenhado, na proporção de um de verdade. */

@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property Carbon $created_at
  * @property PixPayment $payment
+ * @property LedgerTransaction $transaction
  */
 final class PixRefund extends Model
 {
@@ -28,5 +29,13 @@ final class PixRefund extends Model
     public function payment(): BelongsTo
     {
         return $this->belongsTo(PixPayment::class, 'pix_payment_id');
+    }
+
+    /**
+     * @return BelongsTo<LedgerTransaction, $this>
+     */
+    public function transaction(): BelongsTo
+    {
+        return $this->belongsTo(LedgerTransaction::class, 'ledger_transaction_id');
     }
 }
