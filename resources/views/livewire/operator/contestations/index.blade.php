@@ -28,10 +28,18 @@
                                     <div><dt class="text-ink-soft">Pix original</dt><dd class="figure font-semibold">{{ $row['paid'] }}, em {{ $row['paidAt'] }}</dd></div>
                                     <div><dt class="text-ink-soft">Quem pagou</dt><dd><a wire:navigate href="{{ $row['payerUrl'] }}" class="inline-flex min-h-11 items-center font-semibold text-action underline underline-offset-4 [overflow-wrap:anywhere]">{{ $row['payer'] }}</a></dd></div>
                                     <div><dt class="text-ink-soft">Quem recebeu</dt><dd><a wire:navigate href="{{ $row['receiverUrl'] }}" class="inline-flex min-h-11 items-center font-semibold text-action underline underline-offset-4 [overflow-wrap:anywhere]">{{ $row['receiver'] }}</a></dd></div>
+                                    @if($row['heldElsewhere'])
+                                        <div><dt class="text-ink-soft">Retido fora deste caso, na conta de quem recebeu</dt><dd class="figure font-semibold">{{ $row['heldElsewhere'] }}</dd></div>
+                                    @endif
                                     <div><dt class="text-ink-soft">Contestado em</dt><dd class="figure font-semibold">{{ $row['openedAt'] }}</dd></div>
                                     <div><dt class="text-ink-soft">Relato</dt><dd class="whitespace-pre-line [overflow-wrap:anywhere]">{{ $row['description'] ?? 'Sem relato.' }}</dd></div>
                                 </dl>
-                                <x-operator.decision :row="$row" approve="accept" :approve-label="'Aceitar e devolver '.$row['held']" reject-label="Não aceitar" />
+                                <div class="space-y-4">
+                                    @if($row['isWaitingForReview'])
+                                        <x-bank.notice tone="warn">Quem recebeu tem uma operação em conferência. Decida essa operação em <a wire:navigate href="{{ route('operator.reviews.index') }}" class="font-bold underline underline-offset-3">Análises</a> antes de aceitar. Se ela for rejeitada, o valor vem para este caso.</x-bank.notice>
+                                    @endif
+                                    <x-operator.decision :row="$row" approve="accept" :approve-label="'Aceitar e devolver '.$row['held']" reject-label="Não aceitar" />
+                                </div>
                             </div>
                         @endif
                     </li>

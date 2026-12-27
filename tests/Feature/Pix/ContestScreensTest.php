@@ -7,9 +7,11 @@ namespace Tests\Feature\Pix;
 use App\Domain\Pix\MedSituation;
 use App\Domain\Pix\MedStatus;
 use App\Domain\Pix\PixKey;
+use App\Exceptions\Fraud\OperationHeldException;
 use App\Livewire\Account;
 use App\Livewire\Operator;
 use App\Livewire\Pix;
+use App\Models\FraudReview;
 use App\Models\PixMedCase;
 use App\Models\PixPayment;
 use App\Services\Pix\PixMedService;
@@ -110,6 +112,32 @@ final class ContestScreensTest extends PixTestCase
 
         $this->assertSame([MedStatus::PartiallyRefunded, 35000], [$case->refresh()->status, $case->refunded_cents]);
         $this->screen()->assertSee('Aceita, devolvida em parte')->assertSee('Voltou para você')->assertDontSee(self::NOTE);
+    }
+
+    /**
+     * Bruno tentou mandar tudo para Carla antes da contestação, e a triagem segurou.
+     */
+    public function test_the_operator_reads_that_the_money_is_in_another_operation_and_decides_it_first(): void
+    {
+        config(['fraud.screening' => true, 'fraud.hold_at' => 0]);
+        $this->assertThrows(
+            fn () => app(WalletService::class)->transfer($this->walletOf($this->bruno), $this->walletOf($this->holderWithAccount('Carla Nunes')), 60000, 'segurada', $this->confirmation()),
+            OperationHeldException::class,
+        );
+        $case = $this->contest();
+        $operator = $this->operator();
+
+        $screen = Livewire::actingAs($operator)->test(Operator\Contestations\Index::class)->assertDontSee('Retido fora deste caso')
+            ->call('open', $case->id)->assertSee('operação em conferência')->assertSee('Retido fora deste caso')->assertSee('600,00')
+            ->set('note', self::NOTE)->call('accept')->assertHasErrors('note')->assertSee('antes de aceitar.');
+        $this->assertSame(MedStatus::Analysing, $case->refresh()->status);
+
+        Livewire::actingAs($operator)->test(Operator\Reviews\Index::class)->call('open', FraudReview::query()->sole()->id)
+            ->set('note', self::NOTE)->call('reject')->assertHasNoErrors();
+        $screen->call('$refresh')->assertDontSee('Se ela for rejeitada')->assertDontSee('Retido fora deste caso')
+            ->call('accept')->assertHasNoErrors()->assertSee('Contestação aceita');
+
+        $this->assertSame([MedStatus::Refunded, 50000, 10000], [$case->refresh()->status, $case->refunded_cents, $this->cents($this->bruno)]);
     }
 
     public function test_who_is_in_the_case_does_not_decide_it(): void
