@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Corrida\Scenarios\Mixed;
 
+use App\Domain\Access\UserRole;
 use App\Domain\Cards\CardStatus;
+use App\Domain\Cards\DisputeReason;
+use App\Domain\Cards\DisputeStatus;
 use App\Domain\Cards\InvoiceStatus;
 use App\Domain\Cards\PurchaseStatus;
 use App\Domain\Consortium\BidStatus;
@@ -18,6 +21,7 @@ use App\Exceptions\Ledger\IdempotencyConflictException;
 use App\Exceptions\Wallet\WalletException;
 use App\Models\BankAccount;
 use App\Models\Card;
+use App\Models\CardDispute;
 use App\Models\CardInvoice;
 use App\Models\CardPurchase;
 use App\Models\ConsortiumBid;
@@ -33,6 +37,7 @@ use App\Models\WithdrawalMethod;
 use App\Models\WithdrawalRequest;
 use App\Services\Bank\BusinessDate;
 use App\Services\Bank\RecentConfirmation;
+use App\Services\Cards\CardDisputeService;
 use App\Services\Cards\CardInvoiceService;
 use App\Services\Cards\CardPurchaseService;
 use App\Services\Cards\CardRefundService;
@@ -65,6 +70,7 @@ final class MixedTraffic implements Scenario
         'transfer', 'transfer', 'pixSend', 'pixSend', 'pixReceive', 'refund', 'refund', 'withdraw', 'finishWithdrawal',
         'finishWithdrawal', 'payLoan', 'contractLoan', 'agreement', 'payAgreement', 'payConsortium', 'bid', 'cancelBid', 'deposit',
         'buyOnCard', 'buyOnCard', 'decidePurchase', 'decidePurchase', 'refundPurchase', 'payCardInvoice', 'payCardInvoice', 'receiveCardCredit', 'toggleCard',
+        'contestPurchase', 'contestPurchase', 'decideDispute', 'decideDispute',
     ];
 
     /** @var list<int> */
@@ -88,6 +94,7 @@ final class MixedTraffic implements Scenario
         private readonly CardPurchaseService $purchases,
         private readonly CardRefundService $cardRefunds,
         private readonly CardInvoiceService $cardInvoices,
+        private readonly CardDisputeService $disputes,
         private readonly BusinessDate $businessDate,
     ) {}
 
@@ -368,6 +375,36 @@ final class MixedTraffic implements Scenario
         }
 
         $this->cardRefunds->refund($purchase, random_int(1, $purchase->refundableCents() + 50), 'w'.bin2hex(random_bytes(6)));
+
+        return true;
+    }
+
+    private function contestPurchase(int $seed): bool
+    {
+        $purchase = CardPurchase::query()->where('status', PurchaseStatus::Captured)->whereDoesntHave('dispute')->whereColumn('returned_cents', '<', 'amount_cents')->inRandomOrder()->first();
+
+        if (is_null($purchase)) {
+            return false;
+        }
+
+        $holder = User::query()->where('business_id', $purchase->card->wallet->business_id)->firstOrFail();
+        $this->disputes->open($purchase, DisputeReason::NotReceived, random_int(1, $purchase->refundableCents() + 50), '', $holder);
+
+        return true;
+    }
+
+    private function decideDispute(int $seed): bool
+    {
+        $dispute = CardDispute::query()->where('status', DisputeStatus::Open)->inRandomOrder()->first();
+
+        if (is_null($dispute)) {
+            return false;
+        }
+
+        $operator = User::query()->where('role', UserRole::Operator)->firstOrFail();
+        $seed % 2 === 0
+            ? $this->disputes->accept($dispute, 'Loja não provou a entrega', $operator, $this->confirmation())
+            : $this->disputes->reject($dispute, 'Loja provou a entrega', $operator, $this->confirmation());
 
         return true;
     }

@@ -6,12 +6,14 @@ namespace Tests\Corrida;
 
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\WithBankInvariants;
+use Tests\Concerns\WithOperators;
 use Tests\Corrida\Scenarios\Mixed\MixedTraffic;
 
 final class MixedRaceTest extends RaceTestCase
 {
     use WithBankInvariants;
     use WithBankWorld;
+    use WithOperators;
 
     private const int PROCESSES = 40;
 
@@ -20,6 +22,7 @@ final class MixedRaceTest extends RaceTestCase
     public function test_forty_processes_doing_everything_for_a_minute_leave_the_books_closed(): void
     {
         $wallets = $this->bankWorld();
+        $this->operator();
         $startedAt = microtime(true);
 
         $results = $this->race(MixedTraffic::class, self::PROCESSES, ['wallet_ids' => $wallets, 'seconds' => self::SECONDS]);
@@ -41,7 +44,7 @@ final class MixedRaceTest extends RaceTestCase
         $expected = [
             'transfer', 'pix', 'pix_refund', 'withdrawal_hold', 'withdrawal', 'withdrawal_release', 'loan_disbursement',
             'loan_installment', 'agreement_acceptance', 'consortium_installment', 'consortium_bid', 'consortium_bid_release',
-            'card_purchase', 'card_refund', 'card_invoice_payment',
+            'card_purchase', 'card_refund', 'card_invoice_payment', 'card_dispute_provisional', 'card_dispute_won', 'card_dispute_lost',
         ];
 
         $this->assertSame([], array_values(array_diff($expected, $kinds)), 'faltou acontecer: '.json_encode(array_column($results, 'done')));

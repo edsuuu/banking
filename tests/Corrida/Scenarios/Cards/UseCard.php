@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Corrida\Scenarios\Cards;
 
+use App\Domain\Access\UserRole;
 use App\Domain\Cards\DeclineReason;
+use App\Domain\Cards\DisputeReason;
 use App\Exceptions\Cards\CardException;
 use App\Models\Card;
+use App\Models\CardDispute;
 use App\Models\CardInvoice;
 use App\Models\CardPurchase;
+use App\Models\User;
 use App\Services\Bank\RecentConfirmation;
+use App\Services\Cards\CardDisputeService;
 use App\Services\Cards\CardInvoiceService;
 use App\Services\Cards\CardPurchaseService;
 use App\Services\Cards\CardRefundService;
@@ -21,7 +26,12 @@ use Tests\Corrida\Scenario;
  */
 final readonly class UseCard implements Scenario
 {
-    public function __construct(private CardPurchaseService $purchases, private CardRefundService $refunds, private CardInvoiceService $invoices) {}
+    public function __construct(
+        private CardPurchaseService $purchases,
+        private CardRefundService $refunds,
+        private CardInvoiceService $invoices,
+        private CardDisputeService $disputes,
+    ) {}
 
     /**
      * @param  array{operations: list<string>, target_id: int, cents?: int, keys?: list<string>}  $arguments
@@ -48,10 +58,33 @@ final readonly class UseCard implements Scenario
             'confirmar' => ['outcome' => 'confirmar', 'id' => $this->purchases->capture(CardPurchase::query()->findOrFail($targetId))->id],
             'cancelar' => ['outcome' => 'cancelar', 'id' => $this->purchases->cancel(CardPurchase::query()->findOrFail($targetId))->id],
             'estornar' => ['outcome' => 'estornar', 'id' => $this->refunds->refund(CardPurchase::query()->findOrFail($targetId), $cents, $key)->id],
-            'pagar' => ['outcome' => 'pagar', 'id' => $this->invoices->pay(CardInvoice::query()->findOrFail($targetId), RecentConfirmation::from(now()->getTimestamp()) ?? throw new RuntimeException('Confirmação vencida.'))->id],
+            'pagar' => ['outcome' => 'pagar', 'id' => $this->invoices->pay(CardInvoice::query()->findOrFail($targetId), $this->confirmation())->id],
             'receber' => ['outcome' => 'receber', 'id' => $this->invoices->receiveCredit(Card::query()->findOrFail($targetId), $key)->id],
+            'contestar' => ['outcome' => 'contestar', 'id' => $this->disputes->open(CardPurchase::query()->findOrFail($targetId), DisputeReason::NotReceived, $cents, '', User::query()->oldest('id')->firstOrFail())->id],
+            'a favor', 'contra', 'vencer' => $this->decide($operation, CardDispute::query()->findOrFail($targetId)),
             default => throw new RuntimeException("Operação desconhecida: {$operation}."),
         };
+    }
+
+    /**
+     * @return array{outcome: string}
+     */
+    private function decide(string $operation, CardDispute $dispute): array
+    {
+        $operator = User::query()->where('role', UserRole::Operator)->firstOrFail();
+
+        match ($operation) {
+            'a favor' => $this->disputes->accept($dispute, 'Loja não provou a entrega', $operator, $this->confirmation()),
+            'contra' => $this->disputes->reject($dispute, 'Loja provou a entrega', $operator, $this->confirmation()),
+            default => $this->disputes->expire($dispute),
+        };
+
+        return ['outcome' => $operation];
+    }
+
+    private function confirmation(): RecentConfirmation
+    {
+        return RecentConfirmation::from(now()->getTimestamp()) ?? throw new RuntimeException('Confirmação vencida.');
     }
 
     /**

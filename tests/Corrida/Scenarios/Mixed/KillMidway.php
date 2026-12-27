@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Tests\Corrida\Scenarios\Mixed;
 
 use App\Domain\Access\UserRole;
+use App\Domain\Cards\DisputeReason;
 use App\Domain\Loans\AmortizationSystem;
 use App\Domain\Pix\MedSituation;
 use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixOrigin;
 use App\Exceptions\Fraud\OperationHeldException;
 use App\Models\Card;
+use App\Models\CardDispute;
 use App\Models\CardInvoice;
 use App\Models\CardPurchase;
 use App\Models\ConsortiumBid;
@@ -28,6 +30,7 @@ use App\Models\WithdrawalMethod;
 use App\Models\WithdrawalRequest;
 use App\Services\Accounts\OpenAccount;
 use App\Services\Bank\RecentConfirmation;
+use App\Services\Cards\CardDisputeService;
 use App\Services\Cards\CardInvoiceService;
 use App\Services\Cards\CardPurchaseService;
 use App\Services\Cards\CardRefundService;
@@ -118,6 +121,9 @@ final class KillMidway implements Scenario
             'rejeitar análise' => app(FraudReviewService::class)->reject(FraudReview::query()->findOrFail($targetId), 'Titular não reconhece', $this->operator(), $confirmation),
             'contestar Pix' => $this->contest(PixPayment::query()->findOrFail($targetId)),
             'aceitar contestação' => app(PixMedService::class)->accept(PixMedCase::query()->findOrFail($targetId), 'Golpe confirmado', $this->operator(), $confirmation),
+            'contestar compra' => app(CardDisputeService::class)->open(CardPurchase::query()->findOrFail($targetId), DisputeReason::NotReceived, 15000, '', User::query()->where('business_id', $wallet->business_id)->sole()),
+            'compra a favor do cliente' => app(CardDisputeService::class)->accept(CardDispute::query()->findOrFail($targetId), 'Loja não provou a entrega', $this->operator(), $confirmation),
+            'compra contra o cliente' => app(CardDisputeService::class)->reject(CardDispute::query()->findOrFail($targetId), 'Loja provou a entrega', $this->operator(), $confirmation),
             'rotina do dia' => Artisan::call('bank:run-day') === 0 ?: throw new RuntimeException(Artisan::output()),
             default => throw new RuntimeException("Operação desconhecida: {$operation}."),
         };

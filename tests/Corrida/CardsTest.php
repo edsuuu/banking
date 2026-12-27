@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Corrida;
 
+use App\Domain\Cards\DisputeReason;
+use App\Domain\Cards\DisputeStatus;
 use App\Domain\Cards\PurchaseStatus;
 use App\Models\Card;
 use App\Models\CardPurchase;
 use App\Models\User;
+use App\Services\Cards\CardDisputeService;
 use App\Services\Cards\CardInvoiceService;
 use Tests\Concerns\WithBankInvariants;
+use Tests\Concerns\WithOperators;
 use Tests\Corrida\Scenarios\Cards\UseCard;
 use Tests\Feature\Cards\WithCards;
 
@@ -17,6 +21,7 @@ final class CardsTest extends RaceTestCase
 {
     use WithBankInvariants;
     use WithCards;
+    use WithOperators;
 
     private const int PROCESSES = 40;
 
@@ -98,6 +103,37 @@ final class CardsTest extends RaceTestCase
 
         $this->assertEquals(['receber' => 1, 'receber recusado' => 39], $this->outcomes($this->use(['receber'], $this->card->id)));
         $this->assertSame([1_000_000, 0], [$this->cents($this->marina), $this->used($this->card)]);
+    }
+
+    public function test_the_same_purchase_contested_in_forty_processes_is_one_dispute(): void
+    {
+        $purchase = $this->buy($this->card, 25000);
+
+        $this->assertEquals(['contestar' => 1, 'contestar recusado' => 39], $this->outcomes($this->use(['contestar'], $purchase->id, 25000)));
+        $this->assertSame([25000, 0], [$purchase->refresh()->returned_cents, $this->used($this->card)]);
+    }
+
+    public function test_the_store_refunding_while_the_client_contests_never_passes_the_purchase(): void
+    {
+        $purchase = $this->buy($this->card, 10000);
+
+        $outcomes = $this->outcomes($this->use(['estornar', 'contestar'], $purchase->id, 1500));
+
+        // Cabem seis de R$ 15,00, sejam todos estornos ou um deles a contestação.
+        $this->assertSame(6, ($outcomes['estornar'] ?? 0) + ($outcomes['contestar'] ?? 0));
+        $this->assertLessThanOrEqual(1, $outcomes['contestar'] ?? 0);
+        $this->assertSame(9000, $purchase->refresh()->returned_cents);
+    }
+
+    public function test_two_operators_and_the_deadline_leave_one_decision(): void
+    {
+        $this->operator();
+        $dispute = app(CardDisputeService::class)->open($this->buy($this->card, 25000), DisputeReason::NotReceived, 25000, '', $this->marina);
+
+        $outcomes = $this->outcomes($this->use(['a favor', 'contra', 'vencer'], $dispute->id));
+
+        $this->assertSame(1, ($outcomes['a favor'] ?? 0) + ($outcomes['contra'] ?? 0) + ($outcomes['vencer'] ?? 0));
+        $this->assertSame($dispute->refresh()->status === DisputeStatus::Lost ? 25000 : 0, $this->used($this->card));
     }
 
     /**

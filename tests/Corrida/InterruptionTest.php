@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Corrida;
 
+use App\Domain\Cards\DisputeReason;
 use App\Domain\Cards\PurchaseStatus;
 use App\Domain\Pix\MedSituation;
 use App\Domain\Pix\PixKey;
 use App\Domain\Pix\PixOrigin;
 use App\Exceptions\Fraud\OperationHeldException;
 use App\Models\Card;
+use App\Models\CardDispute;
 use App\Models\CardInvoice;
 use App\Models\CardPurchase;
 use App\Models\ConsortiumGroup;
@@ -26,6 +28,7 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawalRequest;
 use App\Services\Bank\BusinessDate;
+use App\Services\Cards\CardDisputeService;
 use App\Services\Cards\CardInvoiceService;
 use App\Services\Cards\CardRefundService;
 use App\Services\Consortium\BidService;
@@ -62,6 +65,7 @@ final class InterruptionTest extends RaceTestCase
         'aceitar acordo', 'pagar acordo', 'entrar no consórcio', 'pagar consórcio', 'lance', 'cancelar lance', 'assembleia',
         'pedir cartão', 'comprar no cartão', 'confirmar compra', 'cancelar compra', 'estornar compra', 'pagar fatura', 'receber crédito', 'bloquear cartão',
         'segurar envio', 'aprovar análise', 'rejeitar análise', 'contestar Pix', 'aceitar contestação',
+        'contestar compra', 'compra a favor do cliente', 'compra contra o cliente',
     ];
 
     #[DataProvider('operations')]
@@ -102,6 +106,7 @@ final class InterruptionTest extends RaceTestCase
     public function test_forty_processes_killed_at_random_leave_the_books_closed(): void
     {
         $wallets = $this->bankWorld();
+        $this->operator();
         $workers = $this->start(MixedTraffic::class, 40, ['wallet_ids' => $wallets, 'seconds' => 90]);
         $deaths = array_map(fn (): int => random_int(500, 12_000), $workers);
         asort($deaths);
@@ -180,6 +185,7 @@ final class InterruptionTest extends RaceTestCase
         app(AgreementService::class)->accept($agreement);
         $this->heldTransfer($wallets);
         $this->contestedPix($wallets);
+        $this->contestedPurchase($wallets[0]);
         app(BusinessDate::class)->advance(45);
 
         return $wallets;
@@ -205,6 +211,7 @@ final class InterruptionTest extends RaceTestCase
             'linhas de fatura' => $count('card_invoice_items', 'kind'),
             'análises' => $count('fraud_reviews', 'status'),
             'contestações' => $count('pix_med_cases', 'status'),
+            'compras contestadas' => $count('card_disputes', 'status'),
             'limite em uso' => (int) DB::table('cards')->sum('used_cents'),
             'dia' => (string) DB::table('bank_settings')->value('last_run_date'),
         ];
@@ -248,12 +255,13 @@ final class InterruptionTest extends RaceTestCase
             'assembleia' => $this->groupOnAssemblyDay()->id,
             'comprar no cartão', 'bloquear cartão' => $this->cardOf($wallets[0])->id,
             'confirmar compra', 'cancelar compra' => $this->purchaseOf($wallets[0], PurchaseStatus::Authorized)->id,
-            'estornar compra' => $this->purchaseOf($wallets[0], PurchaseStatus::Captured)->id,
+            'contestar compra', 'estornar compra' => $this->purchaseOf($wallets[0], PurchaseStatus::Captured)->id,
             'pagar fatura' => $this->closedInvoice($wallets[0])->id,
             'receber crédito' => $this->cardInCredit($wallets[0])->id,
             'aprovar análise', 'rejeitar análise' => $this->heldTransfer($wallets)->id,
             'contestar Pix' => $this->paidPix($wallets)->id,
             'aceitar contestação' => $this->contestedPix($wallets)->id,
+            'compra a favor do cliente', 'compra contra o cliente' => $this->contestedPurchase($wallets[0])->id,
             default => 0,
         };
     }
@@ -361,6 +369,15 @@ final class InterruptionTest extends RaceTestCase
     private function purchaseOf(int $walletId, PurchaseStatus $status): CardPurchase
     {
         return $this->cardOf($walletId)->purchases()->where('status', $status)->sole();
+    }
+
+    private function contestedPurchase(int $walletId): CardDispute
+    {
+        $this->operator();
+        $purchase = $this->purchaseOf($walletId, PurchaseStatus::Captured);
+        $holder = User::query()->where('business_id', $this->walletById($walletId)->business_id)->sole();
+
+        return app(CardDisputeService::class)->open($purchase, DisputeReason::NotReceived, $purchase->refundableCents(), '', $holder);
     }
 
     private function closedInvoice(int $walletId): CardInvoice
