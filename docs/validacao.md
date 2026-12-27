@@ -220,6 +220,17 @@ Pedido do dono depois dos 48 critérios (V2.18 a V2.23 em `docs/decisoes/V2.md`)
 | Pergunta antes de cancelar; desistir da pergunta não muda nada | `cards.spec.ts` | Sim |
 | Faturas passadas à parte, futura de R$ 0,00 fora da lista, também com a tela aberta | `CardScreensTest`, `cards.spec.ts`, prints da tela Cartão olhados nas três larguras | Sim |
 
+### Limite só volta para quem ganha
+
+Decisão do dono em 27/12/2026 (V4.2, V4.21 e V4.22 em `docs/decisoes/V4.md`). Cada prova falhava antes da mudança.
+
+| O quê | Prova |
+|---|---|
+| Comprar, confirmar e contestar dez vezes R$ 1.000,00 para em R$ 5.000,00, o limite do cartão. Antes somava R$ 10.000,00 | `CardDisputeServiceTest`; com 40 processos, `CardsTest` |
+| O limite volta uma vez, só ao ganhar ou vencer o prazo, e só na parte contestada | `CardDisputeServiceTest` |
+| O crédito provisório não vai para a conta antes da decisão; o de estorno e o de caso ganho vão | `CardDisputeServiceTest`, `DisputeScreensTest`; com 40 processos, `CardsTest` |
+| O `bank:audit` acusa cartão com o limite em uso errado | `BankAuditTest` |
+
 ### Não testado na v2
 
 - Leitor de tela, Safari, Firefox e celular de verdade.

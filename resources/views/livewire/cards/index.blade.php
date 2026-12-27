@@ -38,11 +38,15 @@
                     <div class="flex items-baseline justify-between gap-4"><dt class="text-ink-soft">Em uso</dt><dd class="figure font-semibold" data-testid="card-used">{{ $used }}</dd></div>
                     <div class="flex items-baseline justify-between gap-4"><dt class="text-ink-soft">Limite total</dt><dd class="figure font-semibold">{{ $limit }}</dd></div>
                 </dl>
+                @if($contestedLimit)<p class="mt-2 text-sm text-ink-soft"><span class="figure whitespace-nowrap">{{ $contestedLimit }}</span> em contestação. O limite só volta se você ganhar.</p>@endif
 
+                @if($heldCredit)
+                    <p class="mt-4 border-t border-rule pt-4 text-sm">Há <b class="figure whitespace-nowrap">{{ $heldCredit }}</b> de crédito provisório. Ele abate a fatura, mas só vai para a conta se você ganhar a contestação.</p>
+                @endif
+                @error('credit') <x-bank.notice tone="error" class="mt-3">{{ $message }}</x-bank.notice> @enderror
                 @if($credit)
                     <div class="mt-4 border-t border-rule pt-4">
                         <p class="text-sm">Você tem <b class="figure whitespace-nowrap">{{ $credit }}</b> de crédito no cartão. Ele abate as próximas compras, ou vai para a conta agora.</p>
-                        @error('credit') <x-bank.notice tone="error" class="mt-3">{{ $message }}</x-bank.notice> @enderror
                         <x-bank.button wire:click="receiveCredit" variant="secondary" class="mt-3 w-full" target="receiveCredit" loading="Recebendo...">Receber crédito na conta</x-bank.button>
                     </div>
                 @endif

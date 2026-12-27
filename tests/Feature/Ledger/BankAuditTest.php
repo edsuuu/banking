@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
+use App\Domain\Cards\CardStatus;
 use App\Domain\Ledger\Posting;
 use App\Domain\Money;
+use App\Models\Card;
 use App\Models\LedgerAccount;
 use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
@@ -116,6 +118,16 @@ final class BankAuditTest extends TestCase
             ->credit('settlement', 10001, 'Saque'));
 
         $this->assertViolation("conta {$this->customer->code} está negativa: -R$ 0,01");
+    }
+
+    public function test_reports_a_card_whose_used_limit_does_not_match(): void
+    {
+        $card = Card::query()->create(['wallet_id' => $this->customer->wallet_id, 'last4' => '1234', 'status' => CardStatus::Active, 'limit_cents' => 500000, 'closing_day' => 10]);
+        $this->artisan('bank:audit')->assertExitCode(0);
+
+        Card::query()->whereKey($card->id)->update(['used_cents' => 25000]);
+
+        $this->assertViolation("cartão {$card->id} guarda R$ 250,00 em uso e o certo é R$ 0,00");
     }
 
     private function dropTrigger(string $table, string $operation): void

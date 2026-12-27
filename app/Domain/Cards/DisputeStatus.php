@@ -27,10 +27,10 @@ enum DisputeStatus: string
     public function explanation(): string
     {
         return match ($this) {
-            self::Open => 'O valor já voltou para o cartão como crédito provisório, na fatura aberta. Se a decisão for contra você, ele é cobrado de novo.',
-            self::Won => 'O banco decidiu a seu favor. O crédito que já estava na fatura agora é definitivo.',
+            self::Open => 'O valor está na fatura aberta, como crédito provisório. Ele só libera limite, e só vai para a conta, se a decisão for a seu favor. Se for contra, é cobrado de novo.',
+            self::Won => 'O banco decidiu a seu favor. O crédito que já estava na fatura agora é definitivo, e o limite foi liberado.',
             self::Lost => 'O banco decidiu contra você. O crédito provisório foi desfeito e o valor voltou na fatura aberta.',
-            self::WonByTimeout => 'O banco não respondeu no prazo, e por isso a decisão é a seu favor. O crédito que já estava na fatura agora é definitivo.',
+            self::WonByTimeout => 'O banco não respondeu no prazo, e por isso a decisão é a seu favor. O crédito que já estava na fatura agora é definitivo, e o limite foi liberado.',
         };
     }
 }

@@ -269,7 +269,9 @@ final class Index extends Component
         // ponytail: só as últimas compras, sem página. Se alguém precisar das antigas, usar WithPagination como o extrato.
         $purchases = $card->purchases()->with('dispute')->withSum('refunds as refunded_cents', 'amount_cents')->latest('id')->limit(self::PURCHASES_SHOWN)->get();
         $invoices = $this->invoiceRows($card);
-        $credit = $card->balanceCents();
+        $balance = $card->balanceCents();
+        $contested = $card->contestedCents();
+        $heldCredit = max(0, min($balance, $contested));
 
         return view('livewire.cards.index', [
             'holderName' => $this->holder()->name,
@@ -279,7 +281,9 @@ final class Index extends Component
             'used' => Money::label(max(0, $card->used_cents)),
             'available' => Money::label($card->limit_cents - $card->used_cents),
             'usedPercent' => min(100, max(0, intdiv($card->used_cents * 100, max(1, $card->limit_cents)))),
-            'credit' => $credit > 0 ? Money::label($credit) : null,
+            'contestedLimit' => $contested > $heldCredit ? Money::label($contested - $heldCredit) : null,
+            'credit' => $balance > $contested ? Money::label($balance - $contested) : null,
+            'heldCredit' => $heldCredit > 0 ? Money::label($heldCredit) : null,
             'openInvoice' => collect($invoices)->firstWhere('isOpen', true),
             'toPay' => array_filter($invoices, fn (array $invoice): bool => $invoice['isPayable']),
             'invoiceLists' => array_filter([

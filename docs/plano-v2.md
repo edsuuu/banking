@@ -182,12 +182,14 @@ Onde simplifica, em relação ao Guia:
 
 ### 4.5 Contestação de compra (fase 4)
 
+**Mudou em 27/12/2026, por decisão do dono:** o limite não volta na abertura, só quando a pessoa ganha (V4.2, V4.21 e V4.22 em `docs/decisoes/V4.md`).
+
 1. O cliente abre a compra `captured`, em até 90 dias da confirmação, e escolhe o motivo: não reconheço, não recebi, cobrança em dobro, valor errado, cancelei e não fui estornado. Descrição de até 500 caracteres. Valor: de 1 centavo até o que resta da compra.
-2. Transação: `UPDATE card_purchases SET returned_cents = returned_cents + ?` condicional → `post` `card_dispute_provisional` (`disputes_provisional` contra `card_receivable`) → linha negativa "Crédito provisório" na fatura aberta → devolve o limite → caso `open` com protocolo e prazo de 30 dias → evento.
+2. Transação: `UPDATE card_purchases SET returned_cents = returned_cents + ?` condicional → `post` `card_dispute_provisional` (`disputes_provisional` contra `card_receivable`) → linha negativa "Crédito provisório" na fatura aberta, com o limite ainda tomado → caso `open` com protocolo e prazo de 30 dias → evento.
 3. Operador decide, com motivo:
-   - A favor: `post` `card_dispute_won` (`settlement` contra `disputes_provisional`). O crédito fica.
-   - Contra: `post` `card_dispute_lost`, com `reverses_id` no provisório (`card_receivable` contra `disputes_provisional`) → linha positiva "Crédito provisório desfeito" na fatura aberta → `returned_cents` volta → o limite é tomado de novo, mesmo que passe do limite.
-4. Trinta dias sem decisão: a rotina fecha a favor do cliente, e o custo é do banco (`dispute_losses` contra `disputes_provisional`). Estado `won_by_timeout`.
+   - A favor: `post` `card_dispute_won` (`settlement` contra `disputes_provisional`) → devolve o limite. O crédito fica.
+   - Contra: `post` `card_dispute_lost`, com `reverses_id` no provisório (`card_receivable` contra `disputes_provisional`) → linha positiva "Crédito provisório desfeito" na fatura aberta → `returned_cents` volta. O limite não muda.
+4. Trinta dias sem decisão: a rotina fecha a favor do cliente, e o custo é do banco (`dispute_losses` contra `disputes_provisional`). O limite volta. Estado `won_by_timeout`.
 
 Enquanto a contestação está aberta, o estorno da loja só cabe no que sobrou da compra: o mesmo contador `returned_cents` serve aos dois.
 
@@ -430,7 +432,7 @@ O menu ganha Cartão e Reembolsos, dentro de "Mais" no celular. O operador vê u
 | 9 | Fatura vencida | Cartão não autoriza compra nova. Sem juros nesta versão |
 | 10 | Compra no dia do fechamento | A rotina fecha no começo do dia: a compra cai na fatura seguinte |
 | 11 | Contestar duas vezes, compra não confirmada, depois de 90 dias, ou acima do que resta | Recusado, com o motivo em cada caso |
-| 12 | Perde a contestação com a fatura paga | O valor volta como débito na fatura aberta, mesmo passando do limite |
+| 12 | Perde a contestação com a fatura paga | O valor volta como débito na fatura aberta. O limite não muda |
 | 13 | Contestação sem decisão em 30 dias | O cliente ganha e o banco paga |
 | 14 | Golpe com a conta de destino zerada | Nada é retido. O caso segue; se entrar dinheiro, é capturado. Aceito sem saldo: `no_balance`, e quem pagou lê "não havia saldo para devolver" |
 | 15 | Quem recebeu devolve por conta própria durante a análise | Recusado: a devolução sai pelo resultado |

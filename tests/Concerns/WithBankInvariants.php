@@ -105,10 +105,10 @@ trait WithBankInvariants
             $authorized = (int) (clone $purchases)->where('status', PurchaseStatus::Authorized->value)->sum('amount_cents');
             $items = DB::table('card_invoice_items')->join('card_invoices', 'card_invoices.id', '=', 'card_invoice_items.card_invoice_id')->where('card_id', $card->id);
 
-            $this->assertSame($authorized - $balance, (int) $card->used_cents, "cartão {$card->id}: o limite em uso não é o autorizado mais o que se deve");
-            // Só a contestação perdida cobra de novo sem olhar o limite, e nunca mais do que ela mesma vale.
-            $lost = (int) DB::table('card_disputes')->join('card_purchases', 'card_purchases.id', '=', 'card_disputes.card_purchase_id')->where('card_id', $card->id)->where('card_disputes.status', DisputeStatus::Lost->value)->sum('card_disputes.amount_cents');
-            $this->assertLessThanOrEqual($card->limit_cents + $lost, (int) $card->used_cents, "cartão {$card->id}: o uso passou do limite");
+            $contested = (int) DB::table('card_disputes')->join('card_purchases', 'card_purchases.id', '=', 'card_disputes.card_purchase_id')->where('card_id', $card->id)->where('card_disputes.status', DisputeStatus::Open->value)->sum('card_disputes.amount_cents');
+
+            $this->assertSame($authorized - $balance + $contested, (int) $card->used_cents, "cartão {$card->id}: o limite em uso não é o autorizado, mais o que se deve, mais o que está em contestação");
+            $this->assertLessThanOrEqual((int) $card->limit_cents, (int) $card->used_cents, "cartão {$card->id}: o uso passou do limite");
             $this->assertSame(-$balance, (int) (clone $items)->sum('amount_cents'), "cartão {$card->id}: a soma das faturas não é o que se deve");
             $this->assertSame(1, DB::table('card_invoices')->where('card_id', $card->id)->where('status', InvoiceStatus::Open->value)->count(), "cartão {$card->id}: tem de haver uma fatura aberta, e uma só");
             $this->assertSame(0, (int) (clone $items)->where('card_invoices.status', InvoiceStatus::Paid->value)->sum('amount_cents'), "cartão {$card->id}: fatura paga não soma zero");

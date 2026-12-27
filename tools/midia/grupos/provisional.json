@@ -1,0 +1,4 @@
+[
+    { "nome": "cartao-provisorio", "como": "creditocartao@example.com", "larguras": [375], "passos": [["ir", "/cartao"], ["preencher", "Loja", "Casa das Tintas"], ["preencher", "Valor da compra, em reais", "80,00"], ["clicar", "Passar no cartão"], ["esperar", "Falta a loja confirmar"], ["clicar", "Confirmar compra em Casa das Tintas"], ["esperar", "já está na fatura"], ["link", "Contestar, compra em Casa das Tintas"], ["escolher", "Fui cobrado em dobro"], ["clicar", "Continuar"], ["esperar", "Quanto, e o que houve"], ["clicar", "Continuar"], ["clicar", "Contestar esta compra"], ["esperar", "Em análise"], ["ir", "/cartao"], ["esperar", "de crédito provisório"]] },
+    { "nome": "cartao-provisorio", "como": "creditocartao@example.com", "larguras": [768, 1440], "passos": [["ir", "/cartao"], ["esperar", "de crédito provisório"]] }
+]

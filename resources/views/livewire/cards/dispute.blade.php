@@ -62,7 +62,7 @@
                         <div class="px-4 py-3"><dt class="text-sm text-ink-soft">Motivo</dt><dd class="font-semibold">{{ $chosen }}</dd>@if($description !== '')<dd class="mt-1 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{{ $description }}</dd>@endif</div>
                         <div class="flex flex-wrap items-baseline justify-between gap-x-6 px-4 py-3"><dt class="text-sm text-ink-soft">Resposta do banco até</dt><dd class="figure font-semibold">{{ $answerBy }}</dd></div>
                     </dl>
-                    <x-bank.notice class="mt-4">O valor entra agora na fatura aberta, como crédito provisório. Se a decisão for contra você, ele é cobrado de novo. Cada compra só pode ser contestada uma vez.</x-bank.notice>
+                    <x-bank.notice class="mt-4">O valor entra agora na fatura aberta, como crédito provisório. Ele só libera limite, e só vai para a conta, se a decisão for a seu favor. Se for contra, é cobrado de novo. Cada compra só pode ser contestada uma vez.</x-bank.notice>
                     @error('case') <x-bank.notice tone="error" class="mt-4">{{ $message }}</x-bank.notice> @enderror
                     @error('amount') <x-bank.notice tone="error" class="mt-4">{{ $message }}</x-bank.notice> @enderror
                     <div class="mt-6 flex flex-wrap gap-2">
