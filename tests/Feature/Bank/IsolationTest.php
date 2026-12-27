@@ -51,7 +51,7 @@ final class IsolationTest extends TestCase
     // Grupo e assembleia são de todos os participantes e de quem quer entrar.
     private const array SHARED_ROUTES = ['consortium.group', 'consortium.assembly'];
 
-    private const array PRIVATE_ROUTES = ['receipt.show', 'loans.show', 'debts.propose', 'debts.show', 'consortium.quota', 'pix.refund', 'pix.contest', 'cards.invoice'];
+    private const array PRIVATE_ROUTES = ['receipt.show', 'loans.show', 'debts.propose', 'debts.show', 'consortium.quota', 'pix.refund', 'pix.contest', 'cards.invoice', 'cards.dispute'];
 
     private const array ACTIONS = [
         'compra: confirmar' => [Cards\Index::class, 'capture', 'purchase'],
@@ -100,7 +100,7 @@ final class IsolationTest extends TestCase
             $class = 'App\\Livewire\\'.str_replace('/', '\\', substr($file->getPathname(), strlen(app_path('Livewire')) + 1, -4));
 
             // As telas da loja não entram: ficaram como estavam.
-            if (preg_match('/Livewire\\\\(Account|Cards|Consortium|Debts|Loans|Pix|Receipt|Simulator|Statement|Transfer|Withdrawals|Parameters)\\\\/', $class) !== 1 || ! class_exists($class) || ! is_subclass_of($class, Component::class)) {
+            if (preg_match('/Livewire\\\\(Account|Cards|Consortium|Debts|Loans|Pix|Receipt|Refunds|Simulator|Statement|Transfer|Withdrawals|Parameters)\\\\/', $class) !== 1 || ! class_exists($class) || ! is_subclass_of($class, Component::class)) {
                 continue;
             }
 
@@ -205,6 +205,7 @@ final class IsolationTest extends TestCase
             'pix.refund' => $this->pixReceivedByMarina(),
             'pix.contest' => $this->pixSentByMarina(),
             'cards.invoice' => $this->cardOf($this->marina)->openInvoice()->id,
+            'cards.dispute' => $this->purchaseOfMarina(),
             default => $this->fail("Endereço sem cenário: {$route}."),
         };
     }

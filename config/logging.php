@@ -1,5 +1,6 @@
 <?php
 
+use App\Logging\CountErrors;
 use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
@@ -61,6 +62,7 @@ return [
 
         'single' => [
             'driver' => 'single',
+            'tap' => [CountErrors::class.':single'],
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
@@ -130,6 +132,7 @@ return [
 
         'auth' => [
             'driver' => 'daily',
+            'tap' => [CountErrors::class.':auth'],
             'path' => storage_path('logs/auth.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
@@ -139,6 +142,7 @@ return [
         ...array_map(fn (string $channel): array => [
             'driver' => 'daily',
             'name' => $channel,
+            'tap' => [CountErrors::class.":{$channel}"],
             'path' => storage_path("logs/{$channel}.log"),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),

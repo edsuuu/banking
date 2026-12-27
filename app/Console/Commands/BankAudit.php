@@ -8,12 +8,16 @@ use App\Models\LedgerTransaction;
 use App\Services\Audit\AuditTrail;
 use App\Services\Ledger\LedgerAudit;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use JsonException;
 
 final class BankAudit extends Command
 {
     private const int MAX_SHOWN = 50;
+
+    /** Onde a tela Saúde lê o último resultado. */
+    public const string LAST_RESULT = 'bank-audit:last';
 
     protected $signature = 'bank:audit';
 
@@ -26,6 +30,9 @@ final class BankAudit extends Command
     {
         $ledgerViolations = $audit->violations();
         $check = $trail->check();
+        $violations = [...$ledgerViolations, ...$check['violations']];
+        $shown = array_slice($violations, 0, self::MAX_SHOWN);
+        Cache::forever(self::LAST_RESULT, ['at' => now()->toDateTimeString(), 'total' => count($violations), 'violations' => $shown]);
 
         if (empty($ledgerViolations)) {
             $this->info(LedgerTransaction::query()->count().' lançamentos conferidos. O livro-caixa fecha.');
@@ -36,13 +43,9 @@ final class BankAudit extends Command
             $this->line("Último hash da trilha: {$check['last_hash']}");
         }
 
-        $violations = [...$ledgerViolations, ...$check['violations']];
-
         if (empty($violations)) {
             return self::SUCCESS;
         }
-
-        $shown = array_slice($violations, 0, self::MAX_SHOWN);
 
         foreach ($shown as $violation) {
             $this->error($violation);

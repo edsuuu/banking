@@ -6,6 +6,7 @@ namespace Tests\Feature\Bank;
 
 use App\Domain\Access\UserRole;
 use App\Domain\Blocks\BlockType;
+use App\Domain\Cards\DisputeReason;
 use App\Domain\Loans\AmortizationSystem;
 use App\Domain\Pix\MedSituation;
 use App\Domain\Pix\PixKey;
@@ -34,6 +35,7 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawalMethod;
 use App\Services\Bank\BusinessDate;
+use App\Services\Cards\CardDisputeService;
 use App\Services\Cards\CardInvoiceService;
 use App\Services\Cards\CardService;
 use App\Services\Consortium\ConsortiumService;
@@ -294,6 +296,10 @@ final class ActionMatrixTest extends TestCase
             'cartão: loja cancela' => [Cards\Index::class, 'cancel', self::SIMULATOR],
             'cartão: loja estorna' => [Cards\Index::class, 'refund', self::SIMULATOR],
             'fatura: pagar' => [Cards\Invoice::class, 'pay', self::CONFIRMED],
+            'compra contestada: motivo' => [Cards\Dispute::class, 'choose', self::READ],
+            'compra contestada: relato' => [Cards\Dispute::class, 'review', self::READ],
+            'compra contestada: voltar' => [Cards\Dispute::class, 'back', self::READ],
+            'compra contestada: abrir' => [Cards\Dispute::class, 'open', self::MONEY],
             'operador: bloquear' => [Operator\Accounts\Show::class, 'block', self::OPERATOR],
             'operador: desbloquear' => [Operator\Accounts\Show::class, 'releaseBlock', self::OPERATOR],
             'operador: ver análise' => [Operator\Reviews\Index::class, 'open', self::READ],
@@ -302,6 +308,10 @@ final class ActionMatrixTest extends TestCase
             'operador: ver contestação' => [Operator\Contestations\Index::class, 'open', self::READ],
             'operador: aceitar contestação' => [Operator\Contestations\Index::class, 'accept', self::OPERATOR],
             'operador: não aceitar contestação' => [Operator\Contestations\Index::class, 'reject', self::OPERATOR],
+            'operador: ver compra contestada' => [Operator\Contestations\Cards::class, 'open', self::READ],
+            'operador: a favor do cliente' => [Operator\Contestations\Cards::class, 'accept', self::OPERATOR],
+            'operador: contra o cliente' => [Operator\Contestations\Cards::class, 'reject', self::OPERATOR],
+            'operador: conferir os livros' => [Operator\Health::class, 'check', self::READ],
         ];
     }
 
@@ -398,6 +408,9 @@ final class ActionMatrixTest extends TestCase
             'contestação: situação', 'contestação: relato', 'contestação: voltar', 'contestação: abrir', 'contestação: desistir' => $this->contestScreen($name),
             'operador: ver análise', 'operador: aprovar', 'operador: rejeitar' => $this->queue(Operator\Reviews\Index::class, $this->heldTransfer(), isOpening: $name === 'operador: ver análise'),
             'operador: ver contestação', 'operador: aceitar contestação', 'operador: não aceitar contestação' => $this->queue(Operator\Contestations\Index::class, $this->contestedPix(), isOpening: $name === 'operador: ver contestação'),
+            'compra contestada: motivo', 'compra contestada: relato', 'compra contestada: voltar', 'compra contestada: abrir' => $this->disputeScreen($name),
+            'operador: ver compra contestada', 'operador: a favor do cliente', 'operador: contra o cliente' => $this->queue(Operator\Contestations\Cards::class, $this->contestedPurchase(), isOpening: $name === 'operador: ver compra contestada'),
+            'operador: conferir os livros' => [Livewire::actingAs($this->operator())->test(Operator\Health::class), []],
             default => $this->fail("Ação sem cenário: {$name}."),
         };
     }
@@ -545,6 +558,25 @@ final class ActionMatrixTest extends TestCase
         return [match ($name) {
             'contestação: situação' => $screen,
             'contestação: abrir' => $screen->call('choose')->call('review'),
+            default => $screen->call('choose'),
+        }, []];
+    }
+
+    private function contestedPurchase(): int
+    {
+        return app(CardDisputeService::class)->open($this->buy($this->cardOf($this->marina), 1000), DisputeReason::NotReceived, 1000, '', $this->marina)->id;
+    }
+
+    /**
+     * @return array{Testable, list<int|string>}
+     */
+    private function disputeScreen(string $name): array
+    {
+        $screen = $this->screen(Cards\Dispute::class, ['purchase' => $this->buy($this->cardOf($this->marina), 1000)->id])->set('reason', DisputeReason::NotReceived->value);
+
+        return [match ($name) {
+            'compra contestada: motivo' => $screen,
+            'compra contestada: abrir' => $screen->call('choose')->call('review'),
             default => $screen->call('choose'),
         }, []];
     }

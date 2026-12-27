@@ -20,7 +20,7 @@ interface BalanceServiceInterface
     /**
      * @return array{withdrawals: int, bids: int, blocks: int, reviews: int, others: int}
      */
-    public function getHeldByReason(Wallet $wallet): array;
+    public function getHeldByReason(?Wallet $wallet = null): array;
 
     public function getTotalBalance(Wallet $wallet): int;
 

@@ -19,6 +19,7 @@ final class Navigation
         ['pix.index', 'Pix', 'qr_code_2', 'Chaves, copia e cola, limites e devolução.'],
         ['withdrawals.index', 'Saques', 'outbound', 'O valor fica retido até o saque sair ou voltar.'],
         ['cards.index', 'Cartão', 'credit_card', 'Limite, compras, faturas e bloqueio do cartão simulado.'],
+        ['refunds.index', 'Reembolsos', 'currency_exchange', 'O que voltou e o que pode voltar: Pix, compras e contestações.'],
         ['loans.index', 'Empréstimos', 'request_quote', 'Price e SAC, parcela a parcela, com atraso e encargos.'],
         ['debts.index', 'Dívidas', 'handshake', 'Acordo com desconto, e o que acontece quando ele quebra.'],
         ['consortium.index', 'Consórcio', 'groups', 'Cota, lance e assembleia com sorteio conferível.'],
@@ -41,6 +42,7 @@ final class Navigation
         ['operator.contestations.index', 'Contestações', 'gavel', ''],
         ['operator.accounts.index', 'Contas', 'manage_accounts', ''],
         ['operator.audit', 'Auditoria', 'fact_check', ''],
+        ['operator.health', 'Saúde', 'monitor_heart', ''],
     ];
 
     /** Quatro e o "Mais": com seis, os nomes se encostam em 375 px. */

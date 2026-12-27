@@ -38,24 +38,27 @@ final class BalanceService implements BalanceServiceInterface
     }
 
     /**
-     * O que não é de saque, lance, bloqueio nem conferência sai pela diferença: a soma das partes é sempre o total retido.
+     * O que não é de saque, lance, bloqueio nem conferência sai pela diferença: a soma das partes é sempre o total
+     * retido. Sem carteira, é a soma do banco inteiro.
      *
      * @return array{withdrawals: int, bids: int, blocks: int, reviews: int, others: int}
      */
-    public function getHeldByReason(Wallet $wallet): array
+    public function getHeldByReason(?Wallet $wallet = null): array
     {
-        $withdrawals = (int) $wallet->withdrawalRequests()->whereNotNull('ledger_transaction_id')->where('status', 'pending')->sum('amount_cents');
-        $bids = (int) ConsortiumBid::query()->where('status', BidStatus::Held)->whereRelation('quota', 'wallet_id', $wallet->id)->sum('amount_cents');
-        $blocks = (int) AccountBlock::query()->where('wallet_id', $wallet->id)->where('status', BlockStatus::Active)->sum(DB::raw('amount_cents - pending_cents'));
+        $ofWallet = fn (Builder $query): Builder => is_null($wallet) ? $query : $query->where('wallet_id', $wallet->id);
 
-        $reviews = (int) FraudReview::query()->where('wallet_id', $wallet->id)->where('status', ReviewStatus::Pending)->sum('amount_cents');
+        $withdrawals = (int) $ofWallet(WithdrawalRequest::query())->whereNotNull('ledger_transaction_id')->where('status', 'pending')->sum('amount_cents');
+        $bids = (int) ConsortiumBid::query()->where('status', BidStatus::Held)->whereHas('quota', $ofWallet)->sum('amount_cents');
+        $blocks = (int) $ofWallet(AccountBlock::query())->where('status', BlockStatus::Active)->sum(DB::raw('amount_cents - pending_cents'));
+        $reviews = (int) $ofWallet(FraudReview::query())->where('status', ReviewStatus::Pending)->sum('amount_cents');
+        $held = (int) $ofWallet(LedgerAccount::query())->where('kind', AccountKind::Held)->sum('balance_cents');
 
         return [
             'withdrawals' => $withdrawals,
             'bids' => $bids,
             'blocks' => $blocks,
             'reviews' => $reviews,
-            'others' => $this->getHeldBalance($wallet) - $withdrawals - $bids - $blocks - $reviews,
+            'others' => $held - $withdrawals - $bids - $blocks - $reviews,
         ];
     }
 

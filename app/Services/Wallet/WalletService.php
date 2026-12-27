@@ -47,9 +47,11 @@ final readonly class WalletService
     }
 
     /**
+     * Sem carteira, é a soma do banco inteiro.
+     *
      * @return array{withdrawals: int, bids: int, blocks: int, reviews: int, others: int}
      */
-    public function getHeldByReason(Wallet $wallet): array
+    public function getHeldByReason(?Wallet $wallet = null): array
     {
         return $this->balanceService->getHeldByReason($wallet);
     }

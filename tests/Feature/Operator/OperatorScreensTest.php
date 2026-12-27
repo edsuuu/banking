@@ -64,7 +64,7 @@ final class OperatorScreensTest extends TestCase
             $visited++;
         }
 
-        $this->assertSame(6, $visited);
+        $this->assertSame(8, $visited);
         auth()->logout();
         $this->get('/operador')->assertRedirect(route('login'));
     }
@@ -97,6 +97,8 @@ final class OperatorScreensTest extends TestCase
             'auditoria' => [Operator\Audit\Index::class],
             'análises' => [Operator\Reviews\Index::class],
             'contestações' => [Operator\Contestations\Index::class],
+            'compras contestadas' => [Operator\Contestations\Cards::class],
+            'saúde' => [Operator\Health::class],
         ];
     }
 
