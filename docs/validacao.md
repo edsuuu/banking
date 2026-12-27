@@ -120,16 +120,16 @@ As 39 fotos da jornada foram olhadas nesta corrida, em 375, 768 e 1440 px. Os pr
 
 ## V2
 
-Os 48 critérios da seção 16 de `docs/plano-v2.md`. As provas são da corrida [52036565030](https://github.com/edsuuu/banking/actions/runs/52036565030) do CI. Os números das tabelas de cima são da v1.
+Os 48 critérios da seção 16 de `docs/plano-v2.md`. As provas são da corrida [52045263636](https://github.com/edsuuu/banking/actions/runs/52045263636) do CI. Os números das tabelas de cima são da v1.
 
 | Trabalho | O que rodou | Saída |
 |---|---|---|
-| `sqlite` | `composer check` | 1316 testes, 12855 verificações, estilo e análise sem erro |
+| `sqlite` | `composer check` | 1328 testes, 13130 verificações, estilo e análise sem erro |
 | `sqlite` | `composer corrida` | 102 testes passaram; 4 de ordem de trava só valem nos outros bancos |
-| `sqlite` | `npm run e2e`, no Chrome | 76 testes passaram |
+| `sqlite` | `npm run e2e`, no Chrome | 78 testes passaram |
 | `telas` | `prints.mjs todos` e `video.mjs jornada` | 472 prints e o vídeo |
-| `postgresql` | Corrida, funcionalidade, seed e `bank:audit`, em PostgreSQL 18 | 106 e 1077 testes; livro e trilha fecham |
-| `mysql` | Corrida, funcionalidade, seed e `bank:audit`, em MySQL 8.4 | 106 e 1077 testes; livro e trilha fecham |
+| `postgresql` | Corrida, funcionalidade, seed e `bank:audit`, em PostgreSQL 18 | 106 e 1089 testes; livro e trilha fecham |
+| `mysql` | Corrida, funcionalidade, seed e `bank:audit`, em MySQL 8.4 | 106 e 1089 testes; livro e trilha fecham |
 
 `tests/e2e/jornada-v2.spec.ts` faz o papel dos dois lados do balcão, em 375, 768 e 1440 px:
 
@@ -140,7 +140,7 @@ Os 48 critérios da seção 16 de `docs/plano-v2.md`. As provas são da corrida 
 | Cliente | Leu o bloqueio e o desfecho em Conta, Reembolsos e fatura, sem ver o motivo escrito pelo operador |
 | Auditoria | `php artisan bank:audit` no banco que o navegador usou: livro e trilha fecham, nas três larguras |
 
-Foram olhadas fotos da jornada e dos prints de contestação, reembolsos e saúde, nas três larguras. Elas mostraram três defeitos, corrigidos antes desta corrida: estado e prazo espremidos em Reembolsos no computador, a etapa "Valor e relato" quebrada em três linhas no celular, e "7 dias" quebrado na tela Saúde. A jornada achou outro: o leitor de tela ouvia um espaço sobrando no nome do link de contestar.
+Foram olhadas fotos da jornada e dos prints de contestação, reembolsos e saúde, nas três larguras. Elas mostraram três defeitos, corrigidos: estado e prazo espremidos em Reembolsos no computador, a etapa "Valor e relato" quebrada em três linhas no celular, e "7 dias" quebrado na tela Saúde. A jornada achou outro: o leitor de tela ouvia um espaço sobrando no nome do link de contestar.
 
 ### Fase 1: auditoria e bloqueio
 
@@ -189,6 +189,20 @@ Foram olhadas fotos da jornada e dos prints de contestação, reembolsos e saúd
 | 46 | Jornada da v2 em 375, 768 e 1440 px, com `bank:audit` no fim | `jornada-v2.spec.ts` | Sim |
 | 47 | Acessibilidade nas telas novas, sem rolar para o lado | `acessibilidade.spec.ts`, trabalho `telas` | Sim |
 | 48 | Conferência de publicação e nenhuma dependência nova | `tools/conferir-publicacao.sh`, `git diff origin/main -- composer.json package.json` | Sim |
+
+### Consertos da revisão
+
+Cada defeito foi reproduzido por um teste que falhava antes do conserto.
+
+| Defeito | Prova |
+|---|---|
+| Aceitar um Pix contestado com uma análise pendente devolvia ao golpista o que estava retido | `PixMedServiceTest`, `ContestScreensTest`, `fraud.spec.ts` |
+| Trocar o segredo das duas etapas ou os códigos de recuperação não deixava evento | `SecurityEventsTest` |
+| Comando recusado pelo banco de dados levava CPF e cartão para o log | `NothingSecretInTheTrailTest` |
+| Nota de 500 caracteres com documento não cabia na trilha | `NothingSecretInTheTrailTest` |
+| Operador que é parte do caso lia a investigação | `OwnCaseTest`, `fraud.spec.ts` |
+| Reenviar um Pix aprovado, com a chave já fora do cadastro, dizia que o valor voltou | `FraudReviewServiceTest` |
+| Bloqueio, contestação de Pix e análise ficavam fora da prova misturada | `MixedRaceTest`, nos três bancos |
 
 ### Não testado na v2
 
